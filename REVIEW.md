@@ -46,3 +46,11 @@ evidence는 MIME이 제한된 base64 데이터 URL. 잘못된 제출/자기 투�
 
 node review.test.mjs — 과반 경계, 자기 투표 금지, 가입/탈퇴, 재투표, 양쪽 제출 유형, 미제출, 마감, 네 가지 최종 상태, 다음 날짜 명단, 스케줄러를 메모리 DB에서 검증.
 node test.mjs — 기존 하트와 그룹 데이터 기능 회귀 검사.
+
+## 월별 API (v0.3.1)
+
+| Action | 추가 입력 | 응답 |
+| --- | --- | --- |
+| reviewMonth | month (YYYY-MM), room, token | month, today, minMonth, maxMonth, members |
+
+members에는 member, nickname, mine, days(일별 날짜, 마감 여부, 최종 상태, 제출 유형)와 eligibleDays, finalizedDays, pendingDays, workoutApproved, workoutRejected, excused, missed, rate 값이 포함됩니다. rate는 마감된 검증 대상일 중 운동 인정일의 비율(정수 %)이며 마감일이 없으면 null입니다. 소명 인정은 운동 수행 분자에 포함되지 않습니다. 검증 중인 날짜는 분모에서 제외합니다. 월별 조회 역시 조회자가 일별 명단에 포함된 날짜에 한해 다른 그룹원의 상태를 반환합니다. 조회 중 미생성 과거 일별 스냅샷을 생성하고 이미 마감된 날짜를 확정합니다. 증빙 파일과 사유는 월별 응답에 포함하지 않습니다.

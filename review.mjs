@@ -53,7 +53,7 @@ async function ensureDay(db, room, day) {
       day, room, day, day)
   ]);
 }
-async function finalizeDay(db, room, day, now) {
+async function finalizeRange(db, room, firstDay, lastDay, now) {
   await stmt(db, `UPDATE review_records AS r SET
     final_status=CASE
       WHEN submission_kind='workout' THEN CASE WHEN
@@ -63,9 +63,83 @@ async function finalizeDay(db, room, day, now) {
         (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='approve')>=r.required_approvals
         THEN '운동 미수행_인정' ELSE '운동 미수행_미인정' END,
     finalized_at=(SELECT vote_deadline FROM review_days d WHERE d.room=r.room AND d.day=r.day)
-    WHERE room=? AND day=? AND finalized_at IS NULL AND
-      (SELECT vote_deadline FROM review_days d WHERE d.room=r.room AND d.day=r.day)<=?`, room, day, now).run();
+    WHERE room=? AND day BETWEEN ? AND ? AND finalized_at IS NULL AND
+      (SELECT vote_deadline FROM review_days d WHERE d.room=r.room AND d.day=r.day)<=?`, room, firstDay, lastDay, now).run();
 }
+async function finalizeDay(db, room, day, now) {
+  return finalizeRange(db, room, day, day, now);
+}
+
+// Only dates during which the requester was part of the daily roster are visible.
+// One set-based transaction materializes missing days and eligible records,
+// including entirely inactive days, without fetching proof images or files.
+async function reviewMonth(db, room, member, month, today, now) {
+  const minDay = koreanDay(now - MAX_HISTORY_DAYS * DAY_MS);
+  const minMonth = minDay.slice(0, 7);
+  const maxMonth = today.slice(0, 7);
+  if(typeof month!=='string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+     month<minMonth || month>maxMonth)return fail(400,'invalid_month');
+  const firstDay = month+'-01';
+  const first = firstDay<minDay?minDay:firstDay;
+  const monthDate = new Date(startOfDay(firstDay) + KST_MS);
+  monthDate.setUTCMonth(monthDate.getUTCMonth()+1);
+  const endOfMonth = new Date(+monthDate-DAY_MS).toISOString().slice(0,10);
+  const last = endOfMonth<today?endOfMonth:today;
+
+  const dates = `WITH RECURSIVE dates(day) AS (
+    SELECT ? UNION ALL SELECT date(day,'+1 day') FROM dates WHERE day<?
+  ), visible_days AS (
+    SELECT d.day FROM dates d WHERE EXISTS(
+      SELECT 1 FROM review_memberships v WHERE v.room=? AND v.member=?
+      AND v.joined_day<=d.day AND (v.left_day IS NULL OR v.left_day>d.day)
+    )
+  )`;
+  const rangeArgs = [first,last,room,member];
+  await db.batch([
+    stmt(db, dates+` INSERT OR IGNORE INTO review_days(room,day,submit_deadline,vote_deadline)
+      SELECT ?,day,CAST(strftime('%s', day||'T00:00:00+09:00') AS INTEGER)*1000+86400000,
+      CAST(strftime('%s',day||'T00:00:00+09:00') AS INTEGER)*1000+129600000
+      FROM visible_days`,...rangeArgs,room),
+    stmt(db, dates+` INSERT OR IGNORE INTO review_records(room,day,member,nickname,eligible_voters,required_approvals)
+      SELECT m.room,d.day,m.member,m.nickname,COUNT(*) OVER (PARTITION BY d.day)-1,
+      (COUNT(*) OVER (PARTITION BY d.day)-1)/2+1
+      FROM visible_days d JOIN review_memberships m ON m.room=? AND m.joined_day<=d.day
+      AND (m.left_day IS NULL OR m.left_day>d.day)`,...rangeArgs,room)
+  ]);
+  await finalizeRange(db,room,first,last,now);
+  const {results}=await stmt(db,`SELECT r.day,r.member,r.nickname,r.final_status,r.submission_kind,r.finalized_at
+    FROM review_records r WHERE r.room=? AND r.day BETWEEN ? AND ?
+    AND EXISTS(SELECT 1 FROM review_records viewer WHERE viewer.room=r.room AND viewer.day=r.day AND viewer.member=?)
+    ORDER BY r.day,r.member`,room,first,last,member).all();
+
+  const summaries=new Map();
+  for(const record of results){
+    let summary=summaries.get(record.member);
+    if(!summary){
+      summary={member:record.member,nickname:record.nickname,mine:record.member===member,
+        days:[],finalizedDays:0,pendingDays:0,workoutApproved:0,workoutRejected:0,excused:0,missed:0};
+      summaries.set(record.member,summary);
+    }
+    summary.nickname=record.nickname;
+    const final=record.finalized_at!==null;
+    summary.days.push({day:record.day,status:final?record.final_status:null,final,submissionKind:record.submission_kind});
+    if(!final){summary.pendingDays++;continue;}
+    summary.finalizedDays++;
+    switch(record.final_status){
+      case STATUS.workoutApproved:summary.workoutApproved++;break;
+      case STATUS.workoutRejected:summary.workoutRejected++;break;
+      case STATUS.excused:summary.excused++;break;
+      case STATUS.missed:summary.missed++;break;
+    }
+  }
+  const members=Array.from(summaries.values(),summary=>({
+    ...summary,eligibleDays:summary.days.length,
+    rate:summary.finalizedDays?Math.round(100*summary.workoutApproved/summary.finalizedDays):null
+  }));
+  members.sort((a,b)=>(b.rate??-1)-(a.rate??-1)||b.workoutApproved-a.workoutApproved||a.nickname.localeCompare(b.nickname,'ko'));
+  return ok({month,today,minMonth,maxMonth,members});
+}
+
 async function enroll(db, room, member, code, nickname, today) {
   if(typeof nickname!=='string' || nickname.trim().length>16)return fail(400,'invalid_nickname');
   nickname=nickname.trim()||('그룹원 '+member.slice(-6));
@@ -94,6 +168,7 @@ export async function handleReview(db, member, data, now=Date.now()) {
     ORDER BY joined_day DESC LIMIT 1`,room,member).first();
   if(action==='reviewMembership')return ok({membership,today});
   if(!membership)return fail(403,'not_enrolled');
+  if(action==='reviewMonth')return reviewMonth(db,room,member,data.month,today,now);
   if(action==='reviewLeave'){
     const effective=nextDay(today);
     await stmt(db,`UPDATE review_memberships SET left_day=? WHERE room=? AND member=?

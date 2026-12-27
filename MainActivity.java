@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
      }
      else if("navigate".equals(url.getHost())){
       String screen=url.getLastPathSegment();
-      if("home".equals(screen)||"group".equals(screen)||"review".equals(screen)||"profile".equals(screen)){
+      if("home".equals(screen)||"group".equals(screen)||"review".equals(screen)||"calendar".equals(screen)||"profile".equals(screen)){
        pendingPage=screen;web.loadUrl(GROUP_URL);
       }
      }
@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
    }
    public void onPageFinished(WebView w,String url){
     if(GROUP_URL.equals(url)||HOME.equals(url)){
-     String version="0.3.0";
+     String version="0.3.1";
      try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
      String screen=HOME.equals(url)?"group":pendingPage;
      w.evaluateJavascript("if(window.setAndroidApp)window.setAndroidApp("+org.json.JSONObject.quote(version)+");if(window.showPage)window.showPage("+org.json.JSONObject.quote(screen)+");",null);
