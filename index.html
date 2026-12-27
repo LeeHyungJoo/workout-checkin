@@ -1,44 +1,87 @@
 <!doctype html>
-<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>오운완 · 운동 인증</title>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f1"><title>오운완</title>
 <style>
-*{box-sizing:border-box}body{background:#f4f5f0;color:#192d25;margin:0;font:16px/1.5 system-ui,sans-serif;word-break:keep-all}main{max-width:620px;margin:auto;padding:24px 16px 60px}header,.line{display:flex;align-items:center;justify-content:space-between}header{margin-bottom:22px}strong{font-size:23px;letter-spacing:-1px}small,p{color:#596960;font-size:14px}section,form,article{padding:22px;background:white;border-radius:24px;margin-bottom:16px}section{background:#123c30;color:white}section b{color:#ccfa72;font-size:30px}#week{display:flex;justify-content:space-between;text-align:center;margin-top:20px;font-size:13px;color:#d0ded6}i{display:grid;place-items:center;width:35px;height:35px;background:#275243;border-radius:50%;margin-top:7px;font:normal 15px system-ui}.today{outline:2px solid white}.done,button{background:#c5fa68;color:#143424}h2{font-size:20px;margin:0 0 16px}label{display:block;font-weight:600;font-size:14px;flex:1;min-width:0}.line{gap:12px}input,select,button{font:inherit;border:0;border-radius:13px;padding:13px;width:100%;background:#f3f5f1;color:inherit;margin-top:6px}button{background:#c5fa68;cursor:pointer;font-weight:750}button:disabled{opacity:.6}#pick{position:relative;text-align:center;border:2px dashed #b2c4b8;border-radius:16px;overflow:hidden;padding:22px 0;cursor:pointer;margin-bottom:16px}#pick:focus-within{outline:3px solid teal}#photo{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer;margin:0}img{width:100%;max-height:360px;object-fit:contain;border-radius:14px;background:#eff1eb}form>label{margin:14px 0}article button{background:transparent;width:auto;color:#895247;font-size:14px}#groupActions button,#copy{background:#c5fa68;color:#143424;width:auto}#groupActions .line button{flex:1}#joinPanel,#createPanel{margin-top:16px}[hidden]{display:none!important}.review-card{padding:16px;margin:12px 0;background:#f5f7f2;border-radius:16px}.review-card button{border-radius:10px;background:#e1eadb;color:#173d30}.review-card button.selected{background:#163d30;color:white}.review-state{display:inline-block;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:750}.review-green{background:#dcfce7;color:#166534}.review-amber{background:#fef3c7;color:#92400e}.review-red{background:#fee2e2;color:#991b1b}.review-blue{background:#dbeafe;color:#1e40af}#reviewPanel button{width:auto}#reviewPanel h3{font-size:16px}p{overflow-wrap:anywhere;white-space:pre-wrap}#info{text-align:center;margin:0 0 28px}#msg{color:#9b3526}
+:root{color-scheme:light;--bg:#f4f5f1;--ink:#182b23;--muted:#65766c;--green:#174b38;--lime:#c9ef78;--line:#e2e7df;--white:#fff;--radius:23px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Roboto","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #84b277;outline-offset:2px}[hidden]{display:none!important}main{max-width:580px;margin:auto;padding:22px 19px 110px}header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:25px}.brand{display:flex;align-items:center;gap:9px;font-weight:900;letter-spacing:-1.1px;font-size:25px}.brandmark{width:29px;height:29px;border-radius:9px;background:var(--green);color:var(--lime);display:grid;place-items:center;font-size:20px;font-weight:900}.header-action{border:0;background:transparent;padding:8px;color:var(--green);font-size:13px;font-weight:750}.date-text{color:var(--muted);font-size:12px;letter-spacing:-.2px}h1,h2,h3,p{margin:0}h1{font-size:31px;line-height:1.2;font-weight:850;letter-spacing:-1.6px}h2{font-size:19px;line-height:1.3;font-weight:800;letter-spacing:-.6px}h3{font-size:15px;font-weight:800}p{overflow-wrap:anywhere;white-space:pre-wrap}.subtle,.caption{font-size:13px;color:var(--muted)}.caption{margin:8px 0 0}.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:29px 0 12px}.section-head h2{margin:0}.page-heading{margin:2px 0 22px}.page-heading p{margin-top:7px;color:var(--muted);font-size:14px}.line{display:flex;align-items:center;justify-content:space-between;gap:12px}.line>*{min-width:0}.card{background:var(--white);border:1px solid #e9ede6;padding:19px;border-radius:var(--radius);margin-bottom:13px;box-shadow:0 3px 12px #193f2e05}.hero{position:relative;overflow:hidden;background:linear-gradient(140deg,#214f3c,#12382c);color:#fff;border-radius:27px;padding:23px;margin:20px 0 16px;box-shadow:0 9px 22px #174b3824}.hero:after{content:"";position:absolute;right:-68px;top:-54px;width:210px;height:210px;border:26px solid #ffffff0c;border-radius:50%;pointer-events:none}.hero .eyebrow{font-size:12px;letter-spacing:1px;color:#d0e4cb;font-weight:750}.hero h2{font-size:27px;margin:12px 0 5px;letter-spacing:-1px;line-height:1.25}.hero p{color:#d9e5d9;font-size:13px;max-width:88%;min-height:40px}.hero-actions{display:flex;gap:8px;margin-top:17px;position:relative;z-index:1}.hero-actions .primary{flex:1}.hero-actions .outline{background:#ffffff12;color:#e7f1e7;border:1px solid #ffffff40}.primary,.secondary,.outline,.small-btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;border:0;text-decoration:none;font-weight:780;border-radius:12px;padding:12px 15px;min-height:44px;white-space:normal;text-align:center}.primary{background:var(--lime);color:#19372b}.secondary{background:#edf2ea;color:var(--green)}.outline{background:#fff;color:var(--green);border:1px solid var(--line)}.small-btn{background:#edf2eb;color:var(--green);font-size:13px;min-height:36px;padding:8px 12px}.full{width:100%}.stat-top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}.stat-top small{color:var(--muted);font-size:12px}.stat-top b{display:block;font-size:29px;line-height:1.3;letter-spacing:-1.5px}.stat-divider{height:1px;background:var(--line);margin:17px 0}.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:12px;color:var(--muted)}.week i{display:grid;place-items:center;width:34px;height:34px;max-width:100%;margin:7px auto 0;background:#f0f2ed;border-radius:12px;font-style:normal;font-weight:750;color:#63746a}.week i.done{background:var(--green);color:#fff}.week i.today{outline:2px solid #8cbd75;outline-offset:2px}.shortcut{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:white;border:1px solid #e9ede6;border-radius:18px;padding:16px;color:var(--ink);margin-top:10px;font-weight:750}.shortcut i{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-style:normal;font-size:20px;background:#e9f3dc;color:#1a5037;flex-shrink:0}.shortcut small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:3px}.shortcut .arrow{margin-left:auto;color:#849487;font-size:22px}.group-card{border-left:4px solid var(--green)}.group-card .code{font-size:29px;font-weight:900;letter-spacing:4px;font-variant-numeric:tabular-nums;color:var(--green)}.group-card .label{font-size:12px;color:var(--muted);font-weight:700}.group-card .badge{display:inline-block;background:#e4f1d7;color:#225437;font-size:11px;font-weight:800;border-radius:20px;padding:5px 9px;white-space:nowrap}details{margin-top:13px}summary{cursor:pointer;font-size:13px;font-weight:750;color:var(--green);padding:10px 0}.group-actions{display:flex;gap:8px;margin:6px 0}.group-actions>*{flex:1}.panel{margin-top:12px;border-top:1px solid var(--line);padding-top:14px}.panel p{margin-bottom:10px}label{display:block;font-size:13px;font-weight:750;color:#34493c}input,select,textarea{width:100%;padding:12px 13px;border:1px solid #dce3da;border-radius:11px;background:#f9faf7;color:var(--ink);margin-top:7px;min-width:0}input[type=file]{font-size:13px;padding:10px}textarea{resize:vertical;min-height:90px}input[type=date]{min-height:48px}input[type=text],input[inputmode=numeric]{font-size:16px}#room{letter-spacing:5px;font-size:24px;text-align:center;font-weight:750}form label+label,form .line+label{margin-top:15px}form .primary{margin-top:16px}.message{font-size:13px;color:var(--green);line-height:1.45;margin-top:10px;min-height:0}.message:empty{display:none}.error{color:#a43429}.empty{color:var(--muted);text-align:center;padding:34px 18px;border:1px dashed #d6dfd4;border-radius:19px;background:#fbfcf9;font-size:14px}.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}.feed-card{overflow:hidden;background:#fff;border:1px solid #e3e8df;border-radius:21px;margin:0 0 14px}.feed-top{padding:14px 15px;display:flex;align-items:center;gap:10px}.avatar{width:35px;height:35px;border-radius:50%;background:#e5eddb;color:#345a39;font-weight:850;display:grid;place-items:center;flex-shrink:0}.feed-top small{font-size:12px;color:var(--muted);display:block}.feed-meta{flex:1;min-width:0}.feed-meta b{overflow-wrap:anywhere}.feed-card img{width:100%;max-height:430px;object-fit:contain;background:#edf1eb;display:block}.feed-body{padding:13px 15px}.feed-body p{font-size:14px;margin-top:7px;color:#415448}.feed-body .workout{font-size:17px;font-weight:850}.feed-controls{display:flex;justify-content:space-between;align-items:center;margin-top:9px}.feed-controls button{border:0;background:transparent;padding:8px 0;font-size:13px;font-weight:750;color:#456451}.feed-controls .heart.on{color:#c05f56}.feed-controls .delete{color:#976054;margin-left:auto}#pick{position:relative;text-align:center;border:1.5px dashed #b9c9b7;border-radius:17px;overflow:hidden;padding:20px;background:#f4f7f0;color:var(--green);cursor:pointer;margin-bottom:16px}#pick:focus-within{outline:3px solid #84b277}#photo{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer;margin:0}#preview{width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin-bottom:8px}.review-panel{padding:0}.review-control{display:grid;gap:12px}.review-control .date-line{display:flex;align-items:center;gap:10px}.review-control .date-line label{flex:1}.review-control .date-line button{align-self:end;margin-bottom:1px}.review-progress{font-size:13px;color:var(--green);font-weight:750;background:#eaf2e5;border-radius:12px;padding:10px 13px}.review-progress:empty{display:none}.review-card{padding:16px;margin:0 0 12px;background:white;border:1px solid #e4e9e1;border-radius:19px}.review-card img{width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin:11px 0 2px;background:#f0f2ed}.review-card p{color:#5c6b61;font-size:13px;margin-top:9px}.review-card .votebar{height:6px;border-radius:8px;background:#e8ece5;overflow:hidden;margin-top:11px}.review-card .votebar span{display:block;height:100%;background:#4f8c53;border-radius:8px}.review-controls{display:flex;gap:8px;margin-top:14px}.review-controls button{flex:1}.review-controls button.selected{background:var(--green);color:#fff}.review-state{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;border-radius:20px;padding:5px 9px;white-space:normal}.review-green{background:#dcfce7;color:#166534}.review-amber{background:#fef3c7;color:#92400e}.review-red{background:#fee2e2;color:#991b1b}.review-blue{background:#dbeafe;color:#1e40af}.review-neutral{background:#eef1eb;color:#566b5a}.review-date{margin:0 0 12px}.review-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.pill{display:inline-flex;border-radius:20px;background:#e9f0e2;color:#35523d;font-size:12px;font-weight:750;padding:5px 10px}.profile-avatar{width:60px;height:60px;border-radius:21px;background:var(--green);color:var(--lime);font-size:27px;font-weight:900;display:grid;place-items:center}.profile-actions{margin-top:14px}.profile-actions button{width:100%;margin-bottom:9px}.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#ffffff;box-shadow:0 -5px 22px #1734220c;border-top:1px solid #e4e9df;z-index:10;padding:7px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}.nav-inner{display:grid;grid-template-columns:repeat(4,1fr);max-width:580px;margin:auto}.nav-item{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:58px;border:0;background:transparent;color:#859188;font-size:11px;font-weight:700;padding:7px;border-radius:15px}.nav-item.selected{color:var(--green);background:#e9f1e2;font-weight:850}.nav-item .ico{position:relative;display:block;width:23px;height:23px;color:inherit}.ico.home:before{content:"";position:absolute;width:15px;height:14px;left:4px;top:7px;border:2px solid currentColor;border-top:0;border-radius:3px;box-sizing:border-box}.ico.home:after{content:"";position:absolute;left:5px;top:3px;width:13px;height:13px;border-top:2px solid currentColor;border-left:2px solid currentColor;transform:rotate(45deg);border-radius:1px}.ico.group:before,.ico.profile:before{content:"";position:absolute;width:8px;height:8px;left:6px;top:2px;border:2px solid currentColor;border-radius:50%;box-sizing:border-box}.ico.group:after,.ico.profile:after{content:"";position:absolute;left:3px;top:13px;width:15px;height:8px;border:2px solid currentColor;border-radius:8px 8px 3px 3px;box-sizing:border-box}.ico.group:before{box-shadow:7px 2px 0 -1px currentColor}.ico.review:before{content:"";position:absolute;inset:2px;border:2px solid currentColor;border-radius:7px}.ico.review:after{content:"";position:absolute;width:10px;height:6px;left:7px;top:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}.form-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}.form-title button{background:transparent;border:0;color:var(--muted);font-weight:750;font-size:13px}.form-hint{color:var(--muted);font-size:12px;margin:7px 0}.space-top{margin-top:12px}.muted-link{color:var(--green);text-decoration:underline;font-weight:700;font-size:13px}.offline-note{padding:13px;border-radius:13px;background:#eaf2e3;color:#345a39;font-size:13px;margin-bottom:15px}@media (min-width:680px){main{padding-top:32px}.bottom-nav{left:calc(50% - 290px);right:calc(50% - 290px);border-radius:20px 20px 0 0}}@media(max-width:360px){main{padding-left:13px;padding-right:13px}.hero{padding:18px}.hero p{max-width:none}.week i{width:30px;height:30px}.review-state{font-size:10px}}
 </style>
+</head>
+<body>
 <main>
-<header><strong>⚡ 오운완</strong><small id="date"></small></header>
-<article><h2>친구들과 함께</h2>
-<label>닉네임<input id="nick" maxlength="16" placeholder="친구들에게 보일 이름"></label>
-<details open><summary style="margin-top:14px;cursor:pointer">그룹 만들기 · 참여하기</summary>
-<div id="activeGroup" hidden><p>우리 그룹 초대 코드</p><div class="line"><strong id="inviteCode" style="font-size:32px;letter-spacing:5px"></strong><button id="copy">코드 복사</button></div><p>코드는 친구에게만 공유하세요.</p></div>
-<div id="groupActions"><div class="line"><button id="showCreate">＋ 그룹 만들기</button><button id="showJoin">그룹 참여하기</button></div>
-<div id="createPanel" hidden><p>새 그룹을 만들면 6자리 초대 코드가 발급됩니다.</p><button id="create">새 그룹 만들기</button></div>
-<div id="joinPanel" hidden><label>친구 초대 코드<input id="room" aria-label="6자리 초대 코드" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="000000"></label><button id="join">그룹 참여하기</button></div></div></details>
-<div id="status" role="status"></div></article>
-<section><div>이번 주 내 운동 · 최근 40개 게시물 기준</div><div class="line"><b id="days">0일</b><span id="total">0분</span></div><div id="week"></div></section>
-<article id="reviewPanel" hidden>
-<h2>매일 운동 상호검증</h2>
-<p>운동 인증·소명 제출은 당일 24시까지, 투표는 다음 날 정오까지 (한국 시간)</p>
-<label>검증 날짜<input type="date" id="reviewDay"></label>
-<div role="status" id="reviewStatus"></div>
-<div id="reviewSubmit" hidden><h3>나의 인증 제출</h3>
-<div class="line"><button id="reviewWorkout">운동 인증</button><button id="reviewExcuse">소명하기</button></div>
-<form id="reviewForm" hidden style="padding:0;margin:12px 0">
-<label id="reviewReasonLabel">운동 기록 또는 메모<textarea id="reviewReason" maxlength="500" rows="3" style="width:100%;padding:10px;border:1px solid #aebdb4;border-radius:12px"></textarea></label>
-<label>인증·근거 자료<input id="reviewFile" type="file" accept="image/jpeg,image/png,application/pdf" required></label>
-<p>JPG·PNG 자동 크기 조절, PDF 890KB 이하</p><button type="submit" id="reviewSend">제출하기</button>
-</form></div>
-<div id="reviewRows"></div></article>
-<form id="entry">
-<h2>그룹 운동 사진 공유</h2>
+<header><div class="brand"><span class="brandmark" aria-hidden="true">ϟ</span><span>오운완</span></div><div class="date-text" id="date"></div></header>
+<div id="page-home" class="page">
+<div class="page-heading"><h1>오늘도, 한 걸음.</h1><p id="homeGreeting">꾸준함이 만드는 나만의 변화</p></div>
+<article class="hero">
+<div class="eyebrow">오늘의 운동</div>
+<h2 id="homeState">운동 인증을 시작해요</h2>
+<p id="homeDetail">그룹원과 함께 오늘의 운동을 기록해 보세요.</p>
+<div class="hero-actions"><button id="homeWorkout" class="primary">운동 인증하기 <span aria-hidden="true">↗</span></button><button id="homeExcuse" class="outline" hidden>소명하기</button></div>
+</article>
+<div id="weeklyCard" class="card">
+<div class="stat-top"><div><small>이번 주 운동 일수</small><b id="days">0일</b></div><div><small>누적 운동 시간</small><b id="total">0분</b></div></div>
+<div class="stat-divider"></div><div id="week" class="week" aria-label="이번 주 운동 날짜"></div><p class="caption">최근 그룹 운동 기록 기준</p>
+</div>
+<div class="section-head"><h2>친구들과 함께</h2></div>
+<button id="goReviews" class="shortcut"><i aria-hidden="true">✓</i><span>상호검증<small id="reviewShortcut">친구들의 인증을 확인하고 투표해요</small></span><span class="arrow" aria-hidden="true">›</span></button>
+<button id="goGroup" class="shortcut"><i aria-hidden="true">♥</i><span>그룹 피드<small>친구의 운동 사진을 보고 응원해요</small></span><span class="arrow" aria-hidden="true">›</span></button>
+</div>
+<div id="page-group" class="page" hidden>
+<div class="page-heading"><h1 id="groupTitle">그룹</h1><p id="groupCaption">함께 운동하고 서로를 응원해요.</p></div>
+<div id="personalNote" class="offline-note" hidden>이 기기에만 저장되는 개인 운동 기록입니다.</div>
+<article id="groupManager" class="card group-card">
+<div class="line"><div><h2>나의 운동 그룹</h2><p class="caption" id="groupStatusText">아직 그룹에 참여하지 않았어요.</p></div><span class="badge" id="activeBadge" hidden>참여 중</span></div>
+<div id="activeGroup" hidden class="panel"><span class="label">초대 코드</span><div class="line"><strong id="inviteCode" class="code"></strong><button id="copy" class="small-btn">복사</button></div></div>
+<details id="groupDetails" open><summary>그룹 만들기 · 참여하기</summary>
+<div class="group-actions"><button id="showCreate" class="primary">＋ 만들기</button><button id="showJoin" class="outline">코드로 참여</button></div>
+<div id="createPanel" class="panel" hidden><p class="caption">6자리 초대 코드가 발급됩니다.</p><button id="create" class="primary full">새 그룹 만들기</button></div>
+<div id="joinPanel" class="panel" hidden><label>친구 초대 코드<input id="room" aria-label="6자리 초대 코드" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="000000"></label><button id="join" class="primary full space-top">그룹 참여하기</button></div></details>
+<div id="status" class="message" role="status"></div></article>
+<div id="feedHeading" class="section-head"><h2 id="feedTitle">친구들의 운동 기록</h2><div class="line"><button id="refresh" class="small-btn">새로고침</button><button id="openPost" class="primary" style="min-height:36px;padding:8px 12px;font-size:13px">＋ 사진 공유</button></div></div>
+<form id="entry" class="card" hidden>
+<div class="form-title"><h2 id="entryTitle">운동 사진 공유</h2><button id="closePost" type="button">닫기</button></div>
 <label id="pick"><img id="preview" hidden alt="선택한 운동 사진"><span id="hint">＋ 운동 사진 선택</span><input type="file" accept="image/*" id="photo" required></label>
 <div class="line"><label>운동 종류<select id="kind"><option>러닝</option><option>걷기</option><option>헬스</option><option>요가</option><option>자전거</option><option>수영</option><option>등산</option><option>기타</option></select></label>
 <label>운동 시간 (분)<input type="number" id="mins" min="1" max="1440" required placeholder="30"></label></div>
-<label>한 줄 기록 (선택)<input id="note" maxlength="140" placeholder="오늘 운동은 어땠나요?"></label>
-<button id="save" disabled>그룹에 인증 사진 올리기</button><div role="alert" id="msg"></div>
+<label>한 줄 기록<input id="note" maxlength="140" placeholder="오늘 운동은 어땠나요?"></label>
+<button id="save" disabled class="primary full">사진 공유하기</button><div role="alert" id="msg" class="message"></div>
 </form>
-<p id="info">사진과 운동 기록은 그룹에 공유돼요.</p>
-<h2>친구들과의 기록 <button id="refresh" style="width:auto;font-size:13px;float:right;margin:0;padding:6px 12px">새로고침</button></h2><div id="list" aria-live="polite"></div>
+<div id="info" hidden></div>
+<div id="list" aria-live="polite"></div>
+</div>
+<div id="page-review" class="page" hidden>
+<div class="page-heading"><h1>상호검증</h1><p>친구들의 기록을 확인하고 인정 투표를 해요.</p></div>
+<div id="reviewNoGroup" class="empty"><b>운동 그룹이 필요해요</b>그룹에 참여하면 일별 검증을 시작할 수 있어요.<button data-page="group" class="primary full space-top">그룹 참여하기</button></div>
+<div id="reviewPanel" class="review-panel" hidden>
+<div class="card review-control"><div class="date-line"><label>검증 날짜<input type="date" id="reviewDay"></label><button id="reviewRefresh" class="small-btn">오늘</button></div>
+<div role="status" id="reviewStatus" class="review-progress"></div>
+<p class="caption">제출은 당일 자정, 투표는 다음 날 정오까지</p></div>
+<div id="reviewSubmit" class="card" hidden><h2>나의 인증 제출</h2><p class="caption">오늘의 운동을 인증하거나 미수행 사유를 제출하세요.</p>
+<div class="group-actions space-top"><button id="reviewWorkout" class="primary">운동 인증</button><button id="reviewExcuse" class="outline">소명하기</button></div>
+<form id="reviewForm" hidden class="panel">
+<label id="reviewReasonLabel">운동 기록 또는 메모<textarea id="reviewReason" maxlength="500" rows="3"></textarea></label>
+<label class="space-top">인증·근거 자료<input id="reviewFile" type="file" accept="image/jpeg,image/png,application/pdf" required></label>
+<p class="form-hint">JPG·PNG 자동 크기 조절, PDF 890KB 이하</p><button type="submit" id="reviewSend" class="primary full">제출하기</button></form></div>
+<div class="section-head"><h2>그룹원 검증</h2><span id="reviewCount" class="pill">0명</span></div><div id="reviewRows"></div>
+</div></div>
+<div id="page-profile" class="page" hidden>
+<div class="page-heading"><h1>내 정보</h1><p>내 운동 기록과 앱 설정을 관리해요.</p></div>
+<div class="card"><div class="line"><div class="profile-avatar" id="profileAvatar">나</div><div style="flex:1"><h2 id="profileName">나의 프로필</h2><p class="caption">그룹에서 사용할 이름</p></div></div><label class="space-top" for="nick">닉네임<input id="nick" maxlength="16" placeholder="친구들에게 보일 이름"></label></div>
+<div class="section-head"><h2>운동 관리</h2></div>
+<button id="personalBtn" class="shortcut" hidden><i>↗</i><span>개인 운동 기록<small>내 휴대폰에만 저장되는 운동 일지</small></span><span class="arrow">›</span></button>
+<button id="profileReview" class="shortcut"><i>✓</i><span>일별 인증 내역<small>운동 인정과 소명 결과 확인</small></span><span class="arrow">›</span></button>
+<button id="profileGroup" class="shortcut"><i>＋</i><span>그룹 관리<small>초대 코드 복사 또는 다른 그룹 참여</small></span><span class="arrow">›</span></button>
+<div class="section-head"><h2>앱 설정</h2></div>
+<button id="updateBtn" class="shortcut"><i>↻</i><span>업데이트 확인<small id="versionText">최신 버전 다운로드</small></span><span class="arrow">›</span></button>
+</div>
 </main>
+<nav class="bottom-nav" aria-label="하단 메뉴"><div class="nav-inner">
+<button class="nav-item selected" data-page="home" aria-current="page"><i class="ico home" aria-hidden="true"></i><span>홈</span></button>
+<button class="nav-item" data-page="group"><i class="ico group" aria-hidden="true"></i><span>그룹</span></button>
+<button class="nav-item" data-page="review"><i class="ico review" aria-hidden="true"></i><span>검증</span></button>
+<button class="nav-item" data-page="profile"><i class="ico profile" aria-hidden="true"></i><span>내 정보</span></button>
+</div></nav>
 <script>
 const $=id=>document.getElementById(id)
 let rows=[]
@@ -47,7 +90,7 @@ function render(){
  const now=new Date(),monday=new Date(now)
  monday.setHours(0,0,0,0)
  monday.setDate(now.getDate()-(now.getDay()+6)%7)
- $('date').textContent=key(now)
+ $('date').textContent=now.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})
  const own=rows.filter(r=>r.mine)
  const active=new Set(own.map(r=>key(new Date(r.time))))
  let count=0
@@ -66,21 +109,30 @@ function render(){
  monday.setDate(monday.getDate()-7)
  $('days').textContent=count+'일'
  $('total').textContent=own.reduce((n,r)=>n+(r.time>=monday&&r.time<end?r.minutes:0),0)+'분'
- $('list').textContent=rows.length?'':'첫 운동을 인증하면 여기에 표시돼요.'
+ $('list').replaceChildren()
+ if(!rows.length){
+  const empty=document.createElement('div');empty.className='empty'
+  empty.innerHTML='<b>아직 운동 기록이 없어요</b>첫 사진을 올려 보세요.'
+  $('list').append(empty)
+ }
  for(const r of rows){
-  const card=document.createElement('article')
-  card.innerHTML='<img loading="lazy" alt="운동 인증 사진"><div class="line"><b></b><button>삭제</button></div><small></small><p></p>'
+  const card=document.createElement('article');card.className='feed-card'
+  card.innerHTML='<div class="feed-top"><span class="avatar"></span><div class="feed-meta"><b></b><small></small></div></div><img loading="lazy" alt="운동 사진"><div class="feed-body"><div class="workout"></div><p></p><div class="feed-controls"><button class="heart"></button><button class="delete">삭제</button></div></div>'
+  card.querySelector('.avatar').textContent=(r.name||'나').slice(0,1)
   card.querySelector('img').src=r.image
-  card.querySelector('b').textContent=r.name+' · '+r.kind+' · '+r.minutes+'분'
-  card.querySelector('small').textContent=new Date(r.time).toLocaleString('ko-KR')
-  card.querySelector('p').textContent=r.note
-  const del=card.querySelector('button')
-  del.hidden=!r.mine
-  del.onclick=()=>{if(confirm('그룹에서 이 기록을 삭제할까요?'))api('delete',{id:r.id})}
-  const heart=document.createElement('button')
-  heart.textContent=(r.liked?'❤️ 응원 취소 ':'🤍 응원하기 ')+r.likes
+  card.querySelector('b').textContent=r.name||'나의 기록'
+  card.querySelector('.workout').textContent=r.kind+' · '+r.minutes+'분'
+  card.querySelector('small').textContent=new Date(r.time).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+  card.querySelector('p').textContent=r.note||''
+  card.querySelector('p').hidden=!r.note
+  const del=card.querySelector('.delete');del.hidden=!r.mine
+  del.onclick=()=>{if(confirm('이 운동 기록을 삭제할까요?'))api('delete',{id:r.id})}
+  const heart=card.querySelector('.heart')
+  heart.textContent=(r.liked?'♥':'♡')+' 응원 '+(r.likes||0)
+  heart.classList.toggle('on',Boolean(r.liked))
+  heart.setAttribute('aria-pressed',String(Boolean(r.liked)))
   heart.onclick=()=>api('heart',{id:r.id})
-  if(!offline)card.append(heart)
+  heart.hidden=offline
   $('list').append(card)
  }
 }
@@ -89,18 +141,23 @@ const token=localStorage.token||=random()
 let room=localStorage.room||''
 let invite=localStorage.invite||''
 $('nick').value=localStorage.nick||''
-$('nick').oninput=()=>localStorage.nick=$('nick').value.trim()
+$('nick').oninput=()=>{localStorage.nick=$('nick').value.trim();updateProfile()}
 $('showCreate').onclick=()=>{$('createPanel').hidden=false;$('joinPanel').hidden=true}
 $('showJoin').onclick=()=>{$('joinPanel').hidden=false;$('createPanel').hidden=true;$('room').focus()}
 $('room').oninput=()=>{$('room').value=$('room').value.replace(/[^0-9]/g,'').slice(0,6)}
 function updateGroup(){
  $('activeGroup').hidden=!invite
  $('inviteCode').textContent=invite
- $('entry').hidden=!room&&!offline
- $('info').hidden=!room&&!offline
- $('list').previousElementSibling.hidden=!room&&!offline
+ $('activeBadge').hidden=!invite
+ $('groupStatusText').textContent=invite?'친구들에게 초대 코드를 알려주세요.':'아직 그룹에 참여하지 않았어요.'
+ $('groupDetails').open=!invite
+ $('entry').hidden=true
+ $('feedHeading').hidden=!room&&!offline
  $('list').hidden=!room&&!offline
- document.querySelector('section').hidden=!room&&!offline
+ $('reviewNoGroup').hidden=Boolean(room)
+ $('reviewPanel').hidden=!room||offline
+ if(!offline&&!room)updateHome('그룹을 시작해요','친구들과 그룹을 만들거나 초대 코드로 참여하세요.','그룹 시작하기',false)
+ else if(!offline)updateHome('오늘의 운동 인증','검증 상태를 불러오고 있어요.','검증 현황 보기',false)
 }
 let groupBusy=false
 async function groupRequest(action,data){
@@ -116,7 +173,7 @@ async function groupRequest(action,data){
  room=result.room;invite=result.code
  localStorage.room=room;localStorage.invite=invite
  $('createPanel').hidden=true;$('joinPanel').hidden=true;$('room').value=''
- updateGroup();await api('list');await startReview()
+ rows=[];render();$('reviewRows').replaceChildren();$('reviewSubmit').hidden=true;updateGroup();await api('list');await startReview()
  return true
  }catch(error){$('status').textContent=error.message||'서버 연결을 확인해 주세요.';return false}
  finally{groupBusy=false;for(const id of ['create','join'])$(id).disabled=false}
@@ -132,20 +189,77 @@ $('join').onclick=()=>{
  groupRequest('joinGroup',{code})
 }
 $('copy').onclick=async()=>{
+ if(androidApp&&invite){location.href='ounwan://copy/'+invite;return}
  try{await navigator.clipboard.writeText(invite);$('status').textContent='초대 코드를 복사했어요.'}
  catch{$('status').textContent='초대 코드 '+invite+' 를 친구에게 알려주세요.'}
 }
 const offline=location.hostname==='offline.invalid'
-if(offline){
- document.querySelector('details').hidden=true
- document.querySelector('article h2').textContent='내 프로필'
- $('entry').querySelector('h2').textContent='오늘의 운동 기록'
- $('save').textContent='내 운동 저장하기'
- $('info').textContent='이 기기에만 저장돼요. 친구와 공유하려면 상단 그룹 피드를 이용하세요.'
- $('list').previousElementSibling.textContent='내 운동 기록'
- document.querySelector('section div').textContent='이번 주 내 운동'
- $('hint').textContent='＋ 운동 사진 선택'
+function updateProfile(){
+ const name=$('nick').value.trim()
+ $('profileName').textContent=name||'나의 프로필'
+ $('profileAvatar').textContent=name.slice(0,1)||'나'
+ $('homeGreeting').textContent=name?name+'님, 오늘도 함께 운동해요.':'꾸준함이 만드는 나만의 변화'
 }
+let currentPage='home',androidApp=false,reviewStarts=''
+function showPage(page){
+ if(!['home','group','review','profile'].includes(page))return
+ if(offline&&page!=='group'){location.href='ounwan://navigate/'+page;return}
+ currentPage=page
+ for(const name of ['home','group','review','profile'])$('page-'+name).hidden=name!==page
+ for(const item of document.querySelectorAll('.nav-item')){
+  const selected=item.dataset.page===page
+  item.classList.toggle('selected',selected)
+  if(selected)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current')
+ }
+ window.scrollTo(0,0)
+}
+window.showPage=showPage
+window.setAndroidApp=(version)=>{
+ androidApp=true
+ $('personalBtn').hidden=false
+ $('versionText').textContent='현재 버전 '+version
+}
+function updateHome(title,detail,action,canExcuse){
+ $('homeState').textContent=title;$('homeDetail').textContent=detail
+ $('homeWorkout').textContent=action
+ $('homeExcuse').hidden=!canExcuse
+}
+async function openDaily(kind){
+ if(!room){showPage('group');return}
+ showPage('review')
+ if($('reviewDay').value!==reviewDayNow()||$('homeWorkout').textContent==='다시 확인하기'){$('reviewDay').value=reviewDayNow();await loadReview()}
+ if(!$('reviewSubmit').hidden){showReviewForm(kind);$('reviewForm').scrollIntoView({behavior:'smooth',block:'start'})}
+}
+for(const button of document.querySelectorAll('[data-page]'))button.onclick=()=>showPage(button.dataset.page)
+$('goReviews').onclick=()=>$('homeWorkout').textContent==='그룹 시작하기'?showPage('group'):showPage('review')
+$('goGroup').onclick=()=>showPage('group')
+$('profileReview').onclick=()=>showPage('review')
+$('profileGroup').onclick=()=>showPage('group')
+$('personalBtn').onclick=()=>location.href='ounwan://personal'
+$('updateBtn').onclick=()=>{if(androidApp)location.href='ounwan://update';else location.href='https://github.com/LeeHyungJoo/workout-checkin/releases/latest'}
+$('homeWorkout').onclick=()=>openDaily('workout')
+$('homeExcuse').onclick=()=>openDaily('excuse')
+$('openPost').onclick=()=>{$('entry').hidden=false;$('entry').scrollIntoView({behavior:'smooth',block:'nearest'})}
+$('closePost').onclick=()=>{$('entry').hidden=true}
+$('reviewRefresh').onclick=()=>{$('reviewDay').value=reviewDayNow();loadReview()}
+if(offline){
+ $('groupManager').hidden=true
+ $('groupTitle').textContent='개인 운동 기록'
+ $('groupCaption').textContent='나만의 운동 일지'
+ $('entryTitle').textContent='운동 기록 추가'
+ $('save').textContent='내 운동 저장하기'
+ $('feedTitle').textContent='내 운동 기록'
+ $('openPost').textContent='＋ 기록 추가'
+ $('personalNote').hidden=false
+ $('page-group').insertBefore($('weeklyCard'),$('feedHeading'))
+ $('weeklyCard').querySelector('.caption').textContent='이 기기의 운동 기록 기준'
+ $('personalBtn').hidden=true
+ for(const [page,label] of [['home','홈'],['group','개인 기록'],['review','검증'],['profile','내 정보']]){
+  document.querySelector('.nav-item[data-page="'+page+'"] span').textContent=label
+ }
+ showPage('group')
+}
+updateProfile()
 async function personal(action,data){
  const db=await new Promise((ok,fail)=>{
   const req=indexedDB.open('personal',1)
@@ -182,6 +296,8 @@ function reviewMessage(text){$('reviewStatus').textContent=text}
 async function startReview(){
  if(offline||!room)return
  $('reviewPanel').hidden=false
+ reviewStarts=''
+ $('reviewDay').disabled=false; $('reviewRefresh').disabled=false
  $('reviewDay').max=reviewDayNow()
  $('reviewDay').value=reviewDayNow()
  const generation=++reviewGeneration
@@ -195,37 +311,54 @@ async function startReview(){
   }
   if(generation!==reviewGeneration)return
   if(!membership.left_day&&$('nick').value.trim())await reviewRequest('reviewEnroll',{code:invite,nickname:$('nick').value.trim()})
+  reviewStarts=membership.joined_day
   $('reviewDay').min=membership.joined_day
+  $('reviewDay').disabled=membership.joined_day>reviewDayNow()
+  $('reviewRefresh').disabled=membership.joined_day>reviewDayNow()
   if(membership.joined_day>reviewDayNow()){
+   updateHome('내일부터 시작해요',membership.joined_day+'부터 그룹의 상호검증에 참여할 수 있어요.','검증 일정 보기',false)
    reviewMessage(membership.joined_day+'부터 운동 상호검증을 시작할 수 있어요.')
    $('reviewRows').replaceChildren();$('reviewSubmit').hidden=true
    return
   }
   await loadReview()
- }catch(error){reviewMessage('검증 서버에 연결할 수 없어요. 다시 시도해 주세요.')}
+ }catch(error){reviewMessage('검증 서버에 연결할 수 없어요. 다시 시도해 주세요.');updateHome('연결을 확인해 주세요','검증 서버에 일시적으로 연결할 수 없어요.','다시 확인하기',false)}
 }
 async function loadReview(action='reviewDaily', data={}){
- if(offline||!room||reviewBusy)return
+ if(offline||!room||reviewBusy||(reviewStarts&&reviewStarts>reviewDayNow()))return
  reviewBusy=true
  try{
-  const result=await reviewRequest(action,{day:$('reviewDay').value,...data})
-  renderReviews(result)
+  const requestedRoom=room
+  const requestedDay=$('reviewDay').value
+  const result=await reviewRequest(action,{day:requestedDay,...data})
+  if(requestedRoom===room&&requestedDay===$('reviewDay').value)renderReviews(result)
  }catch(error){
   const messages={not_in_daily_roster:'이 날짜의 검증 대상 그룹원이 아닙니다.',invalid_day:'검증 날짜를 확인해 주세요.',submission_closed:'제출이 마감되었어요.',voting_closed:'투표가 종료되었어요.',already_submitted:'오늘 인증 또는 소명을 이미 제출했어요.',invalid_submission:'사유와 근거 자료를 확인해 주세요.'}
   reviewMessage(messages[error.message]||'검증 정보를 불러오지 못했어요.')
+  if($('reviewDay').value===reviewDayNow())updateHome('검증 상태를 확인해요',messages[error.message]||'검증 정보를 불러오지 못했어요.','검증 현황 보기',false)
  }finally{reviewBusy=false}
 }
 function renderReviews(result){
  reviewMessage(result.phase==='final'?'최종 마감 완료':result.phase==='voting'?'제출 마감 · 투표 진행 중':'제출 및 투표 진행 중')
  const mine=result.records.find(record=>record.mine)
  $('reviewSubmit').hidden=result.phase!=='submission'||!mine||Boolean(mine.submission_kind)
+ $('reviewCount').textContent=result.records.length+'명'
+ if(result.day===reviewDayNow()){
+  const pending=result.phase!=='final'?result.records.filter(r=>!r.mine&&r.submission_kind&&!r.myVote).length:0
+  $('reviewShortcut').textContent=pending?'인정 투표 '+pending+'건이 기다리고 있어요':'친구들의 인증과 소명을 확인해요'
+  if(mine&&mine.submission_kind){
+   const label=reviewStates[mine.status][0]
+   updateHome(mine.final?label:'인증 제출 완료',mine.final?'일별 검증이 마감되었어요.':'인정 '+mine.approvals+' / '+mine.required_approvals+'표 · 친구들의 검증을 기다리고 있어요.','검증 현황 보기',false)
+  }else if(result.phase==='submission'&&mine)updateHome('오늘도 인증해 볼까요?','자정 전 운동 인증이나 소명을 제출해 주세요.','운동 인증하기',true)
+  else updateHome('오늘의 검증 현황','제출·투표 마감 결과를 확인할 수 있어요.','검증 현황 보기',false)
+ }
  $('reviewRows').replaceChildren()
  for(const record of result.records){
   const card=document.createElement('div');card.className='review-card'
   const name=document.createElement('b');name.textContent=record.nickname+(record.mine?' (나)':'')
   const state=document.createElement('span')
   const [label,color]=reviewStates[record.status]
-  state.className='review-state review-'+color
+  state.className='review-state review-'+(!record.final&&!record.submission_kind?'neutral':color)
   state.textContent=record.final?label:!record.submission_kind?'미제출 · 마감 대기':label+' · 잠정'
   const top=document.createElement('div');top.className='line';top.append(name,state);card.append(top)
   if(record.submission_kind){
@@ -239,10 +372,11 @@ function renderReviews(result){
   const count=document.createElement('p')
   count.textContent='인정 '+record.approvals+' / '+record.required_approvals+'표 필요 · 미인정 '+record.rejections+' · 본인 제외 '+record.eligible_voters+'명'
   card.append(count)
+  if(record.submission_kind){const meter=document.createElement('div');meter.className='votebar';const fill=document.createElement('span');fill.style.width=Math.min(100,Math.round(100*record.approvals/Math.max(1,record.required_approvals)))+'%';meter.append(fill);card.append(meter)}
   if(result.phase!=='final'&&!record.mine&&record.submission_kind){
-   const controls=document.createElement('div');controls.className='line'
+   const controls=document.createElement('div');controls.className='review-controls'
    for(const [decision,title] of [['approve','인정'],['reject','미인정']]){
-    const button=document.createElement('button');button.textContent=title
+    const button=document.createElement('button');button.textContent=title;button.className='outline'
     button.classList.toggle('selected',record.myVote===decision)
     button.setAttribute('aria-pressed',String(record.myVote===decision))
     button.onclick=()=>loadReview('reviewVote',{subject:record.member,decision})
@@ -291,6 +425,7 @@ $('reviewForm').onsubmit=async event=>{
  finally{$('reviewSend').disabled=false}
 }
 
+render()
 updateGroup()
 let busy=false
 async function api(action,data={}){
@@ -298,9 +433,10 @@ async function api(action,data={}){
  busy=true;$('save').disabled=true
  try{
  if(offline){rows=await personal(action,data);render();return true}
+ const requestedRoom=room
  const resp=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,room,...data})})
  if(!resp.ok)throw Error()
- rows=await resp.json();render();$('status').textContent=''
+ const received=await resp.json();if(requestedRoom!==room)return false;rows=received;render();$('status').textContent=''
  return true
  }catch{$('status').textContent='서버 연결과 입력 내용을 확인하고 다시 시도해 주세요.';return false}
  finally{busy=false;$('save').disabled=false}
@@ -323,14 +459,14 @@ $('entry').onsubmit=async e=>{
  $('save').disabled=true;$('msg').textContent=''
  try{
   const img=$('preview')
-  if(!$('nick').value.trim()){$('save').disabled=false;$('nick').focus();return}
+  if(!$('nick').value.trim()&&!offline){$('save').disabled=false;showPage('profile');$('nick').focus();return}
   await img.decode()
   const c=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight))
   c.width=Math.max(1,img.naturalWidth*scale);c.height=Math.max(1,img.naturalHeight*scale)
   c.getContext('2d').drawImage(img,0,0,c.width,c.height)
-  const row={name:$('nick').value.trim(),image:c.toDataURL('image/jpeg',.8),kind:$('kind').value,minutes:Number($('mins').value),note:$('note').value.trim()}
-  if(await api('add',row)){$('entry').reset();$('photo').onchange();$('msg').textContent='운동 인증을 저장했어요.'}else $('msg').textContent='공유하지 못했어요. 서버 연결을 확인해 주세요.'
+  const row={name:$('nick').value.trim()||'나',image:c.toDataURL('image/jpeg',.8),kind:$('kind').value,minutes:Number($('mins').value),note:$('note').value.trim()}
+  if(await api('add',row)){$('entry').reset();$('photo').onchange();$('entry').hidden=true;}else $('msg').textContent='공유하지 못했어요. 서버 연결을 확인해 주세요.'
  }catch{$('msg').textContent='사진을 읽을 수 없어요. JPG 또는 PNG로 다시 선택해 주세요.';$('save').disabled=false}
 }
 window.addEventListener('focus',()=>{if(location.protocol!=='file:'&&!groupBusy){api('list');if(!offline&&room&&!$('reviewPanel').hidden)loadReview()}})
-</script></html>
+</script></body></html>

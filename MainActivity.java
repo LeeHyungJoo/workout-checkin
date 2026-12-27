@@ -13,28 +13,45 @@ public class MainActivity extends Activity {
  ValueCallback<Uri[]> pending;
  static final String HOME="https://offline.invalid/";
  static final String GROUP_URL="https://ounwan-workout.prism9411.workers.dev/";
- boolean focusInviteCode;
- Button tab(LinearLayout bar,String name){
-  Button b=new Button(this);b.setText(name);bar.addView(b,new LinearLayout.LayoutParams(0,-2,1));return b;
- }
+ String pendingPage="home";
  public void onCreate(Bundle state){
   super.onCreate(state);
   updater=new AppUpdater(this);
   LinearLayout root=new LinearLayout(this);root.setOrientation(1);
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i.consumeSystemWindowInsets();});
-  LinearLayout bar=new LinearLayout(this);root.addView(bar);
   web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-  tab(bar,"내 운동").setOnClickListener(v->web.loadUrl(HOME));
-  tab(bar,"그룹 피드").setOnClickListener(v->{focusInviteCode=false;web.loadUrl(GROUP_URL);});
-  tab(bar,"그룹 참여").setOnClickListener(v->openInviteCode());
-  tab(bar,"업데이트").setOnClickListener(v->updater.check(true));
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(true);
   web.setWebViewClient(new WebViewClient(){
-   public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
+   public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest request){
+    if(!request.isForMainFrame())return true;
+    Uri url=request.getUrl();
+    if("ounwan".equals(url.getScheme())&&(GROUP_URL.equals(w.getUrl())||HOME.equals(w.getUrl()))){
+     if("update".equals(url.getHost()))updater.check(true);
+     else if("personal".equals(url.getHost()))web.loadUrl(HOME);
+     else if("copy".equals(url.getHost())&&GROUP_URL.equals(w.getUrl())){
+      String code=url.getLastPathSegment();
+      if(code!=null&&code.matches("[0-9]{6}")){
+       android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+       clipboard.setPrimaryClip(android.content.ClipData.newPlainText("오운완 초대 코드",code));
+       Toast.makeText(MainActivity.this,"초대 코드를 복사했어요.",Toast.LENGTH_SHORT).show();
+      }
+     }
+     else if("navigate".equals(url.getHost())){
+      String screen=url.getLastPathSegment();
+      if("home".equals(screen)||"group".equals(screen)||"review".equals(screen)||"profile".equals(screen)){
+       pendingPage=screen;web.loadUrl(GROUP_URL);
+      }
+     }
+    }
+    return true;
+   }
    public void onPageFinished(WebView w,String url){
-    if(GROUP_URL.equals(url)){
-     showGroupInvite(focusInviteCode);
-     focusInviteCode=false;
+    if(GROUP_URL.equals(url)||HOME.equals(url)){
+     String version="0.3.0";
+     try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
+     String screen=HOME.equals(url)?"group":pendingPage;
+     w.evaluateJavascript("if(window.setAndroidApp)window.setAndroidApp("+org.json.JSONObject.quote(version)+");if(window.showPage)window.showPage("+org.json.JSONObject.quote(screen)+");",null);
+     pendingPage="home";
     }
    }
    public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
@@ -68,17 +85,11 @@ public class MainActivity extends Activity {
   }
  }
  @Override protected void onDestroy(){if(updater!=null)updater.close();super.onDestroy();}
- void openInviteCode(){
-  if(GROUP_URL.equals(web.getUrl()))showGroupInvite(true);
-  else{
-   focusInviteCode=true;
-   web.loadUrl(GROUP_URL);
-  }
- }
- void showGroupInvite(boolean focus){
-  if(!GROUP_URL.equals(web.getUrl()))return;
-  String script="(function(){var details=document.querySelector('details');if(details)details.open=true;";
-  if(focus)script+="var joinPanel=document.getElementById('joinPanel');var createPanel=document.getElementById('createPanel');if(joinPanel)joinPanel.hidden=false;if(createPanel)createPanel.hidden=true;var input=document.getElementById('room');if(input){input.focus();input.select();}";
-  web.evaluateJavascript(script+"})()",null);
+ @Override public void onBackPressed(){
+  if(HOME.equals(web.getUrl())){pendingPage="profile";web.loadUrl(GROUP_URL);return;}
+  web.evaluateJavascript("(typeof currentPage!=='undefined'&&currentPage!=='home')",result->{
+   if("true".equals(result))web.evaluateJavascript("window.showPage('home')",null);
+   else MainActivity.super.onBackPressed();
+  });
  }
 }
