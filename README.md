@@ -40,3 +40,11 @@ node test.mjs 명령은 메모리 DB에서 그룹 분리, 응원, 삭제 권한�
 ## 일일 상호검증 (v0.2.0)
 
 상호검증 정책, 데이터 모델 및 API 명세는 [REVIEW.md](REVIEW.md)를 참고하세요.
+
+## 앱 내 업데이트 (v0.2.1)
+
+앱이 시작되면 공개 GitHub 저장소의 최신 정식 Release를 확인합니다. 새 버전이 있으면 직접 APK를 내려받고 크기, 제공되는 SHA-256, 앱 패키지명, Android versionCode 및 서명을 검사한 뒤 Android 설치 화면을 엽니다. 설치는 사용자가 확인합니다. 최초 설치 권한이 꺼져 있으면 Android 설정을 통해 허용해야 합니다. 상단 업데이트 버튼으로 수동 확인도 가능합니다.
+
+이후 새 APK는 같은 패키지명·서명 키를 유지하고 Android versionCode와 versionName을 올려 빌드하세요. GitHub의 정식 릴리스 태그는 vX.Y.Z 형식으로 versionName과 일치시키고 파일명은 Ounwan.apk로 첨부한 뒤 Latest Release로 공개합니다. Repo가 공개 상태여야 로그인 없이 최신 버전과 APK를 확인할 수 있습니다.
+
+ReleaseVersionTest.java를 ReleaseVersion.java와 javac로 함께 컴파일하고 실행하면 버전 비교 경계값을 검증합니다.

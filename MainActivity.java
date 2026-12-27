@@ -9,6 +9,7 @@ import android.view.*;
 import java.io.*;
 public class MainActivity extends Activity {
  WebView web;
+ AppUpdater updater;
  ValueCallback<Uri[]> pending;
  static final String HOME="https://offline.invalid/";
  static final String GROUP_URL="https://ounwan-workout.prism9411.workers.dev/";
@@ -18,6 +19,7 @@ public class MainActivity extends Activity {
  }
  public void onCreate(Bundle state){
   super.onCreate(state);
+  updater=new AppUpdater(this);
   LinearLayout root=new LinearLayout(this);root.setOrientation(1);
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i.consumeSystemWindowInsets();});
   LinearLayout bar=new LinearLayout(this);root.addView(bar);
@@ -25,6 +27,7 @@ public class MainActivity extends Activity {
   tab(bar,"내 운동").setOnClickListener(v->web.loadUrl(HOME));
   tab(bar,"그룹 피드").setOnClickListener(v->{focusInviteCode=false;web.loadUrl(GROUP_URL);});
   tab(bar,"그룹 참여").setOnClickListener(v->openInviteCode());
+  tab(bar,"업데이트").setOnClickListener(v->updater.check(true));
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(true);
   web.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
@@ -54,14 +57,17 @@ public class MainActivity extends Activity {
    }
   });
   setContentView(root);web.loadUrl(GROUP_URL);
+  if(state==null)updater.check(false);
  }
  protected void onActivityResult(int code,int result,Intent data){
   super.onActivityResult(code,result,data);
+  if(code==AppUpdater.INSTALL_PERMISSION_REQUEST){updater.onInstallPermissionResult();return;}
   if(code==10&&pending!=null){
    Uri u=result==RESULT_OK&&data!=null?data.getData():null;
    pending.onReceiveValue(u!=null&&"content".equals(u.getScheme())?new Uri[]{u}:null);pending=null;
   }
  }
+ @Override protected void onDestroy(){if(updater!=null)updater.close();super.onDestroy();}
  void openInviteCode(){
   if(GROUP_URL.equals(web.getUrl()))showGroupInvite(true);
   else{
