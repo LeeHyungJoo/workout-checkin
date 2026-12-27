@@ -1,0 +1,14 @@
+name = "ounwan-workout"
+main = "worker.mjs"
+compatibility_date = "2026-12-27"
+workers_dev = true
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ounwan-workout"
+database_id = "REPLACE_WITH_DATABASE_ID"

@@ -1,0 +1,34 @@
+import page from './index.html'
+export default {
+  async fetch(request, env) {
+    const headers = {'Cache-Control':'no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff'}
+    const response = (status, body=null, type='text/plain') => new Response(body,{status,headers:{...headers,'Content-Type':type}})
+    const url = new URL(request.url)
+    if (url.pathname==='/' && request.method==='GET') return response(200,page,'text/html;charset=utf-8')
+    if (url.pathname!=='/api' || request.method!=='POST' || request.headers.get('Content-Type')!=='application/json') return response(404)
+    try {
+      const raw = await request.text()
+      if(raw.length>1500000)return response(413)
+      const {room,token,action,id,name,kind,minutes,note,image}=JSON.parse(raw)
+      if(![room,token].every(v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v))) return response(400)
+      const author=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('')
+      const db=env.DB
+      if(action==='add'){
+        if(![name,kind,note].every(v=>typeof v==='string'&&v.length<=140)||!name.trim()||name.length>16||!Number.isInteger(minutes)||minutes<1||minutes>1440||typeof image!=='string'||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image))return response(400)
+        await db.prepare('INSERT INTO posts VALUES(NULL,?,?,?,?,?,?,?,?)').bind(room,author,name,kind,minutes,note,image,Date.now()).run()
+      }else if(action==='delete'){
+        const result=await db.prepare('DELETE FROM posts WHERE id=? AND room=? AND author=?').bind(id,room,author).run()
+        if(!result.meta.changes)return response(403)
+      }else if(action==='heart'){
+        if(!await db.prepare('SELECT 1 FROM posts WHERE room=? AND id=?').bind(room,id).first())return response(404)
+        const result=await db.prepare('DELETE FROM hearts WHERE post=? AND author=?').bind(id,author).run()
+        if(!result.meta.changes)await db.prepare('INSERT OR IGNORE INTO hearts VALUES(?,?)').bind(id,author).run()
+      }else if(action!=='list')return response(400)
+      const {results}=await db.prepare(`SELECT id,name,kind,minutes,note,time,image,author=? AS mine,
+      (SELECT count(*) FROM hearts WHERE post=p.id) AS likes,
+      EXISTS(SELECT 1 FROM hearts WHERE post=p.id AND author=?) AS liked
+      FROM posts p WHERE room=? ORDER BY id DESC LIMIT 40`).bind(author,author,room).all()
+      return response(200,JSON.stringify(results),'application/json')
+    }catch(error){console.error('API failure',error.name);return response(400)}
+  }
+}
