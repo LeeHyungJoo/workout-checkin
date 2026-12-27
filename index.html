@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오운완 · 운동 인증</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5f0;color:#192d25;margin:0;font:16px/1.5 system-ui,sans-serif;word-break:keep-all}main{max-width:620px;margin:auto;padding:24px 16px 60px}header,.line{display:flex;align-items:center;justify-content:space-between}header{margin-bottom:22px}strong{font-size:23px;letter-spacing:-1px}small,p{color:#596960;font-size:14px}section,form,article{padding:22px;background:white;border-radius:24px;margin-bottom:16px}section{background:#123c30;color:white}section b{color:#ccfa72;font-size:30px}#week{display:flex;justify-content:space-between;text-align:center;margin-top:20px;font-size:13px;color:#d0ded6}i{display:grid;place-items:center;width:35px;height:35px;background:#275243;border-radius:50%;margin-top:7px;font:normal 15px system-ui}.today{outline:2px solid white}.done,button{background:#c5fa68;color:#143424}h2{font-size:20px;margin:0 0 16px}label{display:block;font-weight:600;font-size:14px;flex:1;min-width:0}.line{gap:12px}input,select,button{font:inherit;border:0;border-radius:13px;padding:13px;width:100%;background:#f3f5f1;color:inherit;margin-top:6px}button{background:#c5fa68;cursor:pointer;font-weight:750}button:disabled{opacity:.6}#pick{position:relative;text-align:center;border:2px dashed #b2c4b8;border-radius:16px;overflow:hidden;padding:22px 0;cursor:pointer;margin-bottom:16px}#pick:focus-within{outline:3px solid teal}#photo{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer;margin:0}img{width:100%;max-height:360px;object-fit:contain;border-radius:14px;background:#eff1eb}form>label{margin:14px 0}article button{background:transparent;width:auto;color:#895247;font-size:14px}p{overflow-wrap:anywhere;white-space:pre-wrap}#info{text-align:center;margin:0 0 28px}#msg{color:#9b3526}
+</style>
+<main>
+<header><strong>⚡ 오운완</strong><small id="date"></small></header>
+<article><h2>친구들과 함께</h2>
+<label>닉네임<input id="nick" maxlength="16" placeholder="친구들에게 보일 이름"></label>
+<details><summary style="margin-top:14px;cursor:pointer">그룹 초대 · 코드로 입장</summary>
+<p>이 코드를 아는 사람은 그룹 사진을 볼 수 있어요. 친구에게만 앱 주소와 코드를 보내세요.</p>
+<input id="room" aria-label="그룹 코드"><div class="line"><button id="copy">초대 코드 복사</button><button id="join">코드로 입장</button></div></details>
+<div id="status" role="status"></div></article>
+<section><div>이번 주 내 운동 · 최근 40개 게시물 기준</div><div class="line"><b id="days">0일</b><span id="total">0분</span></div><div id="week"></div></section>
+<form id="entry">
+<h2>오늘의 운동 인증</h2>
+<label id="pick"><img id="preview" hidden alt="선택한 운동 사진"><span id="hint">＋ 운동 사진 선택</span><input type="file" accept="image/*" id="photo" required></label>
+<div class="line"><label>운동 종류<select id="kind"><option>러닝</option><option>걷기</option><option>헬스</option><option>요가</option><option>자전거</option><option>수영</option><option>등산</option><option>기타</option></select></label>
+<label>운동 시간 (분)<input type="number" id="mins" min="1" max="1440" required placeholder="30"></label></div>
+<label>한 줄 기록 (선택)<input id="note" maxlength="140" placeholder="오늘 운동은 어땠나요?"></label>
+<button id="save" disabled>그룹에 인증 사진 올리기</button><div role="alert" id="msg"></div>
+</form>
+<p id="info">사진과 운동 기록은 그룹에 공유돼요.</p>
+<h2>친구들과의 기록 <button id="refresh" style="width:auto;font-size:13px;float:right;margin:0;padding:6px 12px">새로고침</button></h2><div id="list" aria-live="polite"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+let rows=[]
+const key=d=>d.toLocaleDateString('ko-KR')
+function render(){
+ const now=new Date(),monday=new Date(now)
+ monday.setHours(0,0,0,0)
+ monday.setDate(now.getDate()-(now.getDay()+6)%7)
+ $('date').textContent=key(now)
+ const own=rows.filter(r=>r.mine)
+ const active=new Set(own.map(r=>key(new Date(r.time))))
+ let count=0
+ $('week').replaceChildren()
+ for(const day of '월화수목금토일'){
+  const wrap=document.createElement('div'),circle=document.createElement('i')
+  wrap.textContent=day
+  const done=active.has(key(monday))
+  if(done){count++;circle.className='done'}
+  if(key(monday)===key(now))circle.classList.add('today')
+  circle.textContent=done?'✓':monday.getDate()
+  wrap.append(circle);$('week').append(wrap)
+  monday.setDate(monday.getDate()+1)
+ }
+ const end=+monday
+ monday.setDate(monday.getDate()-7)
+ $('days').textContent=count+'일'
+ $('total').textContent=own.reduce((n,r)=>n+(r.time>=monday&&r.time<end?r.minutes:0),0)+'분'
+ $('list').textContent=rows.length?'':'첫 운동을 인증하면 여기에 표시돼요.'
+ for(const r of rows){
+  const card=document.createElement('article')
+  card.innerHTML='<img loading="lazy" alt="운동 인증 사진"><div class="line"><b></b><button>삭제</button></div><small></small><p></p>'
+  card.querySelector('img').src=r.image
+  card.querySelector('b').textContent=r.name+' · '+r.kind+' · '+r.minutes+'분'
+  card.querySelector('small').textContent=new Date(r.time).toLocaleString('ko-KR')
+  card.querySelector('p').textContent=r.note
+  const del=card.querySelector('button')
+  del.hidden=!r.mine
+  del.onclick=()=>{if(confirm('그룹에서 이 기록을 삭제할까요?'))api('delete',{id:r.id})}
+  const heart=document.createElement('button')
+  heart.textContent=(r.liked?'❤️ 응원 취소 ':'🤍 응원하기 ')+r.likes
+  heart.onclick=()=>api('heart',{id:r.id})
+  if(!offline)card.append(heart)
+  $('list').append(card)
+ }
+}
+const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
+const token=localStorage.token||=random()
+let room=localStorage.room||=random()
+$('room').value=room
+$('nick').value=localStorage.nick||''
+$('nick').oninput=()=>localStorage.nick=$('nick').value.trim()
+$('join').onclick=()=>{
+ const code=$('room').value.trim()
+ if(!/^[a-f0-9]{32}$/.test(code))return alert('초대 코드 32자리를 확인해 주세요.')
+ if(code!==room&&confirm('현재 그룹으로 돌아오려면 기존 코드를 따로 보관하세요. 이동할까요?')){
+ localStorage.room=code;location.reload()
+ }
+}
+$('copy').onclick=async()=>{
+ $('room').value=room
+ try{await navigator.clipboard.writeText(room);$('status').textContent='초대 코드를 복사했어요.'}
+ catch{$('room').select();$('status').textContent='선택된 코드를 복사해 주세요.'}
+}
+const offline=location.hostname==='offline.invalid'
+if(offline){
+ document.querySelector('details').hidden=true
+ document.querySelector('article h2').textContent='내 프로필'
+ $('save').textContent='내 운동 저장하기'
+ $('info').textContent='이 기기에만 저장돼요. 친구와 공유하려면 상단 그룹 피드를 이용하세요.'
+ $('list').previousElementSibling.textContent='내 운동 기록'
+ document.querySelector('section div').textContent='이번 주 내 운동'
+ $('hint').textContent='＋ 운동 사진 선택'
+}
+async function personal(action,data){
+ const db=await new Promise((ok,fail)=>{
+  const req=indexedDB.open('personal',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('posts',{keyPath:'id',autoIncrement:true})
+  req.onsuccess=()=>ok(req.result)
+  req.onerror=()=>fail(req.error)
+ })
+ return new Promise((ok,fail)=>{
+  const tx=db.transaction('posts','readwrite'),store=tx.objectStore('posts')
+  if(action==='add')store.add({...data,mine:true,time:Date.now()})
+  if(action==='delete')store.delete(data.id)
+  const req=store.getAll()
+  tx.oncomplete=()=>{db.close();ok(req.result.reverse())}
+  tx.onabort=()=>fail(tx.error)
+ })
+}
+
+let busy=false
+async function api(action,data={}){
+ if(busy)return false
+ busy=true;$('save').disabled=true
+ try{
+ if(offline){rows=await personal(action,data);render();return true}
+ const resp=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,room,...data})})
+ if(!resp.ok)throw Error()
+ rows=await resp.json();render();$('status').textContent=''
+ return true
+ }catch{$('status').textContent='서버 연결과 입력 내용을 확인하고 다시 시도해 주세요.';return false}
+ finally{busy=false;$('save').disabled=false}
+}
+$('refresh').onclick=()=>api('list')
+if(location.protocol==='file:')$('status').textContent='start.cmd로 서버를 시작하고 브라우저에서 열어 주세요.'
+else api('list')
+$('photo').onchange=()=>{
+ const img=$('preview'),file=$('photo').files[0]
+ if(img.src)URL.revokeObjectURL(img.src)
+ img.hidden=!file
+ if(file)img.src=URL.createObjectURL(file)
+ else img.removeAttribute('src')
+ $('hint').textContent=file?'사진 변경':'＋ 운동 사진 선택'
+}
+$('entry').onsubmit=async e=>{
+ e.preventDefault()
+ $('save').disabled=true;$('msg').textContent=''
+ try{
+  const img=$('preview')
+  if(!$('nick').value.trim()){$('save').disabled=false;$('nick').focus();return}
+  await img.decode()
+  const c=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight))
+  c.width=Math.max(1,img.naturalWidth*scale);c.height=Math.max(1,img.naturalHeight*scale)
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+  const row={name:$('nick').value.trim(),image:c.toDataURL('image/jpeg',.8),kind:$('kind').value,minutes:Number($('mins').value),note:$('note').value.trim()}
+  if(await api('add',row)){$('entry').reset();$('photo').onchange();$('msg').textContent='운동 인증을 저장했어요.'}else $('msg').textContent='공유하지 못했어요. 서버 연결을 확인해 주세요.'
+ }catch{$('msg').textContent='사진을 읽을 수 없어요. JPG 또는 PNG로 다시 선택해 주세요.';$('save').disabled=false}
+}
+window.addEventListener('focus',()=>{if(location.protocol!=='file:')api('list')})
+</script></html>

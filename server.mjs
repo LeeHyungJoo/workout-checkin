@@ -1,0 +1,38 @@
+import {createServer} from 'node:http'
+import {readFileSync} from 'node:fs'
+import {DatabaseSync} from 'node:sqlite'
+import {createHash} from 'node:crypto'
+const db=new DatabaseSync(process.env.DATA_FILE||'workouts.sqlite')
+db.exec(`CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT,author TEXT,name TEXT,kind TEXT,minutes INTEGER,note TEXT,image TEXT,time INTEGER);
+CREATE TABLE IF NOT EXISTS hearts(post INTEGER REFERENCES posts(id) ON DELETE CASCADE,author TEXT,PRIMARY KEY(post,author));`)
+const page=readFileSync(new URL('index.html',import.meta.url))
+export const server=createServer(async(req,res)=>{
+ res.setHeader('Cache-Control','no-store')
+ res.setHeader('X-Frame-Options','DENY')
+ if(req.url==='/'&&req.method==='GET'){res.setHeader('Content-Type','text/html;charset=utf-8');return res.end(page)}
+ const reject=(code=400)=>{res.writeHead(code);res.end()}
+ if(req.url!='/api'||req.method!='POST'||req.headers['content-type']!=='application/json')return reject(404)
+ try{
+  let size=0,parts=[]
+  for await(const part of req){if((size+=part.length)>2500000)return reject(413);parts.push(part)}
+  const {room,token,action,id,name,kind,minutes,note,image}=JSON.parse(Buffer.concat(parts))
+  if(![room,token].every(v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v)))return reject()
+  const author=createHash('sha256').update(token).digest('hex')
+  if(action==='add'){
+   if(![name,kind,note].every(v=>typeof v==='string'&&v.length<=140)||!name.trim()||name.length>16||!Number.isInteger(minutes)||minutes<1||minutes>1440||typeof image!=='string'||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image))return reject()
+   db.prepare('INSERT INTO posts VALUES(NULL,?,?,?,?,?,?,?,?)').run(room,author,name,kind,minutes,note,image,Date.now())
+  }else if(action==='delete'){
+   if(!db.prepare('DELETE FROM posts WHERE id=? AND room=? AND author=?').run(id,room,author).changes)return reject(403)
+  }else if(action==='heart'){
+   if(!db.prepare('SELECT 1 FROM posts WHERE room=? AND id=?').get(room,id))return reject(404)
+   if(!db.prepare('DELETE FROM hearts WHERE post=? AND author=?').run(id,author).changes)db.prepare('INSERT INTO hearts VALUES(?,?)').run(id,author)
+  }else if(action!=='list')return reject()
+  const rows=db.prepare(`SELECT id,name,kind,minutes,note,time,image,author=? AS mine,
+  (SELECT count(*) FROM hearts WHERE post=p.id) AS likes,
+  EXISTS(SELECT 1 FROM hearts WHERE post=p.id AND author=?) AS liked
+  FROM posts p WHERE room=? ORDER BY id DESC LIMIT 40`).all(author,author,room)
+  res.setHeader('Content-Type','application/json')
+  res.end(JSON.stringify(rows))
+ }catch{reject()}
+})
+if(import.meta.main)server.listen(Number(process.env.PORT||3210),process.env.HOST||'127.0.0.1',()=>console.log('오운완 서버 실행 중',server.address()))
