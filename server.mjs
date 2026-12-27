@@ -1,10 +1,11 @@
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
-import {createHash} from 'node:crypto'
+import {createHash,randomInt} from 'node:crypto'
 const db=new DatabaseSync(process.env.DATA_FILE||'workouts.sqlite')
 db.exec(`CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT,author TEXT,name TEXT,kind TEXT,minutes INTEGER,note TEXT,image TEXT,time INTEGER);
 CREATE TABLE IF NOT EXISTS hearts(post INTEGER REFERENCES posts(id) ON DELETE CASCADE,author TEXT,PRIMARY KEY(post,author));`)
+db.exec(readFileSync(new URL('migration-006.sql',import.meta.url),'utf8'))
 const page=readFileSync(new URL('index.html',import.meta.url))
 export const server=createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
@@ -15,8 +16,29 @@ export const server=createServer(async(req,res)=>{
  try{
   let size=0,parts=[]
   for await(const part of req){if((size+=part.length)>2500000)return reject(413);parts.push(part)}
-  const {room,token,action,id,name,kind,minutes,note,image}=JSON.parse(Buffer.concat(parts))
-  if(![room,token].every(v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v)))return reject()
+  const {room,token,action,id,name,kind,minutes,note,image,code}=JSON.parse(Buffer.concat(parts))
+  if(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return reject()
+  if(action==='createGroup'||action==='joinGroup'){
+   const actor=createHash('sha256').update(req.socket.remoteAddress||'unknown').digest('hex')
+   const window=Math.floor(Date.now()/600000)
+   const limit=db.prepare('INSERT INTO group_attempts VALUES(?,?,1) ON CONFLICT(actor) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN attempts+1 ELSE 1 END,window=excluded.window RETURNING attempts').get(actor,window)
+   if(limit.attempts>10)return reject(429)
+   const json=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value))}
+   if(action==='joinGroup'){
+    if(typeof code!=='string'||!/^[0-9]{6}$/.test(code))return reject()
+    const found=db.prepare('SELECT code,room FROM groups WHERE code=?').get(code)
+    return found?json(found):reject(404)
+   }
+   if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return reject()
+   const existing=db.prepare('SELECT code,room FROM groups WHERE room=?').get(room)
+   if(existing)return json(existing)
+   for(let i=0;i<12;i++){
+    const code=String(randomInt(1000000)).padStart(6,'0')
+    if(db.prepare('INSERT OR IGNORE INTO groups VALUES(?,?)').run(code,room).changes)return json({code,room})
+   }
+   return reject(503)
+  }
+  if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return reject()
   const author=createHash('sha256').update(token).digest('hex')
   if(action==='add'){
    if(![name,kind,note].every(v=>typeof v==='string'&&v.length<=140)||!name.trim()||name.length>16||!Number.isInteger(minutes)||minutes<1||minutes>1440||typeof image!=='string'||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image))return reject()

@@ -9,10 +9,33 @@ export default {
     try {
       const raw = await request.text()
       if(raw.length>1500000)return response(413)
-      const {room,token,action,id,name,kind,minutes,note,image}=JSON.parse(raw)
-      if(![room,token].every(v=>typeof v==='string'&&/^[a-f0-9]{32}$/.test(v))) return response(400)
+      const {room,token,action,id,name,kind,minutes,note,image,code}=JSON.parse(raw)
+      if(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return response(400)
       const author=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('')
       const db=env.DB
+      if(action==='createGroup'||action==='joinGroup'){
+        const ip = request.headers.get('CF-Connecting-IP')||'unknown'
+        const actor=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip))),b=>b.toString(16).padStart(2,'0')).join('')
+        const window=Math.floor(Date.now()/600000)
+        const limit=await db.prepare('INSERT INTO group_attempts VALUES(?,?,1) ON CONFLICT(actor) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN attempts+1 ELSE 1 END,window=excluded.window RETURNING attempts').bind(actor,window).first()
+        if(limit.attempts>10)return response(429)
+        const json=value=>response(200,JSON.stringify(value),'application/json')
+        if(action==='joinGroup'){
+          if(typeof code!=='string'||!/^[0-9]{6}$/.test(code))return response(400)
+          const found=await db.prepare('SELECT code,room FROM groups WHERE code=?').bind(code).first()
+          return found?json(found):response(404)
+        }
+        if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return response(400)
+        for(let i=0;i<12;i++){
+          const existing=await db.prepare('SELECT code,room FROM groups WHERE room=?').bind(room).first()
+          if(existing)return json(existing)
+          const generated=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0')
+          const inserted=await db.prepare('INSERT OR IGNORE INTO groups VALUES(?,?)').bind(generated,room).run()
+          if(inserted.meta.changes)return json({code:generated,room})
+        }
+        return response(503)
+      }
+      if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return response(400)
       if(action==='add'){
         if(![name,kind,note].every(v=>typeof v==='string'&&v.length<=140)||!name.trim()||name.length>16||!Number.isInteger(minutes)||minutes<1||minutes>1440||typeof image!=='string'||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image))return response(400)
         await db.prepare('INSERT INTO posts VALUES(NULL,?,?,?,?,?,?,?,?)').bind(room,author,name,kind,minutes,note,image,Date.now()).run()

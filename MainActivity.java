@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
   web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
   tab(bar,"내 운동").setOnClickListener(v->web.loadUrl(HOME));
   tab(bar,"그룹 피드").setOnClickListener(v->{focusInviteCode=false;web.loadUrl(GROUP_URL);});
-  tab(bar,"초대 코드").setOnClickListener(v->openInviteCode());
+  tab(bar,"그룹 참여").setOnClickListener(v->openInviteCode());
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(true);
   web.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
  void showGroupInvite(boolean focus){
   if(!GROUP_URL.equals(web.getUrl()))return;
   String script="(function(){var details=document.querySelector('details');if(details)details.open=true;";
-  if(focus)script+="var input=document.getElementById('room');if(input){input.focus();input.select();}";
+  if(focus)script+="var joinPanel=document.getElementById('joinPanel');var createPanel=document.getElementById('createPanel');if(joinPanel)joinPanel.hidden=false;if(createPanel)createPanel.hidden=true;var input=document.getElementById('room');if(input){input.focus();input.select();}";
   web.evaluateJavascript(script+"})()",null);
  }
 }
