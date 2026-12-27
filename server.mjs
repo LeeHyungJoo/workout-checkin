@@ -1,4 +1,6 @@
 import {createServer} from 'node:http'
+import {handleReview} from './review.mjs'
+import {sqliteAdapter} from './review-sqlite.mjs'
 import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {createHash,randomInt} from 'node:crypto'
@@ -6,6 +8,8 @@ const db=new DatabaseSync(process.env.DATA_FILE||'workouts.sqlite')
 db.exec(`CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT,author TEXT,name TEXT,kind TEXT,minutes INTEGER,note TEXT,image TEXT,time INTEGER);
 CREATE TABLE IF NOT EXISTS hearts(post INTEGER REFERENCES posts(id) ON DELETE CASCADE,author TEXT,PRIMARY KEY(post,author));`)
 db.exec(readFileSync(new URL('migration-006.sql',import.meta.url),'utf8'))
+db.exec(readFileSync(new URL('migration-review.sql',import.meta.url),'utf8'))
+const reviewDb=sqliteAdapter(db)
 const page=readFileSync(new URL('index.html',import.meta.url))
 export const server=createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
@@ -16,14 +20,26 @@ export const server=createServer(async(req,res)=>{
  try{
   let size=0,parts=[]
   for await(const part of req){if((size+=part.length)>2500000)return reject(413);parts.push(part)}
-  const {room,token,action,id,name,kind,minutes,note,image,code}=JSON.parse(Buffer.concat(parts))
+  const data=JSON.parse(Buffer.concat(parts))
+  const {room,token,action,id,name,kind,minutes,note,image,code}=data
   if(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return reject()
+  if(typeof action==='string'&&action.startsWith('review')){
+   const author=createHash('sha256').update(token).digest('hex')
+   const result=await handleReview(reviewDb,author,data)
+   res.writeHead(result.status,{'Content-Type':'application/json'})
+   return res.end(JSON.stringify(result.body))
+  }
   if(action==='createGroup'||action==='joinGroup'){
    const actor=createHash('sha256').update(req.socket.remoteAddress||'unknown').digest('hex')
    const window=Math.floor(Date.now()/600000)
    const limit=db.prepare('INSERT INTO group_attempts VALUES(?,?,1) ON CONFLICT(actor) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN attempts+1 ELSE 1 END,window=excluded.window RETURNING attempts').get(actor,window)
    if(limit.attempts>10)return reject(429)
-   const json=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value))}
+   const json=async value=>{
+    const author=createHash('sha256').update(token).digest('hex')
+    const result=await handleReview(reviewDb,author,{action:'reviewEnroll',room:value.room,code:value.code,nickname:typeof data.nickname==='string'?data.nickname:''})
+    res.writeHead(result.status,{'Content-Type':'application/json'})
+    res.end(JSON.stringify(result.status===200?value:result.body))
+   }
    if(action==='joinGroup'){
     if(typeof code!=='string'||!/^[0-9]{6}$/.test(code))return reject()
     const found=db.prepare('SELECT code,room FROM groups WHERE code=?').get(code)

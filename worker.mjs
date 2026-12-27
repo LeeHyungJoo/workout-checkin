@@ -1,5 +1,7 @@
 import page from './index.html'
+import {handleReview,finalizeDueReviews} from './review.mjs'
 export default {
+  async scheduled(event,env,ctx){ctx.waitUntil(finalizeDueReviews(env.DB,event.scheduledTime))},
   async fetch(request, env) {
     const headers = {'Cache-Control':'no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff'}
     const response = (status, body=null, type='text/plain') => new Response(body,{status,headers:{...headers,'Content-Type':type}})
@@ -9,17 +11,22 @@ export default {
     try {
       const raw = await request.text()
       if(raw.length>1500000)return response(413)
-      const {room,token,action,id,name,kind,minutes,note,image,code}=JSON.parse(raw)
+      const data=JSON.parse(raw)
+      const {room,token,action,id,name,kind,minutes,note,image,code}=data
       if(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return response(400)
       const author=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('')
       const db=env.DB
+      if(typeof action==="string" && action.startsWith("review")){const result=await handleReview(db,author,data);return response(result.status,JSON.stringify(result.body),"application/json")}
       if(action==='createGroup'||action==='joinGroup'){
         const ip = request.headers.get('CF-Connecting-IP')||'unknown'
         const actor=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip))),b=>b.toString(16).padStart(2,'0')).join('')
         const window=Math.floor(Date.now()/600000)
         const limit=await db.prepare('INSERT INTO group_attempts VALUES(?,?,1) ON CONFLICT(actor) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN attempts+1 ELSE 1 END,window=excluded.window RETURNING attempts').bind(actor,window).first()
         if(limit.attempts>10)return response(429)
-        const json=value=>response(200,JSON.stringify(value),'application/json')
+        const json=async value=>{
+          const result=await handleReview(db,author,{action:'reviewEnroll',room:value.room,code:value.code,nickname:typeof data.nickname==='string'?data.nickname:''})
+          return result.status===200?response(200,JSON.stringify(value),'application/json'):response(result.status,JSON.stringify(result.body),'application/json')
+        }
         if(action==='joinGroup'){
           if(typeof code!=='string'||!/^[0-9]{6}$/.test(code))return response(400)
           const found=await db.prepare('SELECT code,room FROM groups WHERE code=?').bind(code).first()

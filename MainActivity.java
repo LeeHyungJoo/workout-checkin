@@ -43,7 +43,13 @@ public class MainActivity extends Activity {
    public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){
     if(pending!=null)pending.onReceiveValue(null);
     pending=cb;
-    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),10);
+    Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
+    String[] types=params.getAcceptTypes();
+    boolean pdf=false;
+    if(types!=null)for(String type:types)if(type.contains("pdf"))pdf=true;
+    if(pdf){picker.setType("*/*");picker.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","application/pdf"});}
+    else picker.setType("image/*");
+    startActivityForResult(picker,10);
     return true;
    }
   });

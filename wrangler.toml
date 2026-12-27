@@ -11,4 +11,7 @@ fallthrough = true
 [[d1_databases]]
 binding = "DB"
 database_name = "ounwan-workout"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "9bf08770-ab6f-4458-8a5e-cc61190849d4"
+
+[triggers]
+crons = ["0 3 * * *"]

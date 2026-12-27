@@ -2,7 +2,7 @@
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>오운완 · 운동 인증</title>
 <style>
-*{box-sizing:border-box}body{background:#f4f5f0;color:#192d25;margin:0;font:16px/1.5 system-ui,sans-serif;word-break:keep-all}main{max-width:620px;margin:auto;padding:24px 16px 60px}header,.line{display:flex;align-items:center;justify-content:space-between}header{margin-bottom:22px}strong{font-size:23px;letter-spacing:-1px}small,p{color:#596960;font-size:14px}section,form,article{padding:22px;background:white;border-radius:24px;margin-bottom:16px}section{background:#123c30;color:white}section b{color:#ccfa72;font-size:30px}#week{display:flex;justify-content:space-between;text-align:center;margin-top:20px;font-size:13px;color:#d0ded6}i{display:grid;place-items:center;width:35px;height:35px;background:#275243;border-radius:50%;margin-top:7px;font:normal 15px system-ui}.today{outline:2px solid white}.done,button{background:#c5fa68;color:#143424}h2{font-size:20px;margin:0 0 16px}label{display:block;font-weight:600;font-size:14px;flex:1;min-width:0}.line{gap:12px}input,select,button{font:inherit;border:0;border-radius:13px;padding:13px;width:100%;background:#f3f5f1;color:inherit;margin-top:6px}button{background:#c5fa68;cursor:pointer;font-weight:750}button:disabled{opacity:.6}#pick{position:relative;text-align:center;border:2px dashed #b2c4b8;border-radius:16px;overflow:hidden;padding:22px 0;cursor:pointer;margin-bottom:16px}#pick:focus-within{outline:3px solid teal}#photo{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer;margin:0}img{width:100%;max-height:360px;object-fit:contain;border-radius:14px;background:#eff1eb}form>label{margin:14px 0}article button{background:transparent;width:auto;color:#895247;font-size:14px}#groupActions button,#copy{background:#c5fa68;color:#143424;width:auto}#groupActions .line button{flex:1}#joinPanel,#createPanel{margin-top:16px}[hidden]{display:none!important}p{overflow-wrap:anywhere;white-space:pre-wrap}#info{text-align:center;margin:0 0 28px}#msg{color:#9b3526}
+*{box-sizing:border-box}body{background:#f4f5f0;color:#192d25;margin:0;font:16px/1.5 system-ui,sans-serif;word-break:keep-all}main{max-width:620px;margin:auto;padding:24px 16px 60px}header,.line{display:flex;align-items:center;justify-content:space-between}header{margin-bottom:22px}strong{font-size:23px;letter-spacing:-1px}small,p{color:#596960;font-size:14px}section,form,article{padding:22px;background:white;border-radius:24px;margin-bottom:16px}section{background:#123c30;color:white}section b{color:#ccfa72;font-size:30px}#week{display:flex;justify-content:space-between;text-align:center;margin-top:20px;font-size:13px;color:#d0ded6}i{display:grid;place-items:center;width:35px;height:35px;background:#275243;border-radius:50%;margin-top:7px;font:normal 15px system-ui}.today{outline:2px solid white}.done,button{background:#c5fa68;color:#143424}h2{font-size:20px;margin:0 0 16px}label{display:block;font-weight:600;font-size:14px;flex:1;min-width:0}.line{gap:12px}input,select,button{font:inherit;border:0;border-radius:13px;padding:13px;width:100%;background:#f3f5f1;color:inherit;margin-top:6px}button{background:#c5fa68;cursor:pointer;font-weight:750}button:disabled{opacity:.6}#pick{position:relative;text-align:center;border:2px dashed #b2c4b8;border-radius:16px;overflow:hidden;padding:22px 0;cursor:pointer;margin-bottom:16px}#pick:focus-within{outline:3px solid teal}#photo{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer;margin:0}img{width:100%;max-height:360px;object-fit:contain;border-radius:14px;background:#eff1eb}form>label{margin:14px 0}article button{background:transparent;width:auto;color:#895247;font-size:14px}#groupActions button,#copy{background:#c5fa68;color:#143424;width:auto}#groupActions .line button{flex:1}#joinPanel,#createPanel{margin-top:16px}[hidden]{display:none!important}.review-card{padding:16px;margin:12px 0;background:#f5f7f2;border-radius:16px}.review-card button{border-radius:10px;background:#e1eadb;color:#173d30}.review-card button.selected{background:#163d30;color:white}.review-state{display:inline-block;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:750}.review-green{background:#dcfce7;color:#166534}.review-amber{background:#fef3c7;color:#92400e}.review-red{background:#fee2e2;color:#991b1b}.review-blue{background:#dbeafe;color:#1e40af}#reviewPanel button{width:auto}#reviewPanel h3{font-size:16px}p{overflow-wrap:anywhere;white-space:pre-wrap}#info{text-align:center;margin:0 0 28px}#msg{color:#9b3526}
 </style>
 <main>
 <header><strong>⚡ 오운완</strong><small id="date"></small></header>
@@ -15,8 +15,21 @@
 <div id="joinPanel" hidden><label>친구 초대 코드<input id="room" aria-label="6자리 초대 코드" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="000000"></label><button id="join">그룹 참여하기</button></div></div></details>
 <div id="status" role="status"></div></article>
 <section><div>이번 주 내 운동 · 최근 40개 게시물 기준</div><div class="line"><b id="days">0일</b><span id="total">0분</span></div><div id="week"></div></section>
+<article id="reviewPanel" hidden>
+<h2>매일 운동 상호검증</h2>
+<p>운동 인증·소명 제출은 당일 24시까지, 투표는 다음 날 정오까지 (한국 시간)</p>
+<label>검증 날짜<input type="date" id="reviewDay"></label>
+<div role="status" id="reviewStatus"></div>
+<div id="reviewSubmit" hidden><h3>나의 인증 제출</h3>
+<div class="line"><button id="reviewWorkout">운동 인증</button><button id="reviewExcuse">소명하기</button></div>
+<form id="reviewForm" hidden style="padding:0;margin:12px 0">
+<label id="reviewReasonLabel">운동 기록 또는 메모<textarea id="reviewReason" maxlength="500" rows="3" style="width:100%;padding:10px;border:1px solid #aebdb4;border-radius:12px"></textarea></label>
+<label>인증·근거 자료<input id="reviewFile" type="file" accept="image/jpeg,image/png,application/pdf" required></label>
+<p>JPG·PNG 자동 크기 조절, PDF 890KB 이하</p><button type="submit" id="reviewSend">제출하기</button>
+</form></div>
+<div id="reviewRows"></div></article>
 <form id="entry">
-<h2>오늘의 운동 인증</h2>
+<h2>그룹 운동 사진 공유</h2>
 <label id="pick"><img id="preview" hidden alt="선택한 운동 사진"><span id="hint">＋ 운동 사진 선택</span><input type="file" accept="image/*" id="photo" required></label>
 <div class="line"><label>운동 종류<select id="kind"><option>러닝</option><option>걷기</option><option>헬스</option><option>요가</option><option>자전거</option><option>수영</option><option>등산</option><option>기타</option></select></label>
 <label>운동 시간 (분)<input type="number" id="mins" min="1" max="1440" required placeholder="30"></label></div>
@@ -95,7 +108,7 @@ async function groupRequest(action,data){
  groupBusy=true
  for(const id of ['create','join'])$(id).disabled=true
  try{
- const resp=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,...data})})
+ const resp=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,nickname:$('nick').value.trim(),...data})})
  if(resp.status===429)throw new Error('잠시 후 다시 시도해 주세요. 너무 많은 요청이 발생했어요.')
  if(resp.status===404)throw new Error('해당 초대 코드를 찾을 수 없어요.')
  if(!resp.ok)throw new Error('그룹 연결에 실패했어요. 다시 시도해 주세요.')
@@ -103,7 +116,7 @@ async function groupRequest(action,data){
  room=result.room;invite=result.code
  localStorage.room=room;localStorage.invite=invite
  $('createPanel').hidden=true;$('joinPanel').hidden=true;$('room').value=''
- updateGroup();await api('list')
+ updateGroup();await api('list');await startReview()
  return true
  }catch(error){$('status').textContent=error.message||'서버 연결을 확인해 주세요.';return false}
  finally{groupBusy=false;for(const id of ['create','join'])$(id).disabled=false}
@@ -126,6 +139,7 @@ const offline=location.hostname==='offline.invalid'
 if(offline){
  document.querySelector('details').hidden=true
  document.querySelector('article h2').textContent='내 프로필'
+ $('entry').querySelector('h2').textContent='오늘의 운동 기록'
  $('save').textContent='내 운동 저장하기'
  $('info').textContent='이 기기에만 저장돼요. 친구와 공유하려면 상단 그룹 피드를 이용하세요.'
  $('list').previousElementSibling.textContent='내 운동 기록'
@@ -149,6 +163,134 @@ async function personal(action,data){
  })
 }
 
+
+const reviewStates={
+ '운동 완료_인정':['운동 인정','green'],
+ '운동 완료_미인정':['운동 미인정','amber'],
+ '운동 미수행_미인정':['미수행 미인정','red'],
+ '운동 미수행_인정':['소명 인정 (면제)','blue']
+}
+let reviewKind='workout',reviewBusy=false,reviewGeneration=0
+async function reviewRequest(action,data={}){
+ const resp=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,room,...data})})
+ const json=await resp.json()
+ if(!resp.ok)throw new Error(json.error||'server_error')
+ return json
+}
+function reviewDayNow(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10)}
+function reviewMessage(text){$('reviewStatus').textContent=text}
+async function startReview(){
+ if(offline||!room)return
+ $('reviewPanel').hidden=false
+ $('reviewDay').max=reviewDayNow()
+ $('reviewDay').value=reviewDayNow()
+ const generation=++reviewGeneration
+ try{
+  const result=await reviewRequest('reviewMembership')
+  if(generation!==reviewGeneration)return
+  let membership=result.membership
+  if(!membership){
+   const enrolled=await reviewRequest('reviewEnroll',{code:invite,nickname:$('nick').value.trim()})
+   membership={joined_day:enrolled.effectiveDay,left_day:null}
+  }
+  if(generation!==reviewGeneration)return
+  if(!membership.left_day&&$('nick').value.trim())await reviewRequest('reviewEnroll',{code:invite,nickname:$('nick').value.trim()})
+  $('reviewDay').min=membership.joined_day
+  if(membership.joined_day>reviewDayNow()){
+   reviewMessage(membership.joined_day+'부터 운동 상호검증을 시작할 수 있어요.')
+   $('reviewRows').replaceChildren();$('reviewSubmit').hidden=true
+   return
+  }
+  await loadReview()
+ }catch(error){reviewMessage('검증 서버에 연결할 수 없어요. 다시 시도해 주세요.')}
+}
+async function loadReview(action='reviewDaily', data={}){
+ if(offline||!room||reviewBusy)return
+ reviewBusy=true
+ try{
+  const result=await reviewRequest(action,{day:$('reviewDay').value,...data})
+  renderReviews(result)
+ }catch(error){
+  const messages={not_in_daily_roster:'이 날짜의 검증 대상 그룹원이 아닙니다.',invalid_day:'검증 날짜를 확인해 주세요.',submission_closed:'제출이 마감되었어요.',voting_closed:'투표가 종료되었어요.',already_submitted:'오늘 인증 또는 소명을 이미 제출했어요.',invalid_submission:'사유와 근거 자료를 확인해 주세요.'}
+  reviewMessage(messages[error.message]||'검증 정보를 불러오지 못했어요.')
+ }finally{reviewBusy=false}
+}
+function renderReviews(result){
+ reviewMessage(result.phase==='final'?'최종 마감 완료':result.phase==='voting'?'제출 마감 · 투표 진행 중':'제출 및 투표 진행 중')
+ const mine=result.records.find(record=>record.mine)
+ $('reviewSubmit').hidden=result.phase!=='submission'||!mine||Boolean(mine.submission_kind)
+ $('reviewRows').replaceChildren()
+ for(const record of result.records){
+  const card=document.createElement('div');card.className='review-card'
+  const name=document.createElement('b');name.textContent=record.nickname+(record.mine?' (나)':'')
+  const state=document.createElement('span')
+  const [label,color]=reviewStates[record.status]
+  state.className='review-state review-'+color
+  state.textContent=record.final?label:!record.submission_kind?'미제출 · 마감 대기':label+' · 잠정'
+  const top=document.createElement('div');top.className='line';top.append(name,state);card.append(top)
+  if(record.submission_kind){
+   const text=document.createElement('p');text.textContent=(record.submission_kind==='excuse'?'소명: ':'운동 인증: ')+(record.reason||'');card.append(text)
+   if(record.evidence.startsWith('data:image/')){
+    const img=document.createElement('img');img.src=record.evidence;img.alt='제출 근거 자료';img.loading='lazy';card.append(img)
+   }else{
+    const link=document.createElement('a');link.textContent='PDF 근거 자료';link.href=record.evidence;link.download='review-evidence.pdf';card.append(link)
+   }
+  }
+  const count=document.createElement('p')
+  count.textContent='인정 '+record.approvals+' / '+record.required_approvals+'표 필요 · 미인정 '+record.rejections+' · 본인 제외 '+record.eligible_voters+'명'
+  card.append(count)
+  if(result.phase!=='final'&&!record.mine&&record.submission_kind){
+   const controls=document.createElement('div');controls.className='line'
+   for(const [decision,title] of [['approve','인정'],['reject','미인정']]){
+    const button=document.createElement('button');button.textContent=title
+    button.classList.toggle('selected',record.myVote===decision)
+    button.setAttribute('aria-pressed',String(record.myVote===decision))
+    button.onclick=()=>loadReview('reviewVote',{subject:record.member,decision})
+    controls.append(button)
+   }
+   card.append(controls)
+  }
+  $('reviewRows').append(card)
+ }
+}
+$('reviewDay').onchange=()=>loadReview()
+$('nick').onblur=async()=>{if(!offline&&room&&invite&&$('nick').value.trim()){try{const {membership}=await reviewRequest('reviewMembership');if(membership&&!membership.left_day)await reviewRequest('reviewEnroll',{code:invite,nickname:$('nick').value.trim()})}catch{}}}
+function showReviewForm(kind){
+ reviewKind=kind;$('reviewForm').hidden=false
+ $('reviewReasonLabel').firstChild.textContent=kind==='excuse'?'운동하지 못한 사유 (필수)':'운동 기록 또는 메모'
+ $('reviewReason').required=kind==='excuse'
+}
+$('reviewWorkout').onclick=()=>showReviewForm('workout')
+$('reviewExcuse').onclick=()=>showReviewForm('excuse')
+$('reviewForm').onsubmit=async event=>{
+ event.preventDefault()
+ if(reviewBusy)return
+ const file=$('reviewFile').files[0]
+ if(!file||!['image/jpeg','image/png','application/pdf'].includes(file.type)||(file.type==='application/pdf'&&file.size>890000)){
+  reviewMessage('JPG, PNG 또는 890KB 이하 PDF를 선택해 주세요.');return
+ }
+ $('reviewSend').disabled=true
+ try{
+  let evidence
+  if(file.type==='application/pdf'){
+   evidence=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})
+  }else{
+   const image=new Image(),url=URL.createObjectURL(file)
+   try{
+    image.src=url;await image.decode()
+    const canvas=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(image.naturalWidth,image.naturalHeight))
+    canvas.width=Math.max(1,image.naturalWidth*scale);canvas.height=Math.max(1,image.naturalHeight*scale)
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+    evidence=canvas.toDataURL('image/jpeg',0.75)
+    if(evidence.length>1200000)evidence=canvas.toDataURL('image/jpeg',0.45)
+   }finally{URL.revokeObjectURL(url)}
+  }
+  if(evidence.length>1200000){reviewMessage('근거 자료 용량이 너무 커요. 더 작은 파일을 선택해 주세요.');return}
+  await loadReview('reviewSubmit',{kind:reviewKind,reason:$('reviewReason').value,evidence})
+ }catch(error){reviewMessage('파일을 읽을 수 없어요.')}
+ finally{$('reviewSend').disabled=false}
+}
+
 updateGroup()
 let busy=false
 async function api(action,data={}){
@@ -165,7 +307,7 @@ async function api(action,data={}){
 }
 $('refresh').onclick=()=>api('list')
 if(location.protocol==='file:')$('status').textContent='start.cmd로 서버를 시작하고 브라우저에서 열어 주세요.'
-else if(offline||invite)api('list')
+else if(offline||invite){api('list');if(!offline)startReview()}
 else if(room)groupRequest('createGroup',{room})
 else render()
 $('photo').onchange=()=>{
@@ -190,5 +332,5 @@ $('entry').onsubmit=async e=>{
   if(await api('add',row)){$('entry').reset();$('photo').onchange();$('msg').textContent='운동 인증을 저장했어요.'}else $('msg').textContent='공유하지 못했어요. 서버 연결을 확인해 주세요.'
  }catch{$('msg').textContent='사진을 읽을 수 없어요. JPG 또는 PNG로 다시 선택해 주세요.';$('save').disabled=false}
 }
-window.addEventListener('focus',()=>{if(location.protocol!=='file:'&&!groupBusy)api('list')})
+window.addEventListener('focus',()=>{if(location.protocol!=='file:'&&!groupBusy){api('list');if(!offline&&room&&!$('reviewPanel').hidden)loadReview()}})
 </script></html>
