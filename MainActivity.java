@@ -16,10 +16,14 @@ public class MainActivity extends Activity {
  String pendingPage="home";
  public void onCreate(Bundle state){
   super.onCreate(state);
+  int background=android.graphics.Color.parseColor("#101416");
+  getWindow().setStatusBarColor(background);
+  getWindow().setNavigationBarColor(background);
+  getWindow().getDecorView().setSystemUiVisibility(0);
   updater=new AppUpdater(this);
-  LinearLayout root=new LinearLayout(this);root.setOrientation(1);
+  LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(background);
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i.consumeSystemWindowInsets();});
-  web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+  web=new WebView(this);web.setBackgroundColor(background);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(true);
   web.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest request){
@@ -33,7 +37,7 @@ public class MainActivity extends Activity {
       if(code!=null&&code.matches("[0-9]{6}")){
        android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("오운완 초대 코드",code));
-       Toast.makeText(MainActivity.this,"초대 코드를 복사했어요.",Toast.LENGTH_SHORT).show();
+       Toast.makeText(MainActivity.this,"초대 코드 복사 완료",Toast.LENGTH_SHORT).show();
       }
      }
      else if("navigate".equals(url.getHost())){
@@ -47,7 +51,7 @@ public class MainActivity extends Activity {
    }
    public void onPageFinished(WebView w,String url){
     if(GROUP_URL.equals(url)||HOME.equals(url)){
-     String version="0.3.2";
+     String version="0.3.3";
      try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
      String screen=HOME.equals(url)?"group":pendingPage;
      w.evaluateJavascript("if(window.setAndroidApp)window.setAndroidApp("+org.json.JSONObject.quote(version)+");if(window.showPage)window.showPage("+org.json.JSONObject.quote(screen)+");",null);
