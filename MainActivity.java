@@ -29,8 +29,16 @@ public class MainActivity extends Activity {
    public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest request){
     if(!request.isForMainFrame())return true;
     Uri url=request.getUrl();
+    if("https".equals(url.getScheme())&&"ounwan-workout.prism9411.workers.dev".equals(url.getHost())&&"/privacy".equals(url.getPath())){startActivity(new Intent(Intent.ACTION_VIEW,url));return true;}
     if("ounwan".equals(url.getScheme())&&(GROUP_URL.equals(w.getUrl())||HOME.equals(w.getUrl()))){
      if("update".equals(url.getHost()))updater.check(true);
+     else if("google".equals(url.getHost())){
+      String target=url.getQueryParameter("url");
+      Uri login=target==null?null:Uri.parse(target);
+      if(login!=null&&"https".equals(login.getScheme())&&"accounts.google.com".equals(login.getHost())&&"/o/oauth2/v2/auth".equals(login.getPath())){
+       try{startActivity(new Intent(Intent.ACTION_VIEW,login));}catch(Exception error){Toast.makeText(MainActivity.this,"브라우저 실행 실패",Toast.LENGTH_SHORT).show();}
+      }
+     }
      else if("personal".equals(url.getHost()))web.loadUrl(HOME);
      else if("copy".equals(url.getHost())&&GROUP_URL.equals(w.getUrl())){
       String code=url.getLastPathSegment();
@@ -51,7 +59,7 @@ public class MainActivity extends Activity {
    }
    public void onPageFinished(WebView w,String url){
     if(GROUP_URL.equals(url)||HOME.equals(url)){
-     String version="0.3.3";
+     String version="0.4.0";
      try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
      String screen=HOME.equals(url)?"group":pendingPage;
      w.evaluateJavascript("if(window.setAndroidApp)window.setAndroidApp("+org.json.JSONObject.quote(version)+");if(window.showPage)window.showPage("+org.json.JSONObject.quote(screen)+");",null);

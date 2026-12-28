@@ -66,3 +66,9 @@ ReleaseVersionTest.java를 ReleaseVersion.java와 javac로 함께 컴파일하�
 ## 다크 모드 (v0.3.3)
 
 전체 화면을 차콜 배경으로 구성하고 인증 상태 색상과 안내 문구를 정리했습니다. Android 시스템 바와 업데이트 창도 다크 테마를 사용합니다.
+
+## 계정과 그룹 (v0.4.0)
+
+Google 로그인으로 기존 기기 사용자 식별자를 연결하고 로그인 세션으로 기기를 변경해도 기록을 복구합니다. 동일 Google 계정에 이미 다른 기존 기기의 기록이 연결된 경우 자동 병합하지 않습니다. 그룹은 최대 10개, 그룹장 소속은 최대 5개이며 가입·탈퇴는 다음 날부터 검증에 반영합니다. 기존 그룹장은 최초 가입 기록으로 지정합니다.
+
+D1에 migration-accounts.sql을 실행하고 Worker 비밀 변수 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET을 설정합니다. Google 웹 OAuth 클라이언트의 리디렉션 주소는 https://ounwan-workout.prism9411.workers.dev/auth/google/callback 입니다.

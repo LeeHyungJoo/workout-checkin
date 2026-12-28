@@ -112,11 +112,14 @@ input[type=file]::file-selector-button{background:#2e393a;color:#e7efea;border:1
 .pull-indicator{background:#232e27;color:#c5ee91;border-color:#455b47;box-shadow:0 5px 16px #0005}
 a{color:#bce78f}button{transition:background-color .12s,border-color .12s,color .12s}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.pull-indicator{transition:none}.pull-indicator.refreshing .spinner{animation:none}}
+
+.group-switch{margin:0 0 18px;display:flex;gap:8px;align-items:center}.group-switch select{margin:0;flex:1;min-width:0}.group-switch button{white-space:nowrap}
+.group-items{display:grid;gap:6px;margin:12px 0}.group-item{display:flex;align-items:center;justify-content:space-between;padding:10px;border:1px solid var(--line);border-radius:12px;gap:8px}.group-item button{min-width:0;flex:1;text-align:left;background:transparent;color:var(--ink);border:0;font-weight:700}.group-item.active{border-color:var(--green)}.group-item small{color:var(--muted);font-size:12px}.account-card{margin-bottom:12px}.account-card button{width:100%;margin-top:8px}.share-targets label{display:flex;align-items:center;gap:8px;font-size:13px}.share-targets input{width:auto;accent-color:var(--lime)}.share-targets summary{font-size:13px;color:var(--muted);padding:8px 0}.account-banner{margin-bottom:16px}
 </style>
 </head>
 <body>
 <div id="pullIndicator" class="pull-indicator" role="status"><span class="spinner" aria-hidden="true">↻</span><span id="pullText">당겨서 새로고침</span></div><main>
-<header><div class="brand"><span class="brandmark" aria-hidden="true">ϟ</span><span>오운완</span></div><div class="date-text" id="date"></div></header>
+<header><div class="brand"><span class="brandmark" aria-hidden="true">ϟ</span><span>오운완</span></div><div class="date-text" id="date"></div></header><div id="accountBanner" class="card account-banner" hidden><h2>Google 로그인</h2><p class="caption">기존 기록 연동 · 기기 변경 시 복구</p><button id="accountBannerLogin" class="primary full space-top">Google 로그인</button></div><div id="groupSwitch" class="group-switch" hidden><select id="groupSelect" aria-label="그룹 전환"></select><button id="manageGroups" class="small-btn">관리</button></div>
 <div id="page-home" class="page">
 <div class="page-heading"><h1>오늘의 운동</h1></div>
 <article class="hero">
@@ -138,10 +141,10 @@ a{color:#bce78f}button{transition:background-color .12s,border-color .12s,color 
 <div id="personalNote" class="offline-note" hidden>기기 저장 · 비공개</div>
 <article id="groupManager" class="card group-card">
 <div class="line"><div><h2>내 그룹</h2><p class="caption" id="groupStatusText">미참여</p></div><span class="badge" id="activeBadge" hidden>참여 중</span></div>
-<div id="activeGroup" hidden class="panel"><span class="label">초대 코드</span><div class="line"><strong id="inviteCode" class="code"></strong><button id="copy" class="small-btn">복사</button></div></div>
+<div id="groupItems" class="group-items"></div><div id="activeGroup" hidden class="panel"><span class="label">초대 코드</span><div class="line"><strong id="inviteCode" class="code"></strong><button id="copy" class="small-btn">복사</button></div><div class="group-actions space-top"><button id="groupLeave" class="outline">탈퇴</button><button id="groupManageOwner" class="outline" hidden>그룹장 관리</button></div><div id="ownerPanel" class="panel" hidden><label>그룹명<input id="groupRename" maxlength="30"></label><button id="groupRenameSave" class="small-btn">이름 저장</button><label>그룹장 위임<select id="ownerTarget"></select></label><button id="groupTransfer" class="outline full">권한 위임</button></div></div>
 <details id="groupDetails" open><summary>그룹 관리</summary>
 <div class="group-actions"><button id="showCreate" class="primary">＋ 만들기</button><button id="showJoin" class="outline">코드로 참여</button></div>
-<div id="createPanel" class="panel" hidden><p class="caption">6자리 코드 발급</p><button id="create" class="primary full">새 그룹 만들기</button></div>
+<div id="createPanel" class="panel" hidden><label>그룹명<input id="newGroupName" maxlength="30" placeholder="그룹명"></label><p class="caption">6자리 코드 발급</p><button id="create" class="primary full">새 그룹 만들기</button></div>
 <div id="joinPanel" class="panel" hidden><label>친구 초대 코드<input id="room" aria-label="6자리 초대 코드" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="000000"></label><button id="join" class="primary full space-top">그룹 참여</button></div></details>
 <div id="status" class="message" role="status"></div></article>
 <div id="feedHeading" class="section-head"><h2 id="feedTitle">운동 피드</h2><div class="line"><button id="refresh" class="small-btn">새로고침</button><button id="openPost" class="primary" style="min-height:36px;padding:8px 12px;font-size:13px">＋ 사진 공유</button></div></div>
@@ -170,7 +173,7 @@ a{color:#bce78f}button{transition:background-color .12s,border-color .12s,color 
 <label class="space-top">근거 사진·파일<input id="reviewFile" type="file" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif" required></label>
 <p id="reviewFileHint" class="form-hint">원본 JPEG·HEIC·PNG · 촬영 후 6시간 미만</p>
 <div id="photoVerify" class="photo-verify" hidden><img id="reviewPreview" alt="선택한 사진 미리보기" hidden><div id="captureTime" class="capture-time">촬영 시각 확인 중</div><div id="photoVerdict" class="photo-verdict" role="status">EXIF 확인 중…</div></div>
-<button type="submit" id="reviewSend" class="primary full" disabled>제출</button></form></div>
+<details id="reviewShareTargets" class="share-targets" hidden><summary>다른 그룹에도 인증</summary><div id="reviewGroupChecks"></div></details><button type="submit" id="reviewSend" class="primary full" disabled>제출</button></form></div>
 <div class="section-head"><h2>그룹원 검증</h2><span id="reviewCount" class="pill">0명</span></div><div id="reviewRows"></div>
 </div></div>
 <div id="page-calendar" class="page" hidden>
@@ -195,7 +198,7 @@ a{color:#bce78f}button{transition:background-color .12s,border-color .12s,color 
 <div id="page-profile" class="page" hidden>
 <div class="page-heading"><h1>내 정보</h1></div>
 <div class="card"><div class="line"><div class="profile-avatar" id="profileAvatar">나</div><div style="flex:1"><h2 id="profileName">프로필</h2></div></div><label class="space-top" for="nick">닉네임<input id="nick" maxlength="16" placeholder="닉네임"></label></div>
-<div class="section-head"><h2>운동 관리</h2></div>
+<div id="accountCard" class="card account-card"><h2 id="accountTitle">Google 계정</h2><p id="accountStatus" class="caption">로그인 확인 중</p><button id="accountLogin" class="primary">Google 로그인</button><button id="accountLogout" class="outline" hidden>로그아웃</button><button id="saveNickname" class="outline" hidden>닉네임 저장</button><a id="privacyLink" href="/privacy" class="muted-link">개인정보처리방침</a></div><div class="section-head"><h2>운동 관리</h2></div>
 <button id="personalBtn" class="shortcut" hidden><i>↗</i><span>개인 운동 기록<small>기기 저장</small></span><span class="arrow">›</span></button>
 <button id="profileCalendar" class="shortcut"><i>▦</i><span>월별 운동 캘린더</span><span class="arrow">›</span></button><button id="profileReview" class="shortcut"><i>✓</i><span>일별 인증 내역</span><span class="arrow">›</span></button>
 <button id="profileGroup" class="shortcut"><i>＋</i><span>그룹 관리</span><span class="arrow">›</span></button>
@@ -264,7 +267,9 @@ function render(){
  }
 }
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
-const token=localStorage.token||=random()
+let token=localStorage.token||=random()
+let session=localStorage.session||"";let groups=[],accountLinked=false,accountAvailable=false,legacyUser=false,loginBusy=false,groupSwitchBusy=false
+const credentials=()=>({token,...(session?{session}:{})})
 let room=localStorage.room||''
 let invite=localStorage.invite||''
 $('nick').value=localStorage.nick||''
@@ -274,9 +279,10 @@ $('showJoin').onclick=()=>{$('joinPanel').hidden=false;$('createPanel').hidden=t
 $('room').oninput=()=>{$('room').value=$('room').value.replace(/[^0-9]/g,'').slice(0,6)}
 function updateGroup(){
  $('activeGroup').hidden=!invite
+ renderGroups()
  $('inviteCode').textContent=invite
  $('activeBadge').hidden=!invite
- $('groupStatusText').textContent=invite?'':'미참여'
+ $('groupStatusText').textContent=groups.length+'개 참여'
  $('groupDetails').open=!invite
  $('entry').hidden=true
  $('feedHeading').hidden=!room&&!offline
@@ -291,17 +297,20 @@ function updateGroup(){
 }
 let groupBusy=false
 async function groupRequest(action,data){
- if(groupBusy)return false
+ if(groupBusy||groupSwitchBusy||reviewBusy||busy)return false
+ if(accountAvailable&&!accountLinked&&!legacyUser){showPage('profile');renderAccount('Google 로그인 필요');return false}
  groupBusy=true
  for(const id of ['create','join'])$(id).disabled=true
  try{
- const resp=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,nickname:$('nick').value.trim(),...data})})
+ const resp=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...credentials(),nickname:$('nick').value.trim(),...data})})
  if(resp.status===429)throw new Error('요청 한도 초과 · 잠시 후 재시도')
  if(resp.status===404)throw new Error('잘못된 초대 코드')
+ if(resp.status===409){const error=await resp.json();throw new Error(groupErrors[error.error]||'그룹 요청 실패')}
+ if(resp.status===401)throw new Error('Google 로그인 필요')
  if(!resp.ok)throw new Error('그룹 연결 실패 · 재시도')
  const result=await resp.json()
- room=result.room;invite=result.code
- localStorage.room=room;localStorage.invite=invite
+ await syncGroups(result.room)
+ if(room!==result.room){room=result.room;invite=result.code;localStorage.room=room;localStorage.invite=invite}
  $('createPanel').hidden=true;$('joinPanel').hidden=true;$('room').value=''
  rows=[];render();$('reviewRows').replaceChildren();$('reviewSubmit').hidden=true;updateGroup();await api('list');await startReview()
  return true
@@ -309,13 +318,11 @@ async function groupRequest(action,data){
  finally{groupBusy=false;for(const id of ['create','join'])$(id).disabled=false}
 }
 $('create').onclick=()=>{
- if(room&&!confirm('새 그룹 생성? 기존 코드 보관 필요.'))return
- groupRequest('createGroup',{room:random()})
+ groupRequest('createGroup',{room:random(),groupName:$('newGroupName').value.trim()})
 }
 $('join').onclick=()=>{
  const code=$('room').value
  if(!/^[0-9]{6}$/.test(code))return $('status').textContent='6자리 숫자 입력'
- if(room&&invite!==code&&!confirm('그룹 변경? 기존 코드 보관 필요.'))return
  groupRequest('joinGroup',{code})
 }
 $('copy').onclick=async()=>{
@@ -418,7 +425,7 @@ const reviewStates={
 let reviewKind='workout',reviewBusy=false,reviewGeneration=0
 async function reviewRequest(action,data={}){
  const {original,...fields}=data
- const metadata={action,token,room,...fields}
+ const metadata={action,...credentials(),room,...fields}
  let options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(metadata)}
  if(original instanceof Blob){
   const form=new FormData();form.set('metadata',JSON.stringify(metadata));form.set('original',original,original.name||'original-photo')
@@ -603,7 +610,7 @@ function compressReviewImage(image){
 }
 function showReviewForm(kind){
  if(reviewKind!==kind||$('reviewForm').hidden)resetReviewPhoto()
- reviewKind=kind;$('reviewForm').hidden=false
+ reviewKind=kind;$('reviewForm').hidden=false;renderShareTargets()
  $('reviewReasonLabel').firstChild.textContent=kind==='excuse'?'소명 사유 (필수)':'메모 (선택)'
  $('reviewReason').required=kind==='excuse'
  $('reviewFile').accept=kind==='workout'?'image/jpeg,image/png,image/heic,image/heif,.heic,.heif':'image/jpeg,image/png,application/pdf'
@@ -648,7 +655,7 @@ $('reviewFile').onchange=async()=>{
 }
 $('reviewForm').onsubmit=async event=>{
  event.preventDefault()
- if(reviewBusy)return
+ if(reviewBusy||groupSwitchBusy||groupBusy)return
  const file=$('reviewFile').files[0]
  if(!file)return
  if(reviewKind==='workout'&&(!photoSelection?.allowed||photoSelection.file!==file)){
@@ -670,8 +677,22 @@ $('reviewForm').onsubmit=async event=>{
    try{evidence=compressReviewImage(decoded.image)}finally{URL.revokeObjectURL(decoded.url)}
   }
   if(evidence.length>1200000){reviewMessage('근거 자료 용량 초과');return}
-  const saved=await loadReview('reviewSubmit',{kind:reviewKind,reason:$('reviewReason').value,evidence,original})
-  if(saved){resetReviewPhoto();$('reviewReason').value='';$('reviewForm').hidden=true}
+  const selectedRoom=room
+  const payload={kind:reviewKind,reason:$('reviewReason').value,evidence,original}
+  const extra=reviewKind==='workout'?Array.from($('reviewGroupChecks').querySelectorAll('input:checked'),input=>input.value):[]
+  reviewBusy=true
+  const results=[]
+  try{
+   for(const target of [selectedRoom,...extra]){
+    try{await reviewRequest('reviewSubmit',{...payload,room:target,day:reviewDayNow()});results.push({target,ok:true})}
+    catch(error){results.push({target,ok:false,error:error.message})}
+   }
+  }finally{reviewBusy=false}
+  const saved=results.find(result=>result.target===selectedRoom)?.ok
+  if(saved){resetReviewPhoto();$('reviewReason').value='';$('reviewForm').hidden=true;await loadReview()}
+  const failed=results.filter(result=>!result.ok)
+  reviewMessage(failed.length?'실패 '+failed.map(result=>groups.find(group=>group.room===result.target)?.name||'현재 그룹').join(', ')+' · '+(photoMessages[failed[0].error]||'제출 상태 확인'):'인증 제출 완료')
+
  }catch(error){reviewMessage(photoMessages[error.message]||'파일 읽기 실패')}
  finally{$('reviewSend').disabled=reviewKind==='workout'?!photoSelection?.allowed:!$('reviewFile').files.length}
 }
@@ -807,6 +828,121 @@ $('calendarDayOpen').onclick=async()=>{
 
 render()
 updateGroup()
+const groupErrors={group_limit:'참여 그룹 최대 10개',owner_limit:'생성 그룹 최대 5개',transfer_required:'그룹장 위임 후 탈퇴',owner_required:'그룹장 권한 필요',invalid_group_name:'그룹명 입력',invalid_member:'그룹원 선택',not_enrolled:'그룹 참여 필요',login_required:'Google 로그인 필요',google_not_configured:'Google 로그인 준비 중',login_expired:'로그인 시간 초과',login_cancelled:'로그인 취소',legacy_history_conflict:'이 기기에 다른 기존 기록이 있습니다. 먼저 기존 기록을 별도 Google 계정에 연동하세요.',account_already_linked:'이미 다른 Google 계정에 연동된 기록입니다.'}
+async function accountRequest(action,data={}){
+ const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...credentials(),...data})})
+ const result=await response.json()
+ if(!response.ok)throw new Error(result.error||'server_error')
+ return result
+}
+function renderGroups(){
+ const active=groups.find(group=>group.room===room)
+ $('groupSwitch').hidden=offline||!groups.length
+ $('groupSelect').replaceChildren()
+ $('groupItems').replaceChildren()
+ for(const group of groups){
+  const option=document.createElement('option');option.value=group.room;option.textContent=group.name+(group.leftDay?' · 탈퇴 예정':'');$('groupSelect').append(option)
+  const item=document.createElement('div');item.className='group-item'+(group.room===room?' active':'')
+  const button=document.createElement('button');button.textContent=group.name;button.onclick=()=>switchGroup(group.room);item.append(button)
+  const status=document.createElement('small');status.textContent=group.leftDay?'탈퇴 예정':group.owner?'그룹장':group.room===room?'선택':'참여';item.append(status);$('groupItems').append(item)
+ }
+ $('groupSelect').value=room
+ $('groupManageOwner').hidden=!active?.owner
+ $('groupLeave').disabled=Boolean(active?.leftDay)
+ $('groupLeave').textContent=active?.leftDay?'탈퇴 예정':'탈퇴'
+ $('ownerPanel').hidden=true
+ $('groupStatusText').textContent=groups.length+'개 참여'
+}
+function renderShareTargets(){
+ const list=$('reviewGroupChecks');list.replaceChildren()
+ const options=groups.filter(group=>group.room!==room&&group.joinedDay<=reviewDayNow()&&(!group.leftDay||group.leftDay>reviewDayNow()))
+ $('reviewShareTargets').hidden=reviewKind!=='workout'||!options.length
+ for(const group of options){
+  const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=group.room;label.append(input,document.createTextNode(group.name));list.append(label)
+ }
+}
+function rememberGroup(group){
+ room=group?.room||'';invite=group?.code||'';localStorage.room=room;localStorage.invite=invite
+}
+async function syncGroups(preferred=room){
+ const result=await accountRequest('groupList')
+ groups=result.groups;rememberGroup(groups.find(group=>group.room===preferred)||groups[0])
+ renderGroups()
+}
+async function switchGroup(target){
+ if(groupSwitchBusy||reviewBusy||busy||groupBusy||target===room){renderGroups();return}
+ groupSwitchBusy=true
+ try{
+  const group=groups.find(item=>item.room===target);if(!group)return
+  reviewGeneration++;rememberGroup(group);rows=[];render();$('reviewRows').replaceChildren();$('reviewSubmit').hidden=true;$('reviewForm').hidden=true;resetReviewPhoto();updateGroup()
+  await api('list');await startReview();if(currentPage==='calendar')await loadCalendar()
+ }finally{groupSwitchBusy=false}
+}
+$('groupSelect').onchange=()=>switchGroup($('groupSelect').value)
+$('manageGroups').onclick=()=>showPage('group')
+$('groupLeave').onclick=async()=>{
+ if(!room||!confirm('그룹 탈퇴? 다음 날부터 반영됩니다.'))return
+ try{await accountRequest('groupLeave',{room});await syncGroups();$('status').textContent='탈퇴 예정'}catch(error){$('status').textContent=groupErrors[error.message]||'탈퇴 실패'}
+}
+$('groupManageOwner').onclick=async()=>{
+ try{
+  const active=groups.find(group=>group.room===room)
+  if(!active?.owner)return
+  const result=await accountRequest('groupMembers',{room});$('groupRename').value=active.name
+  $('ownerTarget').replaceChildren()
+  for(const member of result.members.filter(member=>!member.mine)){
+   const option=document.createElement('option');option.value=member.member;option.textContent=member.nickname;$('ownerTarget').append(option)
+  }
+  $('groupTransfer').disabled=!$('ownerTarget').options.length;$('ownerPanel').hidden=false
+ }catch{$('status').textContent='그룹원 확인 실패'}
+}
+$('groupRenameSave').onclick=async()=>{try{await accountRequest('groupRename',{room,name:$('groupRename').value});await syncGroups();$('status').textContent='그룹명 변경 완료'}catch(error){$('status').textContent=groupErrors[error.message]||'변경 실패'}}
+$('groupTransfer').onclick=async()=>{if(!confirm('그룹장 권한을 위임할까요?'))return;try{await accountRequest('groupTransfer',{room,target:$('ownerTarget').value});await syncGroups();$('status').textContent='권한 위임 완료'}catch(error){$('status').textContent=groupErrors[error.message]||'위임 실패'}}
+function renderAccount(message=''){
+ $('accountBanner').hidden=offline||accountLinked
+ $('accountTitle').textContent=accountLinked?'Google 연동 완료':'Google 계정'
+ $('accountStatus').textContent=message||(accountLinked?'로그인 상태 유지':'기존 기록 연동')
+ $('accountLogin').hidden=accountLinked;$('accountLogout').hidden=!accountLinked;$('saveNickname').hidden=!accountLinked
+ $('accountCard').hidden=offline
+}
+async function initializeAccount(){
+ if(offline)return
+ try{
+  let info
+  try{info=await accountRequest('accountInfo')}catch(error){if(error.message!=='login_required')throw error;session='';delete localStorage.session;renderAccount('Google 로그인 필요');rememberGroup(null);updateGroup();render();return}
+  accountLinked=info.linked;accountAvailable=info.available;legacyUser=info.legacy
+  if(info.linked&&info.nickname){$('nick').value=info.nickname;localStorage.nick=info.nickname;updateProfile()}
+  await syncGroups();updateGroup();renderAccount()
+  if(room){await api('list');await startReview()}else render()
+ }catch(error){renderAccount('서버 연결 확인');if(room){await api('list');await startReview()}else render()}
+}
+async function startGoogle(){
+ if(loginBusy)return
+ loginBusy=true;renderAccount('Google 로그인 중…')
+ let popup
+ try{
+  if(!androidApp)popup=window.open('about:blank','_blank')
+  const result=await accountRequest('accountStart',{nickname:$('nick').value.trim()})
+  if(androidApp)location.href='ounwan://google?url='+encodeURIComponent(result.url)
+  else if(popup)popup.location.href=result.url
+  else throw new Error('popup_blocked')
+  for(let attempt=0;attempt<200;attempt++){
+   await new Promise(resolve=>setTimeout(resolve,3000))
+   const status=await accountRequest('accountPoll',{state:result.state,proof:result.proof})
+   if(status.session){session=status.session;localStorage.session=session;await initializeAccount();return}
+  }
+  throw new Error('login_expired')
+ }catch(error){if(popup&&!popup.closed)popup.close();renderAccount(groupErrors[error.message]||'로그인 실패 · 재시도')}
+ finally{loginBusy=false}
+}
+$('accountBannerLogin').onclick=()=>{showPage('profile');startGoogle()}
+$('accountLogin').onclick=startGoogle
+$('saveNickname').onclick=async()=>{try{await accountRequest('accountNickname',{nickname:$('nick').value.trim()});renderAccount('닉네임 저장 완료')}catch{renderAccount('저장 실패')}}
+$('accountLogout').onclick=async()=>{
+ if(!confirm('로그아웃?'))return
+ try{await accountRequest('accountLogout');session='';delete localStorage.session;token=random();localStorage.token=token;groups=[];rememberGroup(null);rows=[];accountLinked=false;legacyUser=false;$('nick').value='';delete localStorage.nick;updateProfile();updateGroup();render();renderAccount()}
+ catch{renderAccount('로그아웃 실패')}
+}
 let busy=false
 async function api(action,data={}){
  if(busy||(!offline&&!room))return false
@@ -814,7 +950,7 @@ async function api(action,data={}){
  try{
  if(offline){rows=await personal(action,data);render();return true}
  const requestedRoom=room
- const resp=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,room,...data})})
+ const resp=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...credentials(),room,...data})})
  if(!resp.ok)throw Error()
  const received=await resp.json();if(requestedRoom!==room)return false;rows=received;render();$('status').textContent=''
  return true
@@ -823,9 +959,8 @@ async function api(action,data={}){
 }
 $('refresh').onclick=()=>api('list')
 if(location.protocol==='file:')$('status').textContent='start.cmd로 서버를 시작하고 브라우저에서 열어 주세요.'
-else if(offline||invite){api('list');if(!offline)startReview()}
-else if(room)groupRequest('createGroup',{room})
-else render()
+else if(offline)api('list')
+else initializeAccount()
 $('photo').onchange=()=>{
  const img=$('preview'),file=$('photo').files[0]
  if(img.src)URL.revokeObjectURL(img.src)

@@ -1,5 +1,6 @@
 import {createServer} from 'node:http'
 import {handleReview} from './review.mjs'
+import {accountIdentity,accountAction,googleCallback,groupAction,groupList,googleReady,hasLegacyHistory} from './accounts.mjs'
 import {photoClientScript,parsePhotoSubmission,MAX_MULTIPART_BYTES} from './photo-auth.mjs'
 import {sqliteAdapter} from './review-sqlite.mjs'
 import {readFileSync} from 'node:fs'
@@ -13,14 +14,19 @@ db.exec(readFileSync(new URL('migration-review.sql',import.meta.url),'utf8'))
 const photoColumns={captured_at:'INTEGER',capture_timezone:'TEXT',capture_offset_source:'TEXT',capture_format:'TEXT'}
 const existingColumns=new Set(db.prepare('PRAGMA table_info(review_records)').all().map(column=>column.name))
 for(const [name,type] of Object.entries(photoColumns))if(!existingColumns.has(name))db.exec('ALTER TABLE review_records ADD COLUMN '+name+' '+type)
+db.exec(readFileSync(new URL('migration-accounts.sql',import.meta.url),'utf8'))
 const reviewDb=sqliteAdapter(db)
+const accountEnv={DB:reviewDb,GOOGLE_CLIENT_ID:process.env.GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET:process.env.GOOGLE_CLIENT_SECRET}
 const page=readFileSync(new URL('index.html',import.meta.url))
 export const server=createServer(async(req,res)=>{
  const receivedAt=Date.now()
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Frame-Options','DENY')
  if(req.url==='/'&&req.method==='GET'){res.setHeader('Content-Type','text/html;charset=utf-8');return res.end(page)}
+ const url=new URL(req.url,'http://'+req.headers.host)
+ if(url.pathname==='/auth/google/callback'&&req.method==='GET'){const success=await googleCallback(accountEnv,url,receivedAt);res.writeHead(success?200:400,{'Content-Type':'text/plain;charset=utf-8'});return res.end(success?'로그인 완료 · 앱으로 돌아가세요':'로그인 실패')}
  const reject=(code=400)=>{res.writeHead(code);res.end()}
+ if(req.url==='/privacy'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});return res.end("<!doctype html><html lang=\"ko\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>오운완 개인정보처리방침</title><style>body{background:#101416;color:#f0f3f1;max-width:650px;margin:30px auto;padding:20px;font:16px/1.7 system-ui}a{color:#b7e884}</style><h1>오운완 개인정보처리방침</h1><p>오운완은 친구와 운동 기록을 공유하고 상호 인증하는 서비스입니다.</p><h2>수집 및 이용</h2><p>Google 로그인 시 고유 계정 식별자와 기본 프로필 이름을 사용해 계정을 식별하고 기록을 복구합니다. Google 비밀번호, Gmail, 연락처, 드라이브에는 접근하지 않습니다. 로그인 토큰은 해시 형태로 저장하고 Google 액세스 토큰은 프로필 확인 후 보관하지 않습니다.</p><p>사용자가 입력한 닉네임, 그룹 소속, 운동 사진·시간·메모, 소명 자료, 투표, 사진 촬영 시각 및 인증 결과를 보관합니다. 운동 사진과 인증 자료는 참여한 그룹원에게 표시됩니다. 인증용 원본 사진은 촬영 시각 검사 후 저장하지 않습니다.</p><h2>보관 및 공유</h2><p>데이터는 Cloudflare 서버에 저장합니다. 서비스 운영, 인증 및 기록 복구에 사용하며 광고 목적으로 판매하지 않습니다. 그룹 탈퇴 시 기존 인증 및 투표 기록이 보존됩니다.</p><h2>삭제 및 문의</h2><p>계정 또는 개인정보의 삭제 요청은 <a href=\"mailto:prism9411@gmail.com\">운영자 이메일</a>로 접수할 수 있습니다. 운영자는 본인 확인 후 삭제 요청을 처리합니다. 공유한 운동 기록과 투표 내역의 처리 범위도 문의할 수 있습니다.</p><p><a href=\"/\">오운완 홈</a></p></html>")}
  if(req.url==='/api/time'&&req.method==='GET'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({serverTime:receivedAt}))}
  if(req.url==='/photo-check.js'&&req.method==='GET'){res.setHeader('Content-Type','text/javascript;charset=utf-8');return res.end(photoClientScript())}
  if(req.url!='/api'||req.method!='POST')return reject(404)
@@ -34,21 +40,32 @@ export const server=createServer(async(req,res)=>{
   const bytes=Buffer.concat(parts)
   const data=multipart?await parsePhotoSubmission(bytes,contentType):JSON.parse(bytes)
   const {room,token,action,id,name,kind,minutes,note,image,code}=data
-  if(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return reject()
+  const send=result=>{res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(JSON.stringify(result.body))}
+  if(typeof action==='string'&&action.startsWith('account'))return send(await accountAction(accountEnv,data,url.origin,receivedAt))
+  const identity=await accountIdentity(reviewDb,data,receivedAt)
+  if(!identity)return send({status:401,body:{error:'login_required'}})
+  const author=identity.member
+  const today=new Date(receivedAt+9*3600000).toISOString().slice(0,10)
+  if(['groupList','groupMembers','groupLeave','groupRename','groupTransfer'].includes(action))return send(await groupAction(reviewDb,author,data,receivedAt))
+  if(action==='reviewLeave')return send(await groupAction(reviewDb,author,{...data,action:'groupLeave'},receivedAt))
+  if(action==='reviewEnroll'){const active=await groupList(reviewDb,author,today);if(!active.some(g=>g.room===room)&&active.length>=10)return send({status:409,body:{error:'group_limit'}})}
   if(typeof action==='string'&&action.startsWith('review')){
-   const author=createHash('sha256').update(token).digest('hex')
    const result=await handleReview(reviewDb,author,data,receivedAt)
    res.writeHead(result.status,{'Content-Type':'application/json'})
    return res.end(JSON.stringify(result.body))
   }
   if(action==='createGroup'||action==='joinGroup'){
+   if(googleReady(accountEnv)&&!identity.linked&&!await hasLegacyHistory(reviewDb,author))return send({status:401,body:{error:'login_required'}})
    const actor=createHash('sha256').update(req.socket.remoteAddress||'unknown').digest('hex')
    const window=Math.floor(Date.now()/600000)
    const limit=db.prepare('INSERT INTO group_attempts VALUES(?,?,1) ON CONFLICT(actor) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN attempts+1 ELSE 1 END,window=excluded.window RETURNING attempts').get(actor,window)
    if(limit.attempts>10)return reject(429)
+   const active=await groupList(reviewDb,author,today)
    const json=async value=>{
-    const author=createHash('sha256').update(token).digest('hex')
-    const result=await handleReview(reviewDb,author,{action:'reviewEnroll',room:value.room,code:value.code,nickname:typeof data.nickname==='string'?data.nickname:''})
+    if(!active.some(g=>g.room===value.room)&&active.length>=10)return send({status:409,body:{error:'group_limit'}})
+    db.prepare('INSERT OR IGNORE INTO group_settings(room,name,owner) VALUES(?,?,?)').run(value.room,'그룹 '+value.code,null)
+    db.prepare('UPDATE group_settings SET owner=? WHERE room=? AND owner IS NULL').run(author,value.room)
+     const result=await handleReview(reviewDb,author,{action:'reviewEnroll',room:value.room,code:value.code,nickname:typeof data.nickname==='string'?data.nickname:''})
     res.writeHead(result.status,{'Content-Type':'application/json'})
     res.end(JSON.stringify(result.status===200?value:result.body))
    }
@@ -60,14 +77,18 @@ export const server=createServer(async(req,res)=>{
    if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return reject()
    const existing=db.prepare('SELECT code,room FROM groups WHERE room=?').get(room)
    if(existing)return json(existing)
+   if(active.filter(g=>g.owner).length>=5)return send({status:409,body:{error:'owner_limit'}})
+   if(active.length>=10)return send({status:409,body:{error:'group_limit'}})
+   const name=typeof data.groupName==='string'?data.groupName.trim().slice(0,30):''
    for(let i=0;i<12;i++){
     const code=String(randomInt(1000000)).padStart(6,'0')
-    if(db.prepare('INSERT OR IGNORE INTO groups VALUES(?,?)').run(code,room).changes)return json({code,room})
+    if(db.prepare('INSERT OR IGNORE INTO groups VALUES(?,?)').run(code,room).changes){db.prepare('INSERT INTO group_settings(room,name,owner) VALUES(?,?,?)').run(room,name||'그룹 '+code,author);return json({code,room})}
    }
    return reject(503)
   }
   if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return reject()
-  const author=createHash('sha256').update(token).digest('hex')
+  const knownGroup=db.prepare('SELECT 1 FROM groups WHERE room=?').get(room)
+  if(knownGroup&&!db.prepare('SELECT 1 FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR left_day>?) LIMIT 1').get(room,author,today))return send({status:403,body:{error:'not_enrolled'}})
   if(action==='add'){
    if(![name,kind,note].every(v=>typeof v==='string'&&v.length<=140)||!name.trim()||name.length>16||!Number.isInteger(minutes)||minutes<1||minutes>1440||typeof image!=='string'||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image))return reject()
    db.prepare('INSERT INTO posts VALUES(NULL,?,?,?,?,?,?,?,?)').run(room,author,name,kind,minutes,note,image,Date.now())
