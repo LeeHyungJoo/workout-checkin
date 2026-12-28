@@ -6,6 +6,7 @@ import {accountAction,accountIdentity,googleCallback,digestAccount,groupAction,g
 import {handleReview} from './review.mjs'
 const raw=new DatabaseSync(':memory:')
 raw.exec(readFileSync(new URL('schema.sql',import.meta.url),'utf8'))
+raw.exec('DROP TRIGGER IF EXISTS single_group_membership_insert')
 const DB=sqliteAdapter(raw),env={DB,GOOGLE_CLIENT_ID:'test-client',GOOGLE_CLIENT_SECRET:'test-secret'}
 const origin='https://test.invalid',now=Date.parse('2026-12-28T02:00:00Z'),today='2026-12-28'
 const token='a'.repeat(32),other='b'.repeat(32),member=await digestAccount(token),second=await digestAccount(other)

@@ -72,3 +72,9 @@ ReleaseVersionTest.java를 ReleaseVersion.java와 javac로 함께 컴파일하�
 Google 로그인으로 기존 기기 사용자 식별자를 연결하고 로그인 세션으로 기기를 변경해도 기록을 복구합니다. 동일 Google 계정에 이미 다른 기존 기기의 기록이 연결된 경우 자동 병합하지 않습니다. 그룹은 최대 10개, 그룹장 소속은 최대 5개이며 가입·탈퇴는 다음 날부터 검증에 반영합니다. 기존 그룹장은 최초 가입 기록으로 지정합니다.
 
 D1에 migration-accounts.sql을 실행하고 Worker 비밀 변수 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET을 설정합니다. Google 웹 OAuth 클라이언트의 리디렉션 주소는 https://ounwan-workout.prism9411.workers.dev/auth/google/callback 입니다.
+
+## 솔로·단일 그룹 (v0.5.0)
+
+홈·기록·그룹·설정 네 탭으로 통합합니다. 솔로 기록은 즉시 인정되며, 그룹 운동과 소명은 기존 과반수 검증을 사용합니다. 그룹 가입·탈퇴는 익일부터 적용하고 기존 다중 그룹은 유지할 그룹을 직접 선택합니다. 나머지 그룹은 탈퇴 예정 처리하며 기존 그룹장은 남은 그룹원에게 위임합니다. 과거 기록은 내 기록 탭에서 조회합니다. 기존 기기 개인 기록은 설정의 이전 기기 기록에서 확인합니다.
+
+운영 DB에 migration-single-group.sql을 적용합니다.

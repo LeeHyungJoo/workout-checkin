@@ -59,9 +59,9 @@ public class MainActivity extends Activity {
    }
    public void onPageFinished(WebView w,String url){
     if(GROUP_URL.equals(url)||HOME.equals(url)){
-     String version="0.4.0";
+     String version="0.5.0";
      try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
-     String screen=HOME.equals(url)?"group":pendingPage;
+     String screen=HOME.equals(url)?"calendar":pendingPage;
      w.evaluateJavascript("if(window.setAndroidApp)window.setAndroidApp("+org.json.JSONObject.quote(version)+");if(window.showPage)window.showPage("+org.json.JSONObject.quote(screen)+");",null);
      pendingPage="home";
     }

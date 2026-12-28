@@ -1,3 +1,4 @@
+import {modeAction,guardGroupReview,ensureSingleGroup} from './mode.mjs'
 import {createServer} from 'node:http'
 import {handleReview} from './review.mjs'
 import {accountIdentity,accountAction,googleCallback,groupAction,groupList,googleReady,hasLegacyHistory} from './accounts.mjs'
@@ -15,6 +16,7 @@ const photoColumns={captured_at:'INTEGER',capture_timezone:'TEXT',capture_offset
 const existingColumns=new Set(db.prepare('PRAGMA table_info(review_records)').all().map(column=>column.name))
 for(const [name,type] of Object.entries(photoColumns))if(!existingColumns.has(name))db.exec('ALTER TABLE review_records ADD COLUMN '+name+' '+type)
 db.exec(readFileSync(new URL('migration-accounts.sql',import.meta.url),'utf8'))
+db.exec(readFileSync(new URL('migration-single-group.sql',import.meta.url),'utf8'))
 const reviewDb=sqliteAdapter(db)
 const accountEnv={DB:reviewDb,GOOGLE_CLIENT_ID:process.env.GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET:process.env.GOOGLE_CLIENT_SECRET}
 const page=readFileSync(new URL('index.html',import.meta.url))
@@ -46,10 +48,10 @@ export const server=createServer(async(req,res)=>{
   if(!identity)return send({status:401,body:{error:'login_required'}})
   const author=identity.member
   const today=new Date(receivedAt+9*3600000).toISOString().slice(0,10)
+  if(['userMode','recordHistory','recordEvidence','soloAdd','groupConsolidate'].includes(action))return send(await modeAction(reviewDb,identity,data,receivedAt,googleReady(accountEnv)))
   if(['groupList','groupMembers','groupLeave','groupRename','groupTransfer'].includes(action))return send(await groupAction(reviewDb,author,data,receivedAt))
   if(action==='reviewLeave')return send(await groupAction(reviewDb,author,{...data,action:'groupLeave'},receivedAt))
-  if(action==='reviewEnroll'){const active=await groupList(reviewDb,author,today);if(!active.some(g=>g.room===room)&&active.length>=10)return send({status:409,body:{error:'group_limit'}})}
-  if(typeof action==='string'&&action.startsWith('review')){
+  if(typeof action==='string'&&action.startsWith('review')){if(action==='reviewEnroll'&&googleReady(accountEnv)&&!identity.linked&&!await hasLegacyHistory(reviewDb,author))return send({status:401,body:{error:'login_required'}});const denied=await guardGroupReview(reviewDb,author,data,receivedAt);if(denied)return send(denied);
    const result=await handleReview(reviewDb,author,data,receivedAt)
    res.writeHead(result.status,{'Content-Type':'application/json'})
    return res.end(JSON.stringify(result.body))
@@ -62,7 +64,7 @@ export const server=createServer(async(req,res)=>{
    if(limit.attempts>10)return reject(429)
    const active=await groupList(reviewDb,author,today)
    const json=async value=>{
-    if(!active.some(g=>g.room===value.room)&&active.length>=10)return send({status:409,body:{error:'group_limit'}})
+    const denied=await ensureSingleGroup(reviewDb,author,value.room,receivedAt);if(denied)return send(denied)
     db.prepare('INSERT OR IGNORE INTO group_settings(room,name,owner) VALUES(?,?,?)').run(value.room,'그룹 '+value.code,null)
     db.prepare('UPDATE group_settings SET owner=? WHERE room=? AND owner IS NULL').run(author,value.room)
      const result=await handleReview(reviewDb,author,{action:'reviewEnroll',room:value.room,code:value.code,nickname:typeof data.nickname==='string'?data.nickname:''})
@@ -77,8 +79,7 @@ export const server=createServer(async(req,res)=>{
    if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return reject()
    const existing=db.prepare('SELECT code,room FROM groups WHERE room=?').get(room)
    if(existing)return json(existing)
-   if(active.filter(g=>g.owner).length>=5)return send({status:409,body:{error:'owner_limit'}})
-   if(active.length>=10)return send({status:409,body:{error:'group_limit'}})
+   const denied=await ensureSingleGroup(reviewDb,author,room,receivedAt);if(denied)return send(denied)
    const name=typeof data.groupName==='string'?data.groupName.trim().slice(0,30):''
    for(let i=0;i<12;i++){
     const code=String(randomInt(1000000)).padStart(6,'0')
@@ -89,6 +90,7 @@ export const server=createServer(async(req,res)=>{
   if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return reject()
   const knownGroup=db.prepare('SELECT 1 FROM groups WHERE room=?').get(room)
   if(knownGroup&&!db.prepare('SELECT 1 FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR left_day>?) LIMIT 1').get(room,author,today))return send({status:403,body:{error:'not_enrolled'}})
+  if(knownGroup&&(action==='add'||action==='heart'))return send({status:409,body:{error:'use_review'}})
   if(action==='add'){
    if(![name,kind,note].every(v=>typeof v==='string'&&v.length<=140)||!name.trim()||name.length>16||!Number.isInteger(minutes)||minutes<1||minutes>1440||typeof image!=='string'||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image))return reject()
    db.prepare('INSERT INTO posts VALUES(NULL,?,?,?,?,?,?,?,?)').run(room,author,name,kind,minutes,note,image,Date.now())

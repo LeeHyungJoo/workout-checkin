@@ -1,3 +1,4 @@
+import {modeAction,guardGroupReview,ensureSingleGroup} from './mode.mjs'
 import page from './index.html'
 import {accountIdentity,accountAction,googleCallback,groupAction,groupList,googleReady,hasLegacyHistory} from './accounts.mjs'
 import {handleReview,finalizeDueReviews} from './review.mjs'
@@ -46,13 +47,10 @@ export default {
       if(!identity)return send({status:401,body:{error:'login_required'}})
       const author=identity.member
       const today=new Date(receivedAt+9*3600000).toISOString().slice(0,10)
+  if(['userMode','recordHistory','recordEvidence','soloAdd','groupConsolidate'].includes(action))return send(await modeAction(db,identity,data,receivedAt,googleReady(env)))
       if(typeof action==='string'&&['groupList','groupMembers','groupLeave','groupRename','groupTransfer'].includes(action))return send(await groupAction(db,author,data,receivedAt))
       if(action==='reviewLeave')return send(await groupAction(db,author,{...data,action:'groupLeave'},receivedAt))
-      if(action==='reviewEnroll'){
-        const active=await groupList(db,author,today)
-        if(!active.some(g=>g.room===room)&&active.length>=10)return send({status:409,body:{error:'group_limit'}})
-      }
-      if(typeof action==="string" && action.startsWith("review")){const result=await handleReview(db,author,data,receivedAt);return response(result.status,JSON.stringify(result.body),"application/json")}
+      if(typeof action==="string" && action.startsWith("review")){if(action==='reviewEnroll'&&googleReady(env)&&!identity.linked&&!await hasLegacyHistory(db,author))return send({status:401,body:{error:'login_required'}});const denied=await guardGroupReview(db,author,data,receivedAt);if(denied)return send(denied);const result=await handleReview(db,author,data,receivedAt);return response(result.status,JSON.stringify(result.body),"application/json")}
       if(action==='createGroup'||action==='joinGroup'){
         if(googleReady(env)&&!identity.linked&&!await hasLegacyHistory(db,author))return send({status:401,body:{error:'login_required'}})
         const ip = request.headers.get('CF-Connecting-IP')||'unknown'
@@ -62,7 +60,7 @@ export default {
         if(limit.attempts>10)return response(429)
         const active=await groupList(db,author,today)
         const json=async value=>{
-          if(!active.some(g=>g.room===value.room)&&active.length>=10)return send({status:409,body:{error:'group_limit'}})
+          const denied=await ensureSingleGroup(db,author,value.room,receivedAt);if(denied)return send(denied)
           await db.prepare('INSERT OR IGNORE INTO group_settings(room,name,owner) VALUES(?,?,?)').bind(value.room,'그룹 '+value.code,null).run()
           await db.prepare('UPDATE group_settings SET owner=? WHERE room=? AND owner IS NULL').bind(author,value.room).run()
           const result=await handleReview(db,author,{action:'reviewEnroll',room:value.room,code:value.code,nickname:typeof data.nickname==='string'?data.nickname:''})
@@ -74,8 +72,7 @@ export default {
           return found?json(found):response(404)
         }
         if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return response(400)
-        if(active.filter(g=>g.owner).length>=5)return send({status:409,body:{error:'owner_limit'}})
-        if(active.length>=10)return send({status:409,body:{error:'group_limit'}})
+        const denied=await ensureSingleGroup(db,author,room,receivedAt);if(denied)return send(denied)
         const name=typeof data.groupName==='string'?data.groupName.trim().slice(0,30):''
         for(let i=0;i<12;i++){
           const existing=await db.prepare('SELECT code,room FROM groups WHERE room=?').bind(room).first()
@@ -89,6 +86,7 @@ export default {
       if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return response(400)
       const membership=await db.prepare('SELECT 1 FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR left_day>?) LIMIT 1').bind(room,author,today).first()
       if(!membership)return send({status:403,body:{error:'not_enrolled'}})
+      if(action==='add'||action==='heart')return send({status:409,body:{error:'use_review'}})
       if(action==='add'){
         if(![name,kind,note].every(v=>typeof v==='string'&&v.length<=140)||!name.trim()||name.length>16||!Number.isInteger(minutes)||minutes<1||minutes>1440||typeof image!=='string'||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image))return response(400)
         await db.prepare('INSERT INTO posts VALUES(NULL,?,?,?,?,?,?,?,?)').bind(room,author,name,kind,minutes,note,image,Date.now()).run()

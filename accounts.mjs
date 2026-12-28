@@ -13,7 +13,7 @@ const callbackPath='/auth/google/callback'
 export const googleReady=env=>Boolean(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET)
 
 export async function hasLegacyHistory(db,member){
-  return Boolean(await sql(db,'SELECT 1 FROM review_memberships WHERE member=? UNION SELECT 1 FROM posts WHERE author=? UNION SELECT 1 FROM hearts WHERE author=? LIMIT 1',member,member,member).first())
+  return Boolean(await sql(db,'SELECT 1 FROM review_memberships WHERE member=? UNION SELECT 1 FROM posts WHERE author=? UNION SELECT 1 FROM hearts WHERE author=? UNION SELECT 1 FROM solo_records WHERE member=? LIMIT 1',member,member,member,member).first())
 }
 export async function accountIdentity(db,data,now){
   if(validSecret(data.session)){
@@ -109,7 +109,7 @@ export async function groupList(db,member,today){
     m.joined_day AS joinedDay,m.left_day AS leftDay
     FROM groups g JOIN review_memberships m ON m.room=g.room
     LEFT JOIN group_settings s ON s.room=g.room
-    WHERE m.member=? AND (m.left_day IS NULL OR m.left_day>?)
+    WHERE m.member=? AND (m.left_day IS NULL OR (m.left_day>? AND m.left_day>m.joined_day))
     ORDER BY m.joined_day DESC,g.code`,member,today).all()
   return results.map(({owner,...group})=>({...group,owner:owner===member}))
 }
