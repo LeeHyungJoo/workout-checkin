@@ -1,3 +1,4 @@
+import {inspectPhoto,assessCapture} from './photo-auth.mjs';
 const DAY_MS = 86400000;
 const KST_MS = 9 * 60 * 60 * 1000;
 const MAX_HISTORY_DAYS = 366;
@@ -186,10 +187,16 @@ export async function handleReview(db, member, data, now=Date.now()) {
     if(now>=deadline.submit_deadline)return fail(409,'submission_closed');
     if(!['workout','excuse'].includes(kind) || !validEvidence(evidence) ||
       typeof reason!=='string' || reason.length>500 || (kind==='excuse'&&!reason.trim()))return fail(400,'invalid_submission');
+    let capture=null;
+    if(kind==='workout'){
+      if(!evidence.startsWith('data:image/'))return fail(400,'photo_type');
+      capture=assessCapture(await inspectPhoto(data.originalPhoto),now);
+      if(!capture.ok)return {status:400,body:{error:capture.error,capturedAt:capture.capturedAt??null,serverTime:now}};
+    }
     // The evidence is immutable once submitted, so votes cannot apply to changed evidence.
-    const result=await stmt(db,`UPDATE review_records SET submission_kind=?,reason=?,evidence=?,submitted_at=?
+    const result=await stmt(db,`UPDATE review_records SET submission_kind=?,reason=?,evidence=?,submitted_at=?,captured_at=?,capture_timezone=?,capture_offset_source=?,capture_format=?
       WHERE room=? AND day=? AND member=? AND submission_kind IS NULL AND finalized_at IS NULL`,
-      kind,reason.trim(),evidence,now,room,day,member).run();
+      kind,reason.trim(),evidence,now,capture?.capturedAt??null,capture?.timezone??null,capture?.offsetSource??null,capture?.format??null,room,day,member).run();
     if(!result.meta.changes)return fail(409,'already_submitted');
   }else if(action==='reviewVote'){
     if(now>=deadline.vote_deadline)return fail(409,'voting_closed');
@@ -203,7 +210,7 @@ export async function handleReview(db, member, data, now=Date.now()) {
   }else if(action!=='reviewDaily')return fail(404,'unknown_action');
   await finalizeDay(db,room,day,now);
   const {results}=await stmt(db,`SELECT r.member,r.nickname,r.eligible_voters,r.required_approvals,r.submission_kind,r.reason,
-      r.evidence,r.submitted_at,r.final_status,r.finalized_at,
+      r.evidence,r.submitted_at,r.captured_at,r.capture_timezone,r.capture_offset_source,r.capture_format,r.final_status,r.finalized_at,
       (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='approve') AS approvals,
       (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='reject') AS rejections,
       (SELECT decision FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.voter=?) AS myVote

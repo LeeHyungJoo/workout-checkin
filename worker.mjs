@@ -1,22 +1,42 @@
 import page from './index.html'
 import {handleReview,finalizeDueReviews} from './review.mjs'
+import {photoClientScript,parsePhotoSubmission,MAX_MULTIPART_BYTES} from './photo-auth.mjs'
 export default {
   async scheduled(event,env,ctx){ctx.waitUntil(finalizeDueReviews(env.DB,event.scheduledTime))},
   async fetch(request, env) {
+    const receivedAt=Date.now()
     const headers = {'Cache-Control':'no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff'}
     const response = (status, body=null, type='text/plain') => new Response(body,{status,headers:{...headers,'Content-Type':type}})
     const url = new URL(request.url)
     if (url.pathname==='/' && request.method==='GET') return response(200,page,'text/html;charset=utf-8')
-    if (url.pathname!=='/api' || request.method!=='POST' || request.headers.get('Content-Type')!=='application/json') return response(404)
+    if(url.pathname==='/api/time'&&request.method==='GET')return response(200,JSON.stringify({serverTime:receivedAt}),'application/json')
+    if(url.pathname==='/photo-check.js'&&request.method==='GET')return response(200,photoClientScript(),'text/javascript;charset=utf-8')
+    if(url.pathname!=='/api'||request.method!=='POST')return response(404)
+    const contentType=request.headers.get('Content-Type')||''
+    const multipart=contentType.startsWith('multipart/form-data;')
+    if(!multipart&&contentType!=='application/json')return response(415)
     try {
-      const raw = await request.text()
-      if(raw.length>1500000)return response(413)
-      const data=JSON.parse(raw)
+      const limit=multipart?MAX_MULTIPART_BYTES:1500000
+      const length=Number(request.headers.get('Content-Length')||0)
+      if(length>limit)return response(413,JSON.stringify({error:'photo_too_large'}),'application/json')
+      const reader=request.body?.getReader()
+      if(!reader)return response(400)
+      const chunks=[];let total=0
+      while(true){
+        const {done,value}=await reader.read()
+        if(done)break
+        total+=value.length
+        if(total>limit){await reader.cancel();return response(413,JSON.stringify({error:'photo_too_large'}),'application/json')}
+        chunks.push(value)
+      }
+      const bytes=new Uint8Array(total);let offset=0
+      for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
+      const data=multipart?await parsePhotoSubmission(bytes,contentType):JSON.parse(new TextDecoder().decode(bytes))
       const {room,token,action,id,name,kind,minutes,note,image,code}=data
       if(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return response(400)
       const author=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('')
       const db=env.DB
-      if(typeof action==="string" && action.startsWith("review")){const result=await handleReview(db,author,data);return response(result.status,JSON.stringify(result.body),"application/json")}
+      if(typeof action==="string" && action.startsWith("review")){const result=await handleReview(db,author,data,receivedAt);return response(result.status,JSON.stringify(result.body),"application/json")}
       if(action==='createGroup'||action==='joinGroup'){
         const ip = request.headers.get('CF-Connecting-IP')||'unknown'
         const actor=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip))),b=>b.toString(16).padStart(2,'0')).join('')
@@ -59,6 +79,6 @@ export default {
       EXISTS(SELECT 1 FROM hearts WHERE post=p.id AND author=?) AS liked
       FROM posts p WHERE room=? ORDER BY id DESC LIMIT 40`).bind(author,author,room).all()
       return response(200,JSON.stringify(results),'application/json')
-    }catch(error){console.error('API failure',error.name);return response(400)}
+    }catch(error){console.error('API failure',error.name);return response(400,JSON.stringify({error:['photo_missing','photo_too_large','invalid_submission'].includes(error.message)?error.message:'invalid_request'}),'application/json')}
   }
 }

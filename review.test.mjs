@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {handleReview,requiredApprovals,resolveReviewStatus,finalizeDueReviews} from './review.mjs'
 import {sqliteAdapter} from './review-sqlite.mjs'
+import {makeJpegExif,dateExifAt} from './photo-auth.test.mjs'
 const sqlite=new DatabaseSync(':memory:')
 sqlite.exec(readFileSync(new URL('schema.sql',import.meta.url),'utf8'))
 const db=sqliteAdapter(sqlite),room='a'.repeat(32),other='b'.repeat(32)
@@ -19,8 +20,12 @@ assert.equal((await call('outsider','reviewDaily')).status,403)
 assert.equal((await call('new','reviewEnroll',{code:'012345',nickname:'new'})).body.effectiveDay,'2026-12-28')
 assert.equal((await call('new','reviewDaily')).status,403)
 const proof='data:image/jpeg;base64,/9j/AA=='
-const submit=(member,kind,reason='')=>call(member,'reviewSubmit',{kind,reason,evidence:proof})
-assert.equal((await submit('a','workout')).status,200)
+const originalPhoto=makeJpegExif(dateExifAt(before))
+const submit=(member,kind,reason='')=>call(member,'reviewSubmit',{kind,reason,evidence:proof,originalPhoto})
+assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof})).body.error,'photo_missing')
+assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof,originalPhoto:makeJpegExif(dateExifAt(before-21600000))})).body.error,'photo_too_old')
+assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof,originalPhoto:makeJpegExif(dateExifAt(before+1000))})).body.error,'photo_future')
+const verifiedSubmission=await submit('a','workout');assert.equal(verifiedSubmission.status,200);assert.equal(verifiedSubmission.body.records.find(r=>r.mine).captured_at,before)
 assert.equal((await submit('b','excuse','')).status,400)
 assert.equal((await submit('b','excuse','병원 등 불가피한 일정')).status,200)
 assert.equal((await submit('c','workout')).status,200)

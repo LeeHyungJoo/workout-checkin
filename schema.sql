@@ -52,3 +52,7 @@ CREATE TABLE IF NOT EXISTS review_votes (
   FOREIGN KEY (room, day, voter) REFERENCES review_records(room, day, member),
   CHECK (subject != voter)
 );
+ALTER TABLE review_records ADD COLUMN captured_at INTEGER;
+ALTER TABLE review_records ADD COLUMN capture_timezone TEXT;
+ALTER TABLE review_records ADD COLUMN capture_offset_source TEXT;
+ALTER TABLE review_records ADD COLUMN capture_format TEXT;

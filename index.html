@@ -53,10 +53,21 @@
 .member-rate .rate-value{font-size:20px;letter-spacing:-.8px;color:var(--green);font-weight:900;white-space:nowrap}
 .member-rate .rate-meta{font-size:11px;color:var(--muted);margin-top:7px}.member-rate .rate-bar{height:6px;margin-top:8px}
 @media(max-width:360px){.cal-grid{gap:3px}.cal-day,.cal-blank{height:39px}.rate-count span{font-size:9px}.calendar-card{padding:13px}}
+
+.photo-verify{padding:13px;background:#f4f7f0;border:1px solid #e2e8db;border-radius:15px;margin:13px 0}
+.photo-verify img{width:100%;max-height:250px;object-fit:contain;border-radius:12px;background:#eaf0e6;margin-bottom:10px;display:block}
+.photo-verify .capture-time{font-size:12px;color:var(--muted)}
+.photo-verify .photo-verdict{font-size:13px;font-weight:800;line-height:1.45;padding:9px 11px;border-radius:9px;background:#e9ede6;color:#52675a;margin-top:8px}
+.photo-verify .photo-verdict.ok{background:#dcfce7;color:#166534}.photo-verify .photo-verdict.invalid{background:#fee2e2;color:#991b1b}
+.photo-caption{font-size:12px;color:var(--muted);margin:5px 0}
+html{overscroll-behavior-y:contain}
+.pull-indicator{position:fixed;top:4px;left:50%;transform:translate(-50%,-62px);z-index:50;display:flex;align-items:center;gap:9px;padding:10px 15px;background:white;color:var(--green);border:1px solid #dfe7d9;border-radius:22px;box-shadow:0 5px 16px #193e2c25;font-size:12px;font-weight:800;pointer-events:none;transition:transform .18s ease;white-space:nowrap}
+.pull-indicator.active{transform:translate(-50%,0)}.pull-indicator .spinner{font-size:17px;font-weight:900}.pull-indicator.refreshing .spinner{display:inline-block;animation:refresh-spin .8s linear infinite}
+@keyframes refresh-spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
-<main>
+<div id="pullIndicator" class="pull-indicator" role="status"><span class="spinner" aria-hidden="true">↻</span><span id="pullText">당겨서 새로고침</span></div><main>
 <header><div class="brand"><span class="brandmark" aria-hidden="true">ϟ</span><span>오운완</span></div><div class="date-text" id="date"></div></header>
 <div id="page-home" class="page">
 <div class="page-heading"><h1>오늘도, 한 걸음.</h1><p id="homeGreeting">꾸준함이 만드는 나만의 변화</p></div>
@@ -108,8 +119,10 @@
 <div class="group-actions space-top"><button id="reviewWorkout" class="primary">운동 인증</button><button id="reviewExcuse" class="outline">소명하기</button></div>
 <form id="reviewForm" hidden class="panel">
 <label id="reviewReasonLabel">운동 기록 또는 메모<textarea id="reviewReason" maxlength="500" rows="3"></textarea></label>
-<label class="space-top">인증·근거 자료<input id="reviewFile" type="file" accept="image/jpeg,image/png,application/pdf" required></label>
-<p class="form-hint">JPG·PNG 자동 크기 조절, PDF 890KB 이하</p><button type="submit" id="reviewSend" class="primary full">제출하기</button></form></div>
+<label class="space-top">인증·근거 자료<input id="reviewFile" type="file" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif" required></label>
+<p id="reviewFileHint" class="form-hint">원본 JPEG·HEIC·PNG · 촬영 후 6시간 미만</p>
+<div id="photoVerify" class="photo-verify" hidden><img id="reviewPreview" alt="선택한 사진 미리보기" hidden><div id="captureTime" class="capture-time">촬영 시각 확인 중</div><div id="photoVerdict" class="photo-verdict" role="status">원본 사진을 분석하고 있어요.</div></div>
+<button type="submit" id="reviewSend" class="primary full" disabled>제출하기</button></form></div>
 <div class="section-head"><h2>그룹원 검증</h2><span id="reviewCount" class="pill">0명</span></div><div id="reviewRows"></div>
 </div></div>
 <div id="page-calendar" class="page" hidden>
@@ -357,9 +370,16 @@ const reviewStates={
 }
 let reviewKind='workout',reviewBusy=false,reviewGeneration=0
 async function reviewRequest(action,data={}){
- const resp=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,room,...data})})
+ const {original,...fields}=data
+ const metadata={action,token,room,...fields}
+ let options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(metadata)}
+ if(original instanceof Blob){
+  const form=new FormData();form.set('metadata',JSON.stringify(metadata));form.set('original',original,original.name||'original-photo')
+  options={method:'POST',body:form}
+ }
+ const resp=await fetch('/api',options)
  const json=await resp.json()
- if(!resp.ok)throw new Error(json.error||'server_error')
+ if(!resp.ok){const error=new Error(json.error||'server_error');error.detail=json;throw error}
  return json
 }
 function reviewDayNow(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10)}
@@ -390,10 +410,10 @@ async function startReview(){
    updateHome('내일부터 시작해요',membership.joined_day+'부터 그룹의 상호검증에 참여할 수 있어요.','검증 일정 보기',false)
    reviewMessage(membership.joined_day+'부터 운동 상호검증을 시작할 수 있어요.')
    $('reviewRows').replaceChildren();$('reviewSubmit').hidden=true
-   return
+   return true
   }
-  await loadReview()
- }catch(error){reviewMessage('검증 서버에 연결할 수 없어요. 다시 시도해 주세요.');updateHome('연결을 확인해 주세요','검증 서버에 일시적으로 연결할 수 없어요.','다시 확인하기',false)}
+  return await loadReview()
+ }catch(error){reviewMessage('검증 서버에 연결할 수 없어요. 다시 시도해 주세요.');updateHome('연결을 확인해 주세요','검증 서버에 일시적으로 연결할 수 없어요.','다시 확인하기',false);return false}
 }
 async function loadReview(action='reviewDaily', data={}){
  if(offline||!room||reviewBusy||(reviewStarts&&reviewStarts>reviewDayNow()))return
@@ -403,10 +423,13 @@ async function loadReview(action='reviewDaily', data={}){
   const requestedDay=$('reviewDay').value
   const result=await reviewRequest(action,{day:requestedDay,...data})
   if(requestedRoom===room&&requestedDay===$('reviewDay').value)renderReviews(result)
+  return true
  }catch(error){
   const messages={not_in_daily_roster:'이 날짜의 검증 대상 그룹원이 아닙니다.',invalid_day:'검증 날짜를 확인해 주세요.',submission_closed:'제출이 마감되었어요.',voting_closed:'투표가 종료되었어요.',already_submitted:'오늘 인증 또는 소명을 이미 제출했어요.',invalid_submission:'사유와 근거 자료를 확인해 주세요.'}
-  reviewMessage(messages[error.message]||'검증 정보를 불러오지 못했어요.')
-  if($('reviewDay').value===reviewDayNow())updateHome('검증 상태를 확인해요',messages[error.message]||'검증 정보를 불러오지 못했어요.','검증 현황 보기',false)
+  reviewMessage(messages[error.message]||photoMessages[error.message]||'검증 정보를 불러오지 못했어요.')
+  if(action==='reviewSubmit'&&photoMessages[error.message]){if(photoSelection)photoSelection.allowed=false;showPhotoVerdict(photoMessages[error.message],false)}
+  if($('reviewDay').value===reviewDayNow()&&action==='reviewDaily')updateHome('검증 상태를 확인해요',messages[error.message]||'검증 정보를 불러오지 못했어요.','검증 현황 보기',false)
+  return false
  }finally{reviewBusy=false}
 }
 function renderReviews(result){
@@ -434,6 +457,7 @@ function renderReviews(result){
   const top=document.createElement('div');top.className='line';top.append(name,state);card.append(top)
   if(record.submission_kind){
    const text=document.createElement('p');text.textContent=(record.submission_kind==='excuse'?'소명: ':'운동 인증: ')+(record.reason||'');card.append(text)
+   if(record.submission_kind==='workout'&&record.captured_at!=null){const capture=document.createElement('p');capture.className='photo-caption';capture.textContent='촬영 '+formatCapture(record.captured_at)+' · EXIF 확인';card.append(capture)}
    if(record.evidence.startsWith('data:image/')){
     const img=document.createElement('img');img.src=record.evidence;img.alt='제출 근거 자료';img.loading='lazy';card.append(img)
    }else{
@@ -460,42 +484,150 @@ function renderReviews(result){
 }
 $('reviewDay').onchange=()=>loadReview()
 $('nick').onblur=async()=>{if(!offline&&room&&invite&&$('nick').value.trim()){try{const {membership}=await reviewRequest('reviewMembership');if(membership&&!membership.left_day)await reviewRequest('reviewEnroll',{code:invite,nickname:$('nick').value.trim()})}catch{}}}
+const photoMessages={
+ photo_missing:'사진의 촬영 시각을 확인할 수 없습니다.',
+ photo_no_exif:'사진의 촬영 시각을 확인할 수 없습니다. 원본 사진을 선택해 주세요.',
+ photo_invalid_exif:'사진의 촬영 시각 정보가 올바르지 않습니다.',
+ photo_too_old:'촬영 후 6시간이 지난 사진은 인증할 수 없습니다.',
+ photo_future:'사진의 촬영 시각이 현재 서버 시각보다 미래입니다.',
+ photo_type:'JPEG, HEIC 또는 PNG 원본 사진을 선택해 주세요.',
+ photo_too_large:'원본 사진이 너무 커요. 20MB 이하 사진을 선택해 주세요.'
+}
+let photoSelection=null,photoGeneration=0,photoUrl='',photoToolsPromise=null,heicPromise=null
+function formatCapture(timestamp){
+ return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(timestamp))+' KST'
+}
+function showPhotoVerdict(message,allowed){
+ $('photoVerify').hidden=false
+ $('photoVerdict').textContent=message
+ $('photoVerdict').className='photo-verdict '+(allowed?'ok':'invalid')
+ $('reviewSend').disabled=!allowed
+}
+function resetReviewPhoto(){
+ photoGeneration++;photoSelection=null
+ if(photoUrl)URL.revokeObjectURL(photoUrl)
+ photoUrl='';$('reviewPreview').removeAttribute('src');$('reviewPreview').hidden=true
+ $('photoVerify').hidden=true;$('reviewFile').value=''
+ $('reviewSend').disabled=true
+}
+function loadPhotoTools(){
+ if(window.OunwanPhoto)return Promise.resolve(window.OunwanPhoto)
+ if(!photoToolsPromise)photoToolsPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='/photo-check.js'
+  script.onload=()=>window.OunwanPhoto?resolve(window.OunwanPhoto):reject(new Error('parser'))
+  script.onerror=()=>reject(new Error('parser'));document.head.append(script)
+ }).catch(error=>{photoToolsPromise=null;throw error})
+ return photoToolsPromise
+}
+function loadHeicDecoder(){
+ if(window.heic2any)return Promise.resolve(window.heic2any)
+ if(!heicPromise)heicPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js'
+  script.integrity='sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL'
+  script.crossOrigin='anonymous'
+  script.onload=()=>window.heic2any?resolve(window.heic2any):reject(new Error('decoder'))
+  script.onerror=()=>reject(new Error('decoder'));document.head.append(script)
+ }).catch(error=>{heicPromise=null;throw error})
+ return heicPromise
+}
+async function decodeBlob(file,format){
+ let blob=file,url=URL.createObjectURL(blob),image=new Image()
+ try{image.src=url;await image.decode();return {blob,url,image}}
+ catch(error){
+  URL.revokeObjectURL(url)
+  if(format!=='heic')throw error
+  const converter=await loadHeicDecoder()
+  const converted=await converter({blob:file,toType:'image/jpeg',quality:0.86})
+  blob=Array.isArray(converted)?converted[0]:converted
+  url=URL.createObjectURL(blob);image=new Image()
+  try{image.src=url;await image.decode();return {blob,url,image}}
+  catch(error){URL.revokeObjectURL(url);throw error}
+ }
+}
+function compressReviewImage(image){
+ const canvas=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(image.naturalWidth,image.naturalHeight))
+ canvas.width=Math.max(1,image.naturalWidth*scale);canvas.height=Math.max(1,image.naturalHeight*scale)
+ canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+ let evidence=canvas.toDataURL('image/jpeg',0.75)
+ if(evidence.length>1200000)evidence=canvas.toDataURL('image/jpeg',0.45)
+ if(evidence.length>1200000)throw new Error('photo_too_large')
+ return evidence
+}
 function showReviewForm(kind){
+ if(reviewKind!==kind||$('reviewForm').hidden)resetReviewPhoto()
  reviewKind=kind;$('reviewForm').hidden=false
  $('reviewReasonLabel').firstChild.textContent=kind==='excuse'?'운동하지 못한 사유 (필수)':'운동 기록 또는 메모'
  $('reviewReason').required=kind==='excuse'
+ $('reviewFile').accept=kind==='workout'?'image/jpeg,image/png,image/heic,image/heif,.heic,.heif':'image/jpeg,image/png,application/pdf'
+ $('reviewFileHint').textContent=kind==='workout'?'원본 JPEG·HEIC·PNG · 촬영 후 6시간 미만':'JPG·PNG 자동 크기 조절, PDF 890KB 이하'
+ $('reviewSend').disabled=kind==='workout'?!photoSelection?.allowed:!$('reviewFile').files.length
 }
 $('reviewWorkout').onclick=()=>showReviewForm('workout')
 $('reviewExcuse').onclick=()=>showReviewForm('excuse')
+$('reviewFile').onchange=async()=>{
+ const generation=++photoGeneration,file=$('reviewFile').files[0]
+ if(photoUrl)URL.revokeObjectURL(photoUrl)
+ photoUrl='';photoSelection=null;$('reviewPreview').hidden=true;$('reviewPreview').removeAttribute('src')
+ $('reviewSend').disabled=true;$('photoVerify').hidden=true
+ if(!file)return
+ if(reviewKind==='excuse'){$('reviewSend').disabled=false;return}
+ $('photoVerify').hidden=false;$('captureTime').textContent='촬영 시각 확인 중'
+ $('photoVerdict').textContent='원본 EXIF를 분석하고 있어요.';$('photoVerdict').className='photo-verdict'
+ try{
+  const tools=await loadPhotoTools()
+  if(file.size>tools.MAX_ORIGINAL_BYTES){showPhotoVerdict(photoMessages.photo_too_large,false);return}
+  const meta=await tools.inspectPhoto(new Uint8Array(await file.arrayBuffer()))
+  if(generation!==photoGeneration)return
+  $('captureTime').textContent=Number.isFinite(meta.capturedAt)?'촬영 시각 '+formatCapture(meta.capturedAt)+(meta.offsetSource==='kst_default'?' (시간대 미기록, KST 적용)':' · 원본 시간대 '+meta.timezone):'촬영 시각 확인 불가'
+  let clock=null
+  if(meta.ok){
+   try{const response=await fetch('/api/time',{cache:'no-store'});if(response.ok)clock=(await response.json()).serverTime}catch{}
+  }
+  if(generation!==photoGeneration)return
+  const verdict=meta.ok&&Number.isFinite(clock)?tools.assessCapture(meta,clock):meta.ok?{ok:false,error:'clock_unavailable'}:meta
+  let decoded=null
+  try{
+   decoded=await decodeBlob(file,meta.format||(/\.hei[cf]$/i.test(file.name)?'heic':null))
+   if(generation!==photoGeneration){URL.revokeObjectURL(decoded.url);return}
+   photoUrl=decoded.url;$('reviewPreview').src=photoUrl;$('reviewPreview').hidden=false
+  }catch(error){if(generation!==photoGeneration)return}
+  const allowed=Boolean(verdict.ok&&decoded)
+  photoSelection={file,allowed,image:decoded?.image||null}
+  showPhotoVerdict(allowed?'인증 가능한 사진입니다. 제출할 때 서버에서 다시 확인합니다.':!verdict.ok?(photoMessages[verdict.error]||'서버 시각을 확인하지 못했어요. 인터넷 연결을 확인한 후 다시 선택해 주세요.'):'사진 미리보기를 만들지 못했어요. 원본 JPEG 또는 PNG를 선택해 주세요.',allowed)
+ }catch(error){
+  if(generation===photoGeneration){$('captureTime').textContent='촬영 시각 확인 불가';showPhotoVerdict('사진을 분석하지 못했어요. 다시 선택해 주세요.',false)}
+ }
+}
 $('reviewForm').onsubmit=async event=>{
  event.preventDefault()
  if(reviewBusy)return
  const file=$('reviewFile').files[0]
- if(!file||!['image/jpeg','image/png','application/pdf'].includes(file.type)||(file.type==='application/pdf'&&file.size>890000)){
+ if(!file)return
+ if(reviewKind==='workout'&&(!photoSelection?.allowed||photoSelection.file!==file)){
+  reviewMessage('인증 가능한 원본 사진을 먼저 선택해 주세요.');return
+ }
+ if(reviewKind==='excuse'&&(!['image/jpeg','image/png','application/pdf'].includes(file.type)||(file.type==='application/pdf'&&file.size>890000))){
   reviewMessage('JPG, PNG 또는 890KB 이하 PDF를 선택해 주세요.');return
  }
  $('reviewSend').disabled=true
  try{
-  let evidence
-  if(file.type==='application/pdf'){
+  let evidence,original
+  if(reviewKind==='workout'){
+   original=file
+   evidence=compressReviewImage(photoSelection.image)
+  }else if(file.type==='application/pdf'){
    evidence=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})
   }else{
-   const image=new Image(),url=URL.createObjectURL(file)
-   try{
-    image.src=url;await image.decode()
-    const canvas=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(image.naturalWidth,image.naturalHeight))
-    canvas.width=Math.max(1,image.naturalWidth*scale);canvas.height=Math.max(1,image.naturalHeight*scale)
-    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
-    evidence=canvas.toDataURL('image/jpeg',0.75)
-    if(evidence.length>1200000)evidence=canvas.toDataURL('image/jpeg',0.45)
-   }finally{URL.revokeObjectURL(url)}
+   const decoded=await decodeBlob(file,null)
+   try{evidence=compressReviewImage(decoded.image)}finally{URL.revokeObjectURL(decoded.url)}
   }
   if(evidence.length>1200000){reviewMessage('근거 자료 용량이 너무 커요. 더 작은 파일을 선택해 주세요.');return}
-  await loadReview('reviewSubmit',{kind:reviewKind,reason:$('reviewReason').value,evidence})
- }catch(error){reviewMessage('파일을 읽을 수 없어요.')}
- finally{$('reviewSend').disabled=false}
+  const saved=await loadReview('reviewSubmit',{kind:reviewKind,reason:$('reviewReason').value,evidence,original})
+  if(saved){resetReviewPhoto();$('reviewReason').value='';$('reviewForm').hidden=true}
+ }catch(error){reviewMessage(photoMessages[error.message]||'파일을 읽을 수 없어요.')}
+ finally{$('reviewSend').disabled=reviewKind==='workout'?!photoSelection?.allowed:!$('reviewFile').files.length}
 }
-
 
 let calendarMonth=reviewDayNow().slice(0,7),calendarData=null,calendarSelected='',calendarSelectedDay='',calendarGeneration=0
 const calendarSymbols={'운동 완료_인정':'✓','운동 완료_미인정':'!','운동 미수행_미인정':'×','운동 미수행_인정':'면'}
@@ -526,11 +658,11 @@ async function loadCalendar(){
   $('calendarMessage').textContent=result.members.length?'':'이 달에 참여한 검증 기록이 아직 없어요.'
   $('monthPrev').disabled=requestedMonth<=result.minMonth
   $('monthNext').disabled=requestedMonth>=result.maxMonth
-  renderCalendar()
+  renderCalendar();return true
  }catch(error){
   if(generation!==calendarGeneration)return
   $('calendarMessage').textContent='월별 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
-  $('monthPrev').disabled=false;$('monthNext').disabled=requestedMonth>=reviewDayNow().slice(0,7)
+  $('monthPrev').disabled=false;$('monthNext').disabled=requestedMonth>=reviewDayNow().slice(0,7);return false
  }
 }
 function pickCalendarMember(member){
@@ -669,5 +801,52 @@ $('entry').onsubmit=async e=>{
   if(await api('add',row)){$('entry').reset();$('photo').onchange();$('entry').hidden=true;}else $('msg').textContent='공유하지 못했어요. 서버 연결을 확인해 주세요.'
  }catch{$('msg').textContent='사진을 읽을 수 없어요. JPG 또는 PNG로 다시 선택해 주세요.';$('save').disabled=false}
 }
-window.addEventListener('focus',()=>{if(location.protocol!=='file:'&&!groupBusy){api('list');if(!offline&&room&&!$('reviewPanel').hidden)loadReview()}})
+
+let pullOrigin=null,pullDistance=0,pullRefreshing=false
+const refreshablePages=new Set(['home','group','review','calendar'])
+function resetPull(){
+ if(!pullRefreshing)$('pullIndicator').classList.remove('active')
+ pullOrigin=null;pullDistance=0
+}
+async function refreshCurrentPage(page=currentPage){
+ if(!refreshablePages.has(page)||pullRefreshing)return
+ pullRefreshing=true
+ const indicator=$('pullIndicator')
+ indicator.classList.add('active','refreshing');$('pullText').textContent='새로고침 중…'
+ try{
+  let success=true
+  if(page==='home'){if(room){const feed=await api('list');const review=await startReview();success=feed!==false&&review!==false}else render()}
+  else if(page==='group'){if(room||offline)success=(await api('list'))!==false}
+  else if(page==='review'){if(room)success=(await loadReview())!==false}
+  else if(page==='calendar'){if(room)success=(await loadCalendar())!==false}
+  $('pullText').textContent=success?'새로고침 완료':'연결을 확인해 주세요'
+ }catch(error){$('pullText').textContent='연결을 확인해 주세요'}
+ finally{
+  indicator.classList.remove('refreshing');pullRefreshing=false
+  setTimeout(()=>{if(!pullRefreshing)indicator.classList.remove('active')},500)
+ }
+}
+document.addEventListener('touchstart',event=>{
+ if(pullRefreshing||!refreshablePages.has(currentPage)||window.scrollY>1||event.touches.length!==1||
+    event.target.closest?.('input,textarea,select,button,a,[contenteditable]'))return
+ const touch=event.touches[0];pullOrigin={x:touch.clientX,y:touch.clientY,page:currentPage};pullDistance=0
+},{passive:true})
+document.addEventListener('touchmove',event=>{
+ if(!pullOrigin||event.touches.length!==1)return
+ const touch=event.touches[0],delta=touch.clientY-pullOrigin.y
+ if(delta<0||Math.abs(touch.clientX-pullOrigin.x)>Math.max(22,delta*0.55)||window.scrollY>1){resetPull();return}
+ if(delta<14)return
+ if(event.cancelable)event.preventDefault()
+ pullDistance=delta
+ $('pullIndicator').classList.add('active');$('pullText').textContent=delta>=76?'놓으면 새로고침':'당겨서 새로고침'
+},{passive:false})
+document.addEventListener('touchend',()=>{
+ if(!pullOrigin)return
+ const page=pullOrigin.page,trigger=pullDistance>=76&&page===currentPage
+ pullOrigin=null;pullDistance=0
+ if(trigger)refreshCurrentPage(page);else resetPull()
+},{passive:true})
+document.addEventListener('touchcancel',resetPull,{passive:true})
+
+window.addEventListener('focus',()=>{if(location.protocol!=='file:'&&!groupBusy){api('list');if(!offline&&room&&!$('reviewPanel').hidden)loadReview();if(currentPage==='calendar')loadCalendar()}})
 </script></body></html>
