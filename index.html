@@ -73,7 +73,7 @@
 <section id="page-group" hidden><h1>그룹</h1><div id="groupNone" class="card"><h2>그룹 참여</h2><label>그룹명<input id="newGroupName" maxlength="30" placeholder="그룹명"></label><button id="createGroup" class="primary full">그룹 만들기</button><label>초대 코드<input id="inviteInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label><button id="joinGroup" class="outline full">참여</button></div>
 <div id="groupActive" hidden><div class="card"><div class="line"><h2 id="groupName">그룹</h2><span class="pill" id="groupRole"></span></div><div class="line" style="margin-top:9px"><div><span class="caption">초대 코드</span><div class="code" id="inviteCode"></div></div><button id="copyCode" class="small">복사</button></div><p id="groupTransition" class="caption"></p><details><summary>그룹 관리</summary><div id="ownerControls" hidden><label>그룹명<input id="groupRename" maxlength="30"></label><button id="renameSave" class="small full">이름 변경</button><label>그룹장 위임<select id="ownerTarget"></select></label><button id="transferOwner" class="outline full">권한 위임</button></div><button id="groupLeave" class="outline full">탈퇴</button></details></div></div><div id="groupMsg" class="message" role="status"></div>
 <div id="groupFeed" hidden><div class="section-head"><h2>검증 피드</h2><input id="reviewDay" type="date" style="width:156px;margin:0;padding:7px"></div><p id="reviewStatus" class="caption"></p><div id="reviewRows" style="margin-top:9px"></div><details id="groupRates"><summary>이번 달 그룹원 달성률</summary><div id="groupRateRows"></div></details></div></section>
-<section id="page-profile" hidden><h1>설정</h1><div class="card"><div class="line"><h2 id="accountTitle">Google 계정</h2><span id="accountStatus" class="caption"></span></div><label>닉네임<input id="nick" maxlength="16" placeholder="닉네임"></label><button id="accountLogin" class="primary full">Google 로그인 / 가입</button><button id="saveNickname" class="outline full" hidden>닉네임 저장</button><button id="accountLogout" class="outline full" hidden>로그아웃</button></div><div class="card"><button id="updateBtn" class="outline full" style="margin-top:0">업데이트 확인 <span id="versionText" class="caption"></span></button><button id="legacyDevice" class="outline full" hidden>이전 기기 기록</button><a href="/privacy" class="caption" id="privacyLink" style="display:block;margin-top:12px">개인정보처리방침</a></div></section>
+<section id="page-profile" hidden><h1>설정</h1><div class="card"><div class="line"><h2 id="accountTitle">Google 계정</h2><span id="accountStatus" class="caption"></span></div><label>닉네임<input id="nick" maxlength="16" placeholder="닉네임"></label><button id="accountLogin" class="primary full">Google 로그인 / 가입</button><button id="saveNickname" class="outline full" hidden>닉네임 저장</button><button id="accountLogout" class="outline full" hidden>로그아웃</button></div><div class="card" id="emailSettings" hidden><h2>이메일 알림</h2><label><input type="checkbox" id="emailOptIn" style="width:auto"> 가입한 Google 이메일로 알림 받기</label><p id="emailHint" class="caption" aria-live="polite"></p><button id="emailReconnect" class="outline" hidden>Google에서 이메일 확인</button></div><div class="card"><button id="updateBtn" class="outline full" style="margin-top:0">업데이트 확인 <span id="versionText" class="caption"></span></button><button id="legacyDevice" class="outline full" hidden>이전 기기 기록</button><a href="/privacy" class="caption" id="privacyLink" style="display:block;margin-top:12px">개인정보처리방침</a></div></section>
 </main><nav aria-label="하단 메뉴"><div class="inner"><button class="selected" data-page="home"><i>⌂</i>홈</button><button data-page="calendar"><i>▦</i>기록</button><button data-page="group"><i>♟</i>그룹</button><button data-page="profile"><i>⚙</i>설정</button></div></nav>
 <dialog id="notice" role="alertdialog" aria-labelledby="noticeText"><p id="noticeText"></p><form method="dialog"><button autofocus class="primary full">확인</button></form></dialog>
 <script>
@@ -130,7 +130,7 @@ function stateBadge(key){
  badge.className='review-state';applyVariant(badge,key)
  return badge
 }
-const errors={google_exchange_failed:'Google 인증을 완료하지 못했습니다. 다시 로그인해 주세요.',popup_blocked:'로그인 팝업을 허용한 뒤 다시 시도해 주세요.',invalid_nickname:'닉네임을 입력해 주세요.',invalid_group_name:'그룹명을 입력해 주세요.',owner_required:'그룹장 권한이 필요합니다.',single_group_limit:'한 그룹만 참여 가능',group_review_required:'그룹 인증 필요',choose_group:'유지할 그룹 선택',login_required:'Google 로그인 필요',transfer_required:'그룹장 위임 후 탈퇴',invalid_member:'그룹원 선택',already_submitted:'이미 제출 완료',submission_closed:'제출 마감',voting_closed:'투표 종료',not_in_daily_roster:'검증 대상 아님',invalid_record:'운동 종류·시간 확인',invalid_submission:'입력·근거 확인',google_not_configured:'Google 로그인 준비 중',login_expired:'로그인 시간 초과',login_cancelled:'로그인 취소',legacy_history_conflict:'기존 기록이 있는 다른 계정입니다.',account_already_linked:'다른 Google 계정에 연동됨',use_review:'운동 인증으로 제출'}
+const errors={draft_mode_changed:'그룹 상태가 변경되었습니다. 작성 내용을 확인한 뒤 새 기록을 열어 주세요.',email_not_configured:'이메일 발송이 아직 준비되지 않았습니다.',email_verification_required:'Google 계정을 다시 연결해 이메일을 확인해 주세요.',google_exchange_failed:'Google 인증을 완료하지 못했습니다. 다시 로그인해 주세요.',popup_blocked:'로그인 팝업을 허용한 뒤 다시 시도해 주세요.',invalid_nickname:'닉네임을 입력해 주세요.',invalid_group_name:'그룹명을 입력해 주세요.',owner_required:'그룹장 권한이 필요합니다.',single_group_limit:'한 그룹만 참여 가능',group_review_required:'그룹 인증 필요',choose_group:'유지할 그룹 선택',login_required:'Google 로그인 필요',transfer_required:'그룹장 위임 후 탈퇴',invalid_member:'그룹원 선택',already_submitted:'이미 제출 완료',submission_closed:'제출 마감',voting_closed:'투표 종료',not_in_daily_roster:'검증 대상 아님',invalid_record:'운동 종류·시간 확인',invalid_submission:'입력·근거 확인',google_not_configured:'Google 로그인 준비 중',login_expired:'로그인 시간 초과',login_cancelled:'로그인 취소',legacy_history_conflict:'기존 기록이 있는 다른 계정입니다.',account_already_linked:'다른 Google 계정에 연동됨',use_review:'운동 인증으로 제출'}
 const reportError=error=>showNotice(errors[error.message]||photoMessages[error.message]||'요청을 처리하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.')
 $('nick').value=localStorage.nick||''
 const credentials=()=>({token,...(session?{session}:{})})
@@ -158,10 +158,32 @@ function showPage(page){
 }
 window.showPage=showPage
 for(const btn of document.querySelectorAll('[data-page]'))btn.onclick=()=>showPage(btn.dataset.page)
-window.setAndroidApp=version=>{androidApp=true;$('versionText').textContent=version;$('legacyDevice').hidden=offline}
+window.setAndroidApp=version=>{androidApp=true;renderEmailPreference();$('versionText').textContent=version;$('legacyDevice').hidden=offline}
 $('legacyDevice').onclick=()=>location.href='ounwan://personal'
 $('updateBtn').onclick=()=>{location.href=androidApp?'ounwan://update':'https://github.com/LeeHyungJoo/workout-checkin/releases/latest'}
+let emailPref={},emailSaving=false
+function renderEmailPreference(){
+ const visible=linked&&!androidApp&&!offline
+ $('emailSettings').hidden=!visible
+ if(!visible)return
+ $('emailOptIn').checked=!!emailPref.emailEnabled
+ $('emailOptIn').disabled=emailSaving||!emailPref.email||(!emailPref.emailEnabled&&!emailPref.emailAvailable)
+ $('emailReconnect').hidden=!!emailPref.email
+ $('emailHint').textContent=!emailPref.email?'Google 계정을 다시 연결하면 수신 주소를 확인할 수 있습니다.':
+  !emailPref.emailAvailable?'이메일 발송 준비 중입니다.':emailPref.email+' · 그룹 투표 요청과 내 인증 결과를 받습니다.'
+}
+$('emailReconnect').onclick=startGoogle
+$('emailOptIn').onchange=async()=>{
+ const owner=session,enabled=$('emailOptIn').checked
+ emailSaving=true;$('emailOptIn').disabled=true
+ try{
+  const result=await request('accountEmailPreference',{enabled})
+  if(owner===session)emailPref=result
+ }catch(e){reportError(e)}
+ finally{emailSaving=false;renderEmailPreference()}
+}
 function accountUI(status=''){
+ renderEmailPreference()
  $('accountTitle').textContent=linked?'Google 연동 완료':'Google 계정'
  $('accountStatus').textContent=status||(linked?'로그인 유지':'')
  $('accountLogin').hidden=linked;$('accountLogout').hidden=!linked;$('saveNickname').hidden=!linked
@@ -175,7 +197,7 @@ async function startGoogle(){
  let popup
  try{
   if(!androidApp)popup=window.open('about:blank','_blank')
-  const result=await request('accountStart',{nickname:$('nick').value.trim()})
+  const result=await request('accountStart',{nickname:$('nick').value.trim(),platform:androidApp?'android':'web'})
   if(androidApp)location.href='ounwan://google?url='+encodeURIComponent(result.url)
   else if(popup)popup.location.href=result.url
   else throw new Error('popup_blocked')
@@ -238,8 +260,10 @@ function renderHome(){
 }
 $('homeWorkout').onclick=()=>{if(loginNeeded){showPage('profile');startGoogle();return}if(mode?.kind==='solo')openForm('workout');else if(mode?.kind==='group'){const mine=todayReview?.records?.find(r=>r.mine);if(mine&&!mine.submission_kind&&todayReview.phase==='submission')openForm('workout');else showPage('group')}}
 $('homeExcuse').onclick=()=>openForm('excuse')
+let draftMode=null
 function openForm(kind){
  if(busy)return
+ draftMode={kind:mode.kind,room:mode.group?.room}
  reviewKind=kind;entryId=random();resetReviewPhoto();$('recordForm').reset();$('recordForm').hidden=false
  $('formTitle').textContent=kind==='excuse'?'소명':mode.kind==='group'?'운동 인증':'운동 기록'
  $('activityFields').hidden=kind==='excuse';$('minutes').required=kind==='workout'
@@ -251,7 +275,7 @@ function openForm(kind){
  $('reviewSend').textContent=mode.kind==='solo'?'저장':'제출';$('reviewSend').disabled=mode.kind==='group'
  $('formMessage').textContent='';$('recordForm').scrollIntoView({behavior:'smooth',block:'nearest'})
 }
-function closeForm(){resetReviewPhoto();$('recordForm').hidden=true}
+function closeForm(){draftMode=null;resetReviewPhoto();$('recordForm').hidden=true}
 $('closeForm').onclick=closeForm
 function updateHomeStats(){
  const approved=new Set(homeHistory.filter(r=>r.status==='운동 완료_인정').map(r=>r.day))
@@ -272,13 +296,18 @@ async function refresh(){
   let info
   try{info=await request('accountInfo')}catch(e){if(e.message!=='login_required')throw e;if(current!==generation)return;if(session)showNotice('로그인 세션이 만료되었습니다. 다시 로그인해 주세요.');session='';delete localStorage.session;linked=false;loginNeeded=true;mode=null;accountUI('Google 로그인 필요');modeUI();return}
   if(current!==generation)return
-  linked=info.linked;loginNeeded=!linked
+  linked=info.linked;loginNeeded=!linked;emailPref=info
   if(linked&&info.nickname){$('nick').value=info.nickname;localStorage.nick=info.nickname}
   accountUI()
   const newMode=await request('userMode')
   if(current!==generation)return
   const changed=mode&&(mode.kind!==newMode.kind||mode.group?.room!==newMode.group?.room)
-  if(changed)closeForm()
+  const rolledOver=mode&&mode.today!==newMode.today
+  if(rolledOver){
+   if($('reviewDay').value===mode.today)$('reviewDay').value=newMode.today
+   if(selectedDate===mode.today){selectedDate=newMode.today;selectedMonth=newMode.today.slice(0,7)}
+   if(draftMode)$('formMessage').textContent=changed?'그룹 상태가 변경되었습니다. 작성 내용을 확인한 뒤 새 기록을 열어 주세요.':newMode.today+' 기록으로 제출됩니다.'
+  }else if(changed)closeForm()
   mode=newMode;todayReview=null
   if(loginNeeded){modeUI();return}
   if(mode.kind==='group'){
@@ -299,9 +328,14 @@ async function groupRequest(action,data){
  busy=true;$('groupMsg').textContent=''
  try{await request(action,{nickname:$('nick').value.trim(),...data});if(action==='groupRename')showNotice(copy.groupRenamed);$('inviteInput').value='';$('newGroupName').value=''}catch(e){$('groupMsg').textContent=reportError(e);return}finally{busy=false}
  await refresh()
+ return true
 }
 $('inviteInput').oninput=()=>{$('inviteInput').value=$('inviteInput').value.replace(/[^0-9]/g,'').slice(0,6)}
-$('createGroup').onclick=()=>groupRequest('createGroup',{room:random(),groupName:$('newGroupName').value.trim()})
+let pendingGroup=null
+$('createGroup').onclick=async()=>{
+ if(!pendingGroup||pendingGroup.owner!==session)pendingGroup={owner:session,room:random()}
+ if(await groupRequest('createGroup',{room:pendingGroup.room,groupName:$('newGroupName').value.trim()}))pendingGroup=null
+}
 $('joinGroup').onclick=()=>{const code=$('inviteInput').value;if(!/^\d{6}$/.test(code)){$('groupMsg').textContent=showNotice('초대 코드 6자리를 입력해 주세요.');return}groupRequest('joinGroup',{code})}
 $('copyCode').onclick=async()=>{const code=(mode?.group||mode?.pending)?.code;if(!code)return;if(androidApp){location.href='ounwan://copy/'+code;return}try{await navigator.clipboard.writeText(code);$('groupMsg').textContent='복사 완료'}catch{$('groupMsg').textContent=code}}
 $('groupLeave').onclick=()=>{const group=mode?.group||mode?.pending;if(group&&confirm('그룹 탈퇴? 내일부터 적용됩니다.'))groupRequest('groupLeave',{room:group.room})}
@@ -585,15 +619,24 @@ $('reviewFile').onchange=async()=>{
  }
 }
 
+async function submissionMode(){
+ const latest=mode?.today===dayNow()?mode:await request('userMode')
+ if(!draftMode||latest.kind!==draftMode.kind||latest.group?.room!==draftMode.room){
+  throw new Error('draft_mode_changed')
+ }
+ return latest
+}
 $('recordForm').onsubmit=async event=>{
  event.preventDefault()
  if(busy||!mode)return
  busy=true;$('reviewSend').disabled=true;$('formMessage').textContent=''
- const target=mode.group?.room,kind=reviewKind,day=mode.today
+ const kind=reviewKind
  const activity=$('activity').value,minutes=Number($('minutes').value),note=$('reviewReason').value.trim()
  try{
-  if(mode.kind==='solo')await request('soloAdd',{entryId,activity,minutes,note})
-  else if(mode.kind==='group'){
+  if(draftMode?.kind==='solo'){
+   await submissionMode()
+   await request('soloAdd',{entryId,activity,minutes,note})
+  }else if(draftMode?.kind==='group'){
    const file=$('reviewFile').files[0]
    if(!file)throw new Error('invalid_submission')
    let evidence,original
@@ -607,11 +650,12 @@ $('recordForm').onsubmit=async event=>{
     const decoded=await decodeBlob(file,null)
     try{evidence=compressReviewImage(decoded.image)}finally{URL.revokeObjectURL(decoded.url)}
    }
-   await request('reviewSubmit',{room:target,day,kind,reason:note,activity,minutes,note,evidence,original})
+   const latest=await submissionMode()
+   await request('reviewSubmit',{room:latest.group.room,day:latest.today,kind,reason:note,activity,minutes,note,evidence,original})
   }else throw new Error('choose_group')
   closeForm()
  }catch(error){$('formMessage').textContent=reportError(error);return}
- finally{busy=false;$('reviewSend').disabled=mode.kind==='group'&&(kind==='workout'?!photoSelection?.allowed:!$('reviewFile').files.length)}
+ finally{busy=false;if(mode&&mode.today!==dayNow()&&!$('recordForm').hidden)void refresh();$('reviewSend').disabled=draftMode?.kind==='group'&&(kind==='workout'?!photoSelection?.allowed:!$('reviewFile').files.length)}
  await refresh()
 }
 // Keep the daily trace on its own canvas. Each frame samples the same source.
@@ -755,12 +799,16 @@ function syncTimeline(){
   drawTimeline(day,data.missed);timelineReady=true
  }).catch(()=>{}).finally(()=>{if(day===timelineDay&&owner===timelineOwner)timelinePending=false})
 }
-function scheduleTimeline(){
+function updateDay(){
  syncTimeline()
+ if(mode&&mode.today!==dayNow()&&!busy&&!loginBusy&&!offline)void refresh()
+}
+function scheduleTimeline(){
+ updateDay()
  const tomorrow=Date.parse(dayNow()+'T00:00:00+09:00')+86400000
  setTimeout(scheduleTimeline,Math.max(30,tomorrow-Date.now()+20))
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTimeline()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDay()})
 scheduleTimeline()
 let gesture=null,refreshing=false
 document.addEventListener('touchstart',event=>{if(currentPage==='profile'||window.scrollY>3||event.touches.length!==1||event.target.closest('input,textarea,select,button')){gesture=null;return}gesture={y:event.touches[0].clientY,x:event.touches[0].clientX,page:currentPage,distance:0}},{passive:true})

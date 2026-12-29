@@ -34,6 +34,9 @@ node --test accounts.test.mjs mode.test.mjs review.test.mjs photo-auth.test.mjs 
 npx.cmd wrangler@4 whoami
 npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-review-notices.sql
 npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-inbox.sql
+npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-email-notices.sql
+# 이메일 큐를 처음 업그레이드할 때 한 번만 실행합니다.
+npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-mail-expiry.sql
 npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-incident-reports.sql
 npx.cmd wrangler@4 deploy
 ```
@@ -69,3 +72,7 @@ JDK 11, Android SDK Platform 35, Build Tools 34.0.0, PowerShell 7을 기준으�
 ```
 
 상위 폴더에 생성된 `TVA-Fit.apk`와 기존 설치본 호환용 `Ounwan.apk`를 같은 GitHub 정식 릴리스에 첨부합니다. 태그는 versionName에 맞춘 `vX.Y.Z`입니다.
+
+## 웹 이메일 알림
+
+Resend에서 발신 도메인을 인증하고 Cloudflare Worker에 `wrangler secret put RESEND_API_KEY`, `wrangler secret put NOTICE_EMAIL_FROM`으로 API 키와 해당 도메인의 발신 주소를 설정합니다. 로컬 서버는 같은 이름의 환경 변수를 읽습니다. 웹 Google 로그인은 `openid profile email` 범위를 사용합니다. 최초 주소 확인 시 이메일 수신을 켜고, 이후에는 계정의 수신 설정을 유지합니다. 운영 DB에는 `migration-inbox.sql` 다음에 `migration-email-notices.sql`을 적용합니다. 수신을 켠 뒤 생성된 알림만 5분 주기로 전송하며, 중복 재시도에는 동일한 발송 키를 사용합니다. 실패 로그는 `notice.email`로 확인합니다.

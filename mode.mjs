@@ -21,6 +21,37 @@ export async function currentMode(db,member,now){
     pending:selected&&(selected.joinedDay>today||selected.leftDay)?selected:null,
     choices:[]}
 }
+export async function createGroup(db,member,data,now){
+  const {room}=data
+  if(!validRoom(room))return modeError(400,'invalid_room')
+  const nickname=(typeof data.nickname==='string'?data.nickname.trim():'')||'그룹원 '+member.slice(-6)
+  if(nickname.length>16)return modeError(400,'invalid_nickname')
+  const denied=await ensureSingleGroup(db,member,room,now)
+  if(denied)return denied
+  const findRoom=()=>modeSql(db,`SELECT g.code,g.room,s.owner FROM groups g
+    LEFT JOIN group_settings s ON s.room=g.room WHERE g.room=?`,room).first()
+  const existingResult=g=>g.owner===member?modeOk({room,code:g.code}):modeError(409,'invalid_room')
+  const existing=await findRoom()
+  if(existing)return existingResult(existing)
+  const name=typeof data.groupName==='string'?data.groupName.trim().slice(0,30):''
+  for(let i=0;i<12;i++){
+    const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0')
+    try{
+      await db.batch([
+        modeSql(db,'INSERT INTO groups(code,room) VALUES(?,?)',code,room),
+        modeSql(db,'INSERT INTO group_settings(room,name,owner) VALUES(?,?,?)',room,name||'그룹 '+code,member),
+        modeSql(db,'INSERT INTO review_memberships(room,member,nickname,joined_day) VALUES(?,?,?,?)',room,member,nickname,tomorrowMode(koreanDay(now)))
+      ])
+      return modeOk({room,code})
+    }catch(error){
+      const concurrent=await findRoom()
+      if(concurrent)return existingResult(concurrent)
+      if(await ensureSingleGroup(db,member,room,now))return modeError(409,'single_group_limit')
+      if(!await modeSql(db,'SELECT 1 FROM groups WHERE code=?',code).first())throw error
+    }
+  }
+  return modeError(503,'code_unavailable')
+}
 export async function ensureSingleGroup(db,member,room,now){
   const today=koreanDay(now),all=await groupList(db,member,today)
   if(all.some(group=>group.room!==room))return modeError(409,'single_group_limit')

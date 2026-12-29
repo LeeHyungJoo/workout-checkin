@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {sqliteAdapter} from './review-sqlite.mjs'
 import {accountAction,accountIdentity,googleCallback,digestAccount,groupAction,groupList} from './accounts.mjs'
+import {sendNoticeMail} from './notice-mail.mjs'
 import {handleReview} from './review.mjs'
 const raw=new DatabaseSync(':memory:')
 raw.exec(readFileSync(new URL('schema.sql',import.meta.url),'utf8'))
@@ -60,3 +61,79 @@ assert.equal(raw.prepare('SELECT COUNT(*) AS count FROM posts WHERE author=?').g
 assert.equal(await accountIdentity(DB,{token},now),null)
 console.log('PASS: previously linked Google account retains membership and server history')
 console.log('PASS: legacy identity isolated, Google signup and device recovery, single-use OAuth poll, logout, group transfer and next-day leave')
+
+// Verified Google address is the only delivery target; web opt-in controls future notices.
+env.RESEND_API_KEY='test';env.NOTICE_EMAIL_FROM='alerts@example.test'
+const pref=enabled=>accountAction(env,{action:'accountEmailPreference',session:priorLogin,enabled,email:'wrong@example.test'},origin,now)
+assert.equal((await pref(true)).body.error,'email_verification_required')
+const emailLogin=(await accountAction(env,{action:'accountStart',token,platform:'web'},origin,now)).body
+assert.ok(new URL(emailLogin.url).searchParams.get('scope').split(' ').includes('email'))
+await googleCallback(env,new URL(origin+'/auth/google/callback?code=test&state='+emailLogin.state),now,
+ async url=>Response.json(url.includes('/token')?{access_token:'test'}:{sub:previousSub,email:'member@example.test',email_verified:true}))
+const info=await accountAction(env,{action:'accountInfo',session:priorLogin},origin,now)
+assert.equal(info.body.emailEnabled,true)
+assert.equal((await pref(true)).body.email,'member@example.test')
+const addDay=raw.prepare('INSERT INTO review_days VALUES(?,?,?,?)')
+const addRecord=raw.prepare(`INSERT INTO review_records(room,day,member,nickname,eligible_voters,required_approvals)
+ VALUES(?,?,?,?,1,1)`)
+const submitRecord=raw.prepare(`UPDATE review_records SET submission_kind='excuse',reason='rest',evidence='test',submitted_at=?
+ WHERE room=? AND day=? AND member=?`)
+const queueCount=()=>raw.prepare('SELECT count(*) AS n FROM notice_mail').get().n
+for(const day of ['2026-12-30','2026-12-31']){
+ addDay.run(room,day,now+86400000,now+172800000)
+ for(const m of [member,second])addRecord.run(room,day,m,'name')
+ submitRecord.run(now,room,day,second)
+ assert.equal(queueCount(),1)
+ if(day==='2026-12-30'){await pref(false);assert.equal(queueCount(),0);await pref(true)}
+}
+let time=now;const deliveries=[]
+const send=async(url,options)=>{
+ const message=JSON.parse(options.body)
+ assert.deepEqual(message.to,['member@example.test'])
+ assert.match(message.subject,/소명/)
+ deliveries.push(options.headers['Idempotency-Key'])
+ return new Response(null,{status:deliveries.length===1?503:200})
+}
+await sendNoticeMail(DB,env,send,()=>time)
+time+=300001
+await Promise.all([sendNoticeMail(DB,env,send,()=>time),sendNoticeMail(DB,env,send,()=>time)])
+assert.equal(queueCount(),0);assert.equal(deliveries.length,2);assert.equal(deliveries[0],deliveries[1])
+submitRecord.run(now,room,'2026-12-31',member)
+raw.prepare("UPDATE review_records SET finalized_at=?,final_status='운동 미수행_인정' WHERE room=? AND day=? AND member=?").run(now,room,'2026-12-31',member)
+assert.equal(raw.prepare('SELECT kind FROM notice_mail').get().kind,'운동 미수행_인정')
+await pref(false)
+assert.equal(queueCount(),0)
+
+// First attempts and retries both stop at the original voting deadline.
+await pref(true)
+const deadline=now+86400000
+for(const [index,kind] of ['excuse','workout'].entries()){
+ const day=['2027-01-01','2027-01-02'][index]
+ addDay.run(room,day,deadline,deadline+86400000)
+ for(const m of [member,second])addRecord.run(room,day,m,'name')
+ raw.prepare("UPDATE review_records SET submission_kind=?,reason='test',evidence='test',submitted_at=? WHERE room=? AND day=? AND member=?").run(kind,now,room,day,second)
+}
+let sentKinds=[]
+const accepted=async(url,options)=>{sentKinds.push(JSON.parse(options.body).subject);return new Response(null,{status:200})}
+await sendNoticeMail(DB,env,accepted,()=>deadline)
+assert.deepEqual(sentKinds,['[TVA-Fit] 그룹원의 운동 기록이 도착했습니다.'])
+assert.equal(queueCount(),0)
+const retryDay='2027-01-03'
+addDay.run(room,retryDay,deadline,deadline+86400000)
+for(const m of [member,second])addRecord.run(room,retryDay,m,'name')
+submitRecord.run(now,room,retryDay,second)
+await sendNoticeMail(DB,env,async()=>new Response(null,{status:503}),()=>deadline-1)
+await sendNoticeMail(DB,env,accepted,()=>deadline+300001)
+assert.equal(queueCount(),0);assert.equal(sentKinds.length,1)
+await pref(false)
+
+async function loginForMail(platform,sub,email){
+ const {body}=await accountAction(env,{action:'accountStart',token,platform},origin,now)
+ const url=new URL(origin+'/auth/google/callback?code=test&state='+body.state)
+ assert.equal(await googleCallback(env,url,now,async target=>Response.json(target.includes('/token')?
+   {access_token:'test'}:{sub,email,email_verified:true})),true)
+}
+await loginForMail('web',previousSub,'member@example.test')
+assert.equal((await accountAction(env,{action:'accountInfo',session:priorLogin},origin,now)).body.emailEnabled,false)
+await loginForMail('android','android-only','android@example.test')
+assert.equal(raw.prepare("SELECT count(*) AS n FROM account_email WHERE address='android@example.test'").get().n,0)

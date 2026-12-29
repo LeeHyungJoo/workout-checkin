@@ -30,6 +30,18 @@ server.listen(0,'127.0.0.1',async()=>{
  assert.equal((await call('heart','b'))[0].likes,0)
  await call('delete','b','c',403)
  assert.equal((await call('delete')).length,0)
+ const audit=new DatabaseSync(process.env.DATA_FILE)
+ try{
+  const counts=()=>['groups','group_settings','review_memberships'].map(t=>audit.prepare('SELECT COUNT(*) AS n FROM '+t).get().n)
+  const before=counts()
+  audit.exec("CREATE TRIGGER fail_membership BEFORE INSERT ON review_memberships BEGIN SELECT RAISE(ABORT,'test failure'); END")
+  await call('createGroup','a','e',500)
+  assert.deepEqual(counts(),before)
+  audit.exec('DROP TRIGGER fail_membership')
+  const created=await call('createGroup','a','e')
+  assert.deepEqual(await call('createGroup','a','e'),created)
+  assert.deepEqual(counts(),before.map(n=>n+1))
+ }finally{audit.close()}
  console.log('PASS')
  }finally{server.close()}
 })

@@ -1,3 +1,4 @@
+import {mailReady} from './notice-mail.mjs'
 import {handleReview} from './review.mjs'
 const sql=(db,query,...args)=>db.prepare(query).bind(...args)
 const good=(body={})=>({status:200,body})
@@ -24,13 +25,15 @@ export async function accountAction(env,data,origin,now){
   if(data.action==='accountStart'){
     if(!googleReady(env))return bad(503,'google_not_configured')
     if(!validToken(data.token))return bad(400,'invalid_token')
+    const web=data.platform==='web'
     const state=secret(),proof=secret(),member=await digestAccount(data.token)
     await db.batch([
       sql(db,'DELETE FROM account_login WHERE expires_at<=?',now),
-      sql(db,'INSERT INTO account_login(state,proof,legacy_member,nickname,expires_at) VALUES(?,?,?,?,?)',state,await digestAccount(proof),member,nickname(data.nickname),now+600000)
+      sql(db,'INSERT INTO account_login(state,proof,legacy_member,nickname,expires_at) VALUES(?,?,?,?,?)',state,await digestAccount(proof),member,nickname(data.nickname),now+600000),
+      ...(web?[sql(db,'INSERT INTO web_email_logins(state) VALUES(?)',state)]:[])
     ])
     const url=new URL('https://accounts.google.com/o/oauth2/v2/auth')
-    url.search=new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:origin+callbackPath,response_type:'code',scope:'openid profile',state,prompt:'select_account'}).toString()
+    url.search=new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:origin+callbackPath,response_type:'code',scope:web?'openid profile email':'openid profile',state,prompt:'select_account'}).toString()
     return good({url:url.href,state,proof})
   }
   if(data.action==='accountPoll'){
@@ -51,7 +54,17 @@ export async function accountAction(env,data,origin,now){
   }
   const identity=await accountIdentity(db,data,now)
   if(!identity)return bad(401,'login_required')
-  if(data.action==='accountInfo')return good({linked:identity.linked,nickname:identity.nickname||'',available:googleReady(env),legacy:false})
+  if(data.action==='accountInfo'||data.action==='accountEmailPreference'){
+    if(data.action==='accountEmailPreference'){
+      if(typeof data.enabled!=='boolean')return bad(400,'invalid_request')
+      if(data.enabled&&!mailReady(env))return bad(503,'email_not_configured')
+      const result=await sql(db,"UPDATE account_email SET enabled=? WHERE member=? AND (address<>'' OR ?=0)",Number(data.enabled),identity.member,Number(data.enabled)).run()
+      if(data.enabled&&!result.meta.changes)return bad(409,'email_verification_required')
+    }
+    const pref=await sql(db,'SELECT address,enabled FROM account_email WHERE member=?',identity.member).first()
+    return good({linked:identity.linked,nickname:identity.nickname||'',available:googleReady(env),legacy:false,
+      email:pref?.address||'',emailEnabled:Boolean(pref?.enabled),emailAvailable:mailReady(env)})
+  }
   if(data.action==='accountLogout'){
     if(identity.linked)await sql(db,'DELETE FROM account_sessions WHERE digest=?',await digestAccount(data.session)).run()
     return good()
@@ -88,7 +101,15 @@ export async function googleCallback(env,url,now,fetchGoogle=fetch,onFailure=()=
       account=await sql(db,'SELECT member FROM account_users WHERE google_sub=?',info.sub).first()
       if(!account)return fail('google_exchange_failed')
     }
-    await sql(db,'UPDATE account_login SET member=? WHERE state=? AND error IS NULL',account.member,state).run()
+    // Only the authenticated Google userinfo response may supply the delivery address.
+    const web=await sql(db,'SELECT state FROM web_email_logins WHERE state=?',state).first()
+    const address=typeof info.email==='string'&&info.email_verified===true&&/^[^\s@]+@[^\s@]+$/.test(info.email)?info.email:null
+    await db.batch([
+      ...(web?[address?sql(db,`INSERT INTO account_email(member,address,enabled) VALUES(?,?,1)
+        ON CONFLICT(member) DO UPDATE SET address=excluded.address`,account.member,address)
+        :sql(db,"UPDATE account_email SET address='' WHERE member=?",account.member)]:[]),
+      sql(db,'UPDATE account_login SET member=? WHERE state=? AND error IS NULL',account.member,state)
+    ])
     return true
   }catch{return fail('google_exchange_failed')}
 }

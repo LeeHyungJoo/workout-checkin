@@ -1,12 +1,15 @@
+import {sendNoticeMail} from './notice-mail.mjs'
 import {logFailure} from './incident-log.mjs'
-import {modeAction,guardGroupReview,ensureSingleGroup} from './mode.mjs'
+import {createGroup,modeAction,guardGroupReview,ensureSingleGroup} from './mode.mjs'
 import page from './index.html'
 import mascotIcon from './tva-fit-icon.png'
-import {accountIdentity,accountAction,googleCallback,groupAction,groupList,googleReady} from './accounts.mjs'
+import {accountIdentity,accountAction,googleCallback,groupAction,googleReady} from './accounts.mjs'
 import {handleInbox,handleReview,finalizeDueReviews} from './review.mjs'
 import {photoClientScript,parsePhotoSubmission,MAX_MULTIPART_BYTES} from './photo-auth.mjs'
 export default {
-  async scheduled(event,env,ctx){ctx.waitUntil(finalizeDueReviews(env.DB,event.scheduledTime).catch(error=>{logFailure('finalizeDueReviews',500,'internal_error',env,env.DB,task=>ctx.waitUntil(task));throw error}))},
+  async scheduled(event,env,ctx){
+    if(event.cron==='*/5 * * * *'){ctx.waitUntil(sendNoticeMail(env.DB,env));return}
+    ctx.waitUntil(finalizeDueReviews(env.DB,event.scheduledTime).catch(error=>{logFailure('finalizeDueReviews',500,'internal_error',env,env.DB,task=>ctx.waitUntil(task));throw error}))},
   async fetch(request, env, ctx) {
     const receivedAt=Date.now()
     let operation='',parsed=false
@@ -22,7 +25,7 @@ export default {
       if(!success)failure(400,callbackCode);
       return response(success?200:400,'<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#121210;color:#F2F0E6;font:18px system-ui;padding:30px"><h2>'+ (success?'로그인 완료':'로그인 실패')+'</h2><p>TVA-Fit 앱으로 돌아가세요.</p></body></html>','text/html;charset=utf-8')
     }
-    if(url.pathname==='/privacy'&&request.method==='GET')return response(200,"<!doctype html><html lang=\"ko\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TVA-Fit 개인정보처리방침</title><style>body{background:#121210;color:#F2F0E6;max-width:650px;margin:30px auto;padding:20px;font:16px/1.7 system-ui}a{color:#FF9E1B}</style><h1>TVA-Fit 개인정보처리방침</h1><p>TVA-Fit은 친구와 운동 기록을 공유하고 상호 인증하는 서비스입니다.</p><h2>수집 및 이용</h2><p>Google 로그인 시 고유 계정 식별자와 기본 프로필 이름을 사용해 계정을 식별하고 기록을 복구합니다. Google 비밀번호, Gmail, 연락처, 드라이브에는 접근하지 않습니다. 로그인 토큰은 해시 형태로 저장하고 Google 액세스 토큰은 프로필 확인 후 보관하지 않습니다.</p><p>사용자가 입력한 닉네임, 그룹 소속, 운동 사진·시간·메모, 소명 자료, 투표, 사진 촬영 시각 및 인증 결과를 보관합니다. 운동 사진과 인증 자료는 참여한 그룹원에게 표시됩니다. 인증용 원본 사진은 촬영 시각 검사 후 저장하지 않습니다.</p><h2>보관 및 공유</h2><p>데이터는 Cloudflare 서버에 저장합니다. 서비스 운영, 인증 및 기록 복구에 사용하며 광고 목적으로 판매하지 않습니다. 그룹 탈퇴 시 기존 인증 및 투표 기록이 보존됩니다.</p><h2>삭제 및 문의</h2><p>계정 또는 개인정보의 삭제 요청은 <a href=\"mailto:prism9411@gmail.com\">운영자 이메일</a>로 접수할 수 있습니다. 운영자는 본인 확인 후 삭제 요청을 처리합니다. 공유한 운동 기록과 투표 내역의 처리 범위도 문의할 수 있습니다.</p><p><a href=\"/\">TVA-Fit 홈</a></p></html>",'text/html;charset=utf-8')
+    if(url.pathname==='/privacy'&&request.method==='GET')return response(200,"<!doctype html><html lang=\"ko\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TVA-Fit 개인정보처리방침</title><style>body{background:#121210;color:#F2F0E6;max-width:650px;margin:30px auto;padding:20px;font:16px/1.7 system-ui}a{color:#FF9E1B}</style><h1>TVA-Fit 개인정보처리방침</h1><p>TVA-Fit은 친구와 운동 기록을 공유하고 상호 인증하는 서비스입니다.</p><h2>수집 및 이용</h2><p>Google 로그인 시 고유 계정 식별자와 기본 프로필 이름을 사용해 계정을 식별하고 기록을 복구합니다. Google이 확인한 이메일 주소를 저장하고, 웹에서 이메일을 처음 확인하면 수신이 기본으로 켜집니다. 수신 중에는 주소와 알림 종류를 발송 서비스 Resend에 전달합니다. 웹 설정에서 언제든 수신을 끌 수 있습니다. Google 비밀번호, Gmail, 연락처, 드라이브에는 접근하지 않습니다. 로그인 토큰은 해시 형태로 저장하고 Google 액세스 토큰은 프로필 확인 후 보관하지 않습니다.</p><p>사용자가 입력한 닉네임, 그룹 소속, 운동 사진·시간·메모, 소명 자료, 투표, 사진 촬영 시각 및 인증 결과를 보관합니다. 운동 사진과 인증 자료는 참여한 그룹원에게 표시됩니다. 인증용 원본 사진은 촬영 시각 검사 후 저장하지 않습니다.</p><h2>보관 및 공유</h2><p>데이터는 Cloudflare 서버에 저장합니다. 서비스 운영, 인증 및 기록 복구에 사용하며 광고 목적으로 판매하지 않습니다. 그룹 탈퇴 시 기존 인증 및 투표 기록이 보존됩니다.</p><h2>삭제 및 문의</h2><p>계정 또는 개인정보의 삭제 요청은 <a href=\"mailto:prism9411@gmail.com\">운영자 이메일</a>로 접수할 수 있습니다. 운영자는 본인 확인 후 삭제 요청을 처리합니다. 공유한 운동 기록과 투표 내역의 처리 범위도 문의할 수 있습니다.</p><p><a href=\"/\">TVA-Fit 홈</a></p></html>",'text/html;charset=utf-8')
     if(url.pathname==='/api/time'&&request.method==='GET')return response(200,JSON.stringify({serverTime:receivedAt}),'application/json')
     if(url.pathname==='/photo-check.js'&&request.method==='GET')return response(200,photoClientScript(),'text/javascript;charset=utf-8')
     if(url.pathname!=='/api'||request.method!=='POST')return response(404)
@@ -69,7 +72,7 @@ export default {
         const window=Math.floor(Date.now()/600000)
         const limit=await db.prepare('INSERT INTO group_attempts VALUES(?,?,1) ON CONFLICT(actor) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN attempts+1 ELSE 1 END,window=excluded.window RETURNING attempts').bind(actor,window).first()
         if(limit.attempts>10)return response(429)
-        const active=await groupList(db,author,today)
+        if(action==='createGroup')return send(await createGroup(db,author,data,receivedAt))
         const json=async value=>{
           const denied=await ensureSingleGroup(db,author,value.room,receivedAt);if(denied)return send(denied)
           await db.prepare('INSERT OR IGNORE INTO group_settings(room,name,owner) VALUES(?,?,?)').bind(value.room,'그룹 '+value.code,null).run()
@@ -82,17 +85,6 @@ export default {
           const found=await db.prepare('SELECT code,room FROM groups WHERE code=?').bind(code).first()
           return found?json(found):response(404)
         }
-        if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return response(400)
-        const denied=await ensureSingleGroup(db,author,room,receivedAt);if(denied)return send(denied)
-        const name=typeof data.groupName==='string'?data.groupName.trim().slice(0,30):''
-        for(let i=0;i<12;i++){
-          const existing=await db.prepare('SELECT code,room FROM groups WHERE room=?').bind(room).first()
-          if(existing)return json(existing)
-          const generated=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0')
-          const inserted=await db.prepare('INSERT OR IGNORE INTO groups VALUES(?,?)').bind(generated,room).run()
-          if(inserted.meta.changes){await db.prepare('INSERT INTO group_settings(room,name,owner) VALUES(?,?,?)').bind(room,name||'그룹 '+generated,author).run();return json({code:generated,room})}
-        }
-        return response(503)
       }
       if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return response(400)
       const membership=await db.prepare('SELECT 1 FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR left_day>?) LIMIT 1').bind(room,author,today).first()

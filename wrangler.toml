@@ -19,7 +19,7 @@ database_name = "ounwan-workout"
 database_id = "9bf08770-ab6f-4458-8a5e-cc61190849d4"
 
 [triggers]
-crons = ["0 3 * * *", "0 15 * * *"]
+crons = ["0 3 * * *", "0 15 * * *", "*/5 * * * *"]
 
 [observability.logs]
 enabled = true
