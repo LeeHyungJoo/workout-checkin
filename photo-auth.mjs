@@ -94,7 +94,9 @@ export function assessCapture(photo,serverTime) {
 // The browser executes the same parser and pure date validation as the server.
 // A vendored, pinned MIT package avoids sending images to a third-party parser.
 export function photoClientScript(){
-  return '/* exifr 7.1.3 (MIT) */\n(function(){\nconst exifr=('+exifrFactory.toString()+')();\n'+
+  return '/* exifr 7.1.3 (MIT) */\n(function(){\n'+
+    // Wrangler/esbuild keepNames injects __name into serialized function bodies.
+    'const __name=(target,value)=>Object.defineProperty(target,"name",{value,configurable:true});\nconst exifr=('+exifrFactory.toString()+')();\n'+
     'const MAX_ORIGINAL_BYTES='+MAX_ORIGINAL_BYTES+',SIX_HOURS='+SIX_HOURS+',KST_OFFSET='+JSON.stringify(KST_OFFSET)+
     ',PHOTO_TAGS='+JSON.stringify(PHOTO_TAGS)+';\n'+
     [photoFormat,normalizedOffset,parseCaptureTime,inspectPhoto,assessCapture].map(fn=>fn.toString()).join('\n')+
