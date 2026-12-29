@@ -57,6 +57,10 @@ npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-purge-non
 
 ## Android 릴리스
 
+최초 1회 Windows에서 GitHub CLI로 저장소 관리자 계정에 로그인하고 `./setup-android-release.ps1`을 실행합니다. 스크립트는 새 서명 키를 생성하고 GitHub Actions Secrets에 등록한 뒤 현재 main의 Android 릴리스를 시작합니다. `%LOCALAPPDATA%\TVA-Fit\signing\release.p12`를 별도로 백업하고 비밀번호는 비밀번호 관리자에 보관합니다.
+
+다음 릴리스부터는 어느 PC에서든 versionCode·versionName을 올려 커밋하고 해당 커밋의 `vX.Y.Z` 태그를 push합니다. Actions가 APK 서명을 검증한 후 GitHub Releases에 게시합니다. 0.5.0에서 새 서명의 0.5.1로 넘어갈 때만 앱을 삭제하고 다시 설치해야 합니다. 삭제 전 기기에만 있는 기록을 보관하세요.
+
 JDK 11, Android SDK Platform 35, Build Tools 34.0.0, PowerShell 7을 기준으로 합니다. 기존 패키지명과 서명 키를 유지하고 `AndroidManifest.xml`의 versionCode·versionName을 올립니다. `APK_PASS`를 환경 변수에 설정한 뒤 실행합니다.
 
 ```powershell
