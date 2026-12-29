@@ -60,7 +60,7 @@ const recordDeadline=`SELECT CASE r.submission_kind
   WHEN 'excuse' THEN submit_deadline
   ELSE submit_deadline+43200000 END
   FROM review_days d WHERE d.room=r.room AND d.day=r.day`;
-async function finalizeRange(db, room, firstDay, lastDay, now) {
+export async function finalizeRange(db, room, firstDay, lastDay, now) {
   await stmt(db, `UPDATE review_records AS r SET
     final_status=CASE
       WHEN submission_kind='workout' THEN CASE WHEN
@@ -166,6 +166,30 @@ async function enroll(db, room, member, code, nickname, today) {
     ON CONFLICT(room,member,joined_day) DO UPDATE SET nickname=excluded.nickname,left_day=NULL`,room,member,nickname.trim(),effective).run();
   return ok({effectiveDay:effective});
 }
+export async function handleInbox(db, member, data, now=Date.now()) {
+  if(data.action==='inboxReadAll'){
+    await stmt(db,'UPDATE review_notices SET read_at=? WHERE recipient=? AND read_at IS NULL',now,member).run();
+    return ok({});
+  }
+  if(data.action==='inboxRead'){
+    if(!Number.isSafeInteger(data.id))return fail(400,'invalid_notice');
+    await stmt(db,'UPDATE review_notices SET read_at=? WHERE recipient=? AND rowid=? AND read_at IS NULL',now,member,data.id).run();
+    return ok({});
+  }
+  const {unread}=await stmt(db,'SELECT COUNT(*) AS unread FROM review_notices WHERE recipient=? AND read_at IS NULL',member).first();
+  if(data.action==='inboxCount')return ok({unread});
+  const cursor=data.cursor;
+  if(cursor&&(!Number.isSafeInteger(cursor.time)||!Number.isSafeInteger(cursor.id)))return fail(400,'invalid_notice');
+  const {results}=await stmt(db,`SELECT n.rowid AS id,n.room,n.day,n.subject,n.created_at,n.read_at,
+    n.subject=n.recipient AS result,r.nickname,r.submission_kind,r.final_status,r.finalized_at,g.name AS group_name
+    FROM review_notices n JOIN review_records r ON r.room=n.room AND r.day=n.day AND r.member=n.subject
+    LEFT JOIN group_settings g ON g.room=n.room WHERE n.recipient=?
+    ${cursor?'AND (n.created_at,n.rowid)<(?,?)':''}
+    ORDER BY n.created_at DESC,n.rowid DESC LIMIT 31`,member,...(cursor?[cursor.time,cursor.id]:[])).all();
+  const notices=results.slice(0,30),last=notices.at(-1);
+  return ok({unread,notices,cursor:results.length>30?{time:last.created_at,id:last.id}:null});
+}
+
 export async function handleReview(db, member, data, now=Date.now()) {
   const {room,action,day,code,nickname,kind,reason,evidence,subject,decision}=data;
   if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return fail(400,'invalid_room');
@@ -183,7 +207,7 @@ export async function handleReview(db, member, data, now=Date.now()) {
     }
     const {results}=await stmt(db,`SELECT n.day,n.subject,r.nickname FROM review_notices n
       JOIN review_records r ON r.room=n.room AND r.day=n.day AND r.member=n.subject
-      WHERE n.room=? AND n.recipient=? AND n.read_at IS NULL AND r.finalized_at IS NULL
+      WHERE n.room=? AND n.recipient=? AND n.read_at IS NULL AND r.finalized_at IS NULL AND r.submission_kind='workout'
       AND NOT EXISTS(SELECT 1 FROM review_votes v WHERE v.room=n.room AND v.day=n.day AND v.subject=n.subject AND v.voter=n.recipient)
       ORDER BY n.created_at DESC,n.subject LIMIT 50`,room,member).all();
     return ok({notices:results});

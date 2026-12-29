@@ -1,7 +1,7 @@
 import {logFailure} from './incident-log.mjs'
 import {modeAction,guardGroupReview,ensureSingleGroup} from './mode.mjs'
 import {createServer} from 'node:http'
-import {handleReview,finalizeDueReviews} from './review.mjs'
+import {handleInbox,handleReview,finalizeDueReviews} from './review.mjs'
 import {accountIdentity,accountAction,googleCallback,groupAction,groupList,googleReady} from './accounts.mjs'
 import {photoClientScript,parsePhotoSubmission,MAX_MULTIPART_BYTES} from './photo-auth.mjs'
 import {sqliteAdapter} from './review-sqlite.mjs'
@@ -19,6 +19,7 @@ for(const [name,type] of Object.entries(photoColumns))if(!existingColumns.has(na
 db.exec(readFileSync(new URL('migration-accounts.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('migration-single-group.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('migration-review-notices.sql',import.meta.url),'utf8'))
+db.exec(readFileSync(new URL('migration-inbox.sql',import.meta.url),'utf8'))
 const reviewDb=sqliteAdapter(db)
 const accountEnv={DB:reviewDb,GOOGLE_CLIENT_ID:process.env.GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET:process.env.GOOGLE_CLIENT_SECRET}
 db.exec(readFileSync(new URL('migration-incident-reports.sql',import.meta.url),'utf8'))
@@ -59,8 +60,9 @@ export const server=createServer(async(req,res)=>{
   const identity=await accountIdentity(reviewDb,data,receivedAt)
   if(!identity)return send({status:401,body:{error:'login_required'}})
   const author=identity.member
+  if(['inboxCount','inboxList','inboxRead','inboxReadAll'].includes(action))return send(await handleInbox(reviewDb,author,data,receivedAt))
   const today=new Date(receivedAt+9*3600000).toISOString().slice(0,10)
-  if(['userMode','recordHistory','recordEvidence','soloAdd','groupConsolidate'].includes(action))return send(await modeAction(reviewDb,identity,data,receivedAt,googleReady(accountEnv)))
+  if(['userMode','weeklyTimeline','recordHistory','recordEvidence','soloAdd','groupConsolidate'].includes(action))return send(await modeAction(reviewDb,identity,data,receivedAt,googleReady(accountEnv)))
   if(['groupList','groupMembers','groupLeave','groupRename','groupTransfer'].includes(action))return send(await groupAction(reviewDb,author,data,receivedAt))
   if(action==='reviewLeave')return send(await groupAction(reviewDb,author,{...data,action:'groupLeave'},receivedAt))
   if(typeof action==='string'&&action.startsWith('review')){const denied=await guardGroupReview(reviewDb,author,data,receivedAt);if(denied)return send(denied);

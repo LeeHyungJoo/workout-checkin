@@ -3,7 +3,7 @@ import {modeAction,guardGroupReview,ensureSingleGroup} from './mode.mjs'
 import page from './index.html'
 import mascotIcon from './tva-fit-icon.png'
 import {accountIdentity,accountAction,googleCallback,groupAction,groupList,googleReady} from './accounts.mjs'
-import {handleReview,finalizeDueReviews} from './review.mjs'
+import {handleInbox,handleReview,finalizeDueReviews} from './review.mjs'
 import {photoClientScript,parsePhotoSubmission,MAX_MULTIPART_BYTES} from './photo-auth.mjs'
 export default {
   async scheduled(event,env,ctx){ctx.waitUntil(finalizeDueReviews(env.DB,event.scheduledTime).catch(error=>{logFailure('finalizeDueReviews',500,'internal_error',env,env.DB,task=>ctx.waitUntil(task));throw error}))},
@@ -56,8 +56,9 @@ export default {
       const identity=await accountIdentity(db,data,receivedAt)
       if(!identity)return send({status:401,body:{error:'login_required'}})
       const author=identity.member
+  if(['inboxCount','inboxList','inboxRead','inboxReadAll'].includes(action))return send(await handleInbox(db,author,data,receivedAt))
       const today=new Date(receivedAt+9*3600000).toISOString().slice(0,10)
-  if(['userMode','recordHistory','recordEvidence','soloAdd','groupConsolidate'].includes(action))return send(await modeAction(db,identity,data,receivedAt,googleReady(env)))
+  if(['userMode','weeklyTimeline','recordHistory','recordEvidence','soloAdd','groupConsolidate'].includes(action))return send(await modeAction(db,identity,data,receivedAt,googleReady(env)))
       if(typeof action==='string'&&['groupList','groupMembers','groupLeave','groupRename','groupTransfer'].includes(action))return send(await groupAction(db,author,data,receivedAt))
       if(action==='reviewLeave')return send(await groupAction(db,author,{...data,action:'groupLeave'},receivedAt))
       if(typeof action==="string" && action.startsWith("review")){const denied=await guardGroupReview(db,author,data,receivedAt);if(denied)return send(denied);const result=await handleReview(db,author,data,receivedAt);return send(result)}

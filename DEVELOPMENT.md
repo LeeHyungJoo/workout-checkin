@@ -20,7 +20,7 @@ node --test accounts.test.mjs mode.test.mjs review.test.mjs photo-auth.test.mjs 
 |---|---|
 | 화면·문구 | `index.html`의 CSS, 상태 정의 `variants`, 안내 문구 `copy`·`errors`. Android WebView에서도 같은 화면을 사용합니다. |
 | 계정·그룹 | `accounts.mjs`는 로그인·그룹 관리, `mode.mjs`는 개인·그룹 모드와 기록 조회를 담당합니다. |
-| 투표·마감·알림 | `review.mjs`와 `migration-review-notices.sql`. [판정 및 데이터 규칙](REVIEW.md) |
+| 투표·마감·알림 | `review.mjs`, `migration-review-notices.sql`, `migration-inbox.sql`. [판정 및 데이터 규칙](REVIEW.md) |
 | 사진 제출 | `photo-auth.mjs`에서 원본의 촬영 시각을 확인합니다. [사진 검증 규칙](EXIF.md) |
 | 서버·로그 | 로컬 진입점은 `server.mjs`, 운영 진입점은 `worker.mjs`, 공통 장애 로거는 `incident-log.mjs`입니다. |
 
@@ -33,6 +33,7 @@ node --test accounts.test.mjs mode.test.mjs review.test.mjs photo-auth.test.mjs 
 ```powershell
 npx.cmd wrangler@4 whoami
 npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-review-notices.sql
+npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-inbox.sql
 npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-incident-reports.sql
 npx.cmd wrangler@4 deploy
 ```

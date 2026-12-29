@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
-import {handleReview,requiredApprovals,resolveReviewStatus,finalizeDueReviews} from './review.mjs'
+import {handleInbox,handleReview,requiredApprovals,resolveReviewStatus,finalizeDueReviews} from './review.mjs'
 import {sqliteAdapter} from './review-sqlite.mjs'
 import {makeJpegExif,dateExifAt} from './photo-auth.test.mjs'
 const sqlite=new DatabaseSync(':memory:')
@@ -64,6 +64,21 @@ const final=await call('a','reviewDaily',{},after)
 assert.equal(final.body.phase,'final')
 assert.deepEqual(final.body.records.map(r=>r.final_status),['운동 완료_인정','운동 미수행_인정','운동 완료_미인정','운동 미수행_미인정','운동 미수행_미인정'])
 assert.equal(final.body.records.every(r=>r.final),true)
+const notices=async(member,action='inboxList',data={})=>(await handleInbox(db,member,{action,...data},after)).body
+const accountInbox=await notices('a')
+assert.equal(accountInbox.notices.length,3)
+assert.deepEqual(accountInbox.notices.filter(n=>n.result).map(n=>n.final_status),['운동 완료_인정'])
+assert.ok(accountInbox.notices.some(n=>!n.result&&n.submission_kind==='excuse'))
+const ownResult=accountInbox.notices.find(n=>n.result)
+await notices('b','inboxRead',{id:ownResult.id})
+assert.equal((await notices('a','inboxCount')).unread,3)
+await notices('a','inboxRead',{id:ownResult.id})
+assert.equal((await notices('a','inboxCount')).unread,2)
+assert.ok((await notices('b')).notices.find(n=>n.subject==='a').read_at)
+await notices('a','inboxReadAll')
+assert.equal((await notices('a')).notices.length,3)
+assert.equal((await notices('a','inboxCount')).unread,0)
+assert.equal((await notices('b')).notices.filter(n=>n.result).length,1)
 const tomorrow=await call('a','reviewDaily',{day:'2026-12-28'},after)
 assert.equal(tomorrow.body.records.length,5)
 assert.equal(tomorrow.body.records.some(r=>r.member==='e'),false)

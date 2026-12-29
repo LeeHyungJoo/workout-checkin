@@ -29,9 +29,38 @@
 }
 @keyframes stamp{from{transform:scale(1.1)}to{transform:scale(1)}}
 @keyframes prune{from{opacity:.35}to{opacity:1}}
+.header-tools{display:flex;align-items:center;gap:8px;min-width:0}.header-tools .pill{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bell{position:relative;flex:none;width:44px;height:44px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px}#bellCount{position:absolute;right:-3px;top:-4px;color:#121210;background:#ff9e1b;border-radius:12px;font:700 11px monospace;padding:2px 5px}#inbox{width:min(92vw,460px);max-height:78vh;overflow:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);padding:18px}#inbox::backdrop{background:#0009}#inbox h3{color:var(--muted);font-size:13px;margin:16px 0 4px}.inbox-item{display:block;text-align:left;width:100%;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);padding:12px 4px;font:inherit;overflow-wrap:anywhere}.inbox-item small{display:block;color:var(--muted);margin-top:4px}.inbox-item time{font-family:monospace}.inbox-item.unread{font-weight:700}.inbox-item.unread::before{content:"";display:inline-block;border-radius:50%;background:#ff9e1b;width:7px;height:7px;margin-right:7px}
+.timeline-monitor{position:relative;margin:0 0 18px;padding:4px;border:1px solid #54402d;border-radius:9px;background:linear-gradient(165deg,#493a2b,#211912 18%,#100e0c 80%,#433326);box-shadow:inset 0 1px #65503a55,0 3px 10px #0005}
+.timeline-glass{position:relative;isolation:isolate;overflow:hidden;height:clamp(118px,29vw,166px);border:1px solid #392919;border-radius:6px / 9px;background:radial-gradient(ellipse at 50% 54%,#21150a 0%,#140e0a 54%,#0b0907 93%);color:#ffb833}
+.timeline-glass canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.timeline-glass::before,.timeline-glass::after{content:'';position:absolute;inset:0;pointer-events:none}
+.timeline-glass::before{background:repeating-radial-gradient(ellipse at 21% 47%,#ffbb7638 0 .5px,transparent .8px 2px);background-size:7px 11px;opacity:.14}
+.timeline-glass::after{background:repeating-linear-gradient(0deg,#0004 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 48%,#080604b8 100%);box-shadow:inset 0 0 10px #0008;border-radius:inherit}
+.timeline-hud{position:absolute;z-index:1;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;font:10px/1.2 ui-monospace,monospace;letter-spacing:.09em;color:#d3a267}.timeline-hud.top{top:10px}.timeline-hud.bottom{bottom:9px}.timeline-hud b{color:#ffbe64;font-weight:500}
+.timeline-alarm{position:absolute;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;padding:4px 8px;background:#180c08e0;color:#ffad64;font:bold clamp(14px,4vw,22px)/1.1 ui-monospace,monospace;letter-spacing:.11em;text-shadow:1px 0 #ff3b00,0 0 10px #ff5e1a}
+@media(prefers-reduced-motion:no-preference){
+ .timeline-glass{--roll-time:5.8s;--flicker-time:5.9s;--jitter:.5px;--dip:.9}
+ .timeline-glass[data-signal="3"]{--roll-time:2.8s;--flicker-time:2.7s;--jitter:1.2px;--dip:.77}
+ .timeline-glass[data-signal="4"]{--roll-time:1.8s;--flicker-time:1.6s;--jitter:2px;--dip:.67}
+ .timeline-glass canvas{animation:phosphor var(--flicker-time) linear infinite}
+ .timeline-glass::before{background:linear-gradient(0deg,transparent 0 40%,#ffbc5426 48%,#0b09074d 52%,transparent 63%) 0 0 / 100% 220%;opacity:.65;animation:signal-roll var(--roll-time) linear infinite}
+ .timeline-alarm{animation:nexus-blink .78s steps(1,end) infinite}
+ #page-home.nexus-active::before,#page-home.nexus-active::after{content:'';position:fixed;pointer-events:none;z-index:18}
+ #page-home.nexus-active::before{inset:-8px;background-image:url(data:image/png;base64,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);opacity:.18;animation:nexus-static 1.71s steps(1,end) infinite}
+ #page-home.nexus-active::after{left:0;right:0;top:0;height:12px;background:repeating-linear-gradient(0deg,transparent 0 2px,#ffc27865 2px 3px);box-shadow:0 3px #ff78353d,0 -2px #96bfff22;opacity:0;animation:nexus-tear 2.9s steps(1,end) infinite}
+}
+@keyframes phosphor{0%,44%,45.6%,100%{opacity:1;transform:none}23%,74%{opacity:.89}44.6%{opacity:var(--dip);transform:translateY(var(--jitter))}45.1%{transform:translateY(calc(-1 * var(--jitter)))}}
+@keyframes signal-roll{from{background-position:0 120%}to{background-position:0 -20%}}
+@keyframes nexus-blink{0%,62%{opacity:1;text-shadow:-2px 0 #ff3b00,2px 0 #ffb833,0 0 12px #ff5e1a}64%,100%{opacity:.08;text-shadow:none}}
+@keyframes nexus-static{0%,47%,79%,100%{transform:translate(0,0);opacity:.16}18%,68%{transform:translate(-4px,3px);opacity:.23}41%,74%{transform:translate(6px,-2px);opacity:.52}44%,77%{transform:translate(-5px,-4px);opacity:.38}}
+@keyframes nexus-tear{0%,31%,38%,75%,83%,100%{opacity:0}32%{opacity:.76;top:23%}35%{opacity:.45;top:28%}76%{opacity:.8;top:71%}80%{opacity:.48;top:61%}}
 </style></head><body><div class="pull" id="pull" role="status">새로고침</div>
-<main><header><div class="brand"><img src="/tva-fit-icon.png" width="50" height="50" alt="">TVA-Fit</div><span class="pill" id="modeBadge">연결 중</span></header>
-<aside id="voteNotices" class="card" hidden><h2>투표 알림</h2><div id="voteNoticeList"></div></aside><section id="page-home"><h1>오늘의 운동</h1><div class="card hero"><small class="muted" id="todayLabel"></small><h2 id="homeState">확인 중</h2><p id="homeDetail" class="caption"></p><div class="actions"><button id="homeWorkout" class="primary" disabled>운동 기록</button><button id="homeExcuse" class="outline" hidden>소명</button></div></div>
+<main><header><div class="brand"><img src="/tva-fit-icon.png" width="50" height="50" alt="">TVA-Fit</div><div class="header-tools"><span class="pill" id="modeBadge">연결 중</span><button id="bell" hidden aria-label="알림함" aria-haspopup="dialog" aria-controls="inbox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 17h16c-2-2-2-4-2-7a6 6 0 0 0-12 0c0 3 0 5-2 7Z M10 20a2.4 2.4 0 0 0 4 0"/></svg><span id="bellCount" hidden></span></button></div></header>
+<dialog id="inbox" aria-labelledby="inboxTitle"><div class="line"><h2 id="inboxTitle">알림함</h2><div><button id="readAll" class="outline">모두 읽음</button> <button id="closeInbox" class="outline" autofocus>닫기</button></div></div><p id="inboxStatus" role="status" class="caption"></p><div id="inboxList"></div><button id="moreNotices" class="outline full" hidden>더 보기</button></dialog><section id="page-home"><div class="timeline-monitor" role="img" id="timelineMonitor" aria-label="주간 운동 타임라인"><div class="timeline-glass">
+<canvas id="timelineSignal" width="1000" height="232" aria-hidden="true"></canvas>
+<div class="timeline-hud top" aria-hidden="true"><b>TVA / TIMELINE</b><span>KST</span></div>
+<div class="timeline-hud bottom" aria-hidden="true"><span id="timelineRange"></span><span id="timelineReading">연결 대기</span></div>
+<strong class="timeline-alarm" id="timelineAlarm" aria-hidden="true" hidden>NEXUS EVENT !!</strong></div></div><h1>오늘의 운동</h1><div class="card hero"><small class="muted" id="todayLabel"></small><h2 id="homeState">확인 중</h2><p id="homeDetail" class="caption"></p><div class="actions"><button id="homeWorkout" class="primary" disabled>운동 기록</button><button id="homeExcuse" class="outline" hidden>소명</button></div></div>
 <div class="card" id="chooseCard" hidden><h2>유지할 그룹 선택</h2><p class="caption">나머지 그룹은 내일부터 탈퇴</p><div id="choiceList"></div></div>
 <form id="recordForm" class="card" hidden><div class="line"><h2 id="formTitle">운동 기록</h2><button id="closeForm" class="small" type="button">닫기</button></div>
 <div id="activityFields" class="line"><label style="flex:1">운동 종류<select id="activity"><option>헬스</option><option>러닝</option><option>걷기</option><option>자전거</option><option>수영</option><option>요가</option><option>등산</option><option>기타</option></select></label><label style="flex:1">시간 (분)<input id="minutes" type="number" min="1" max="1440" placeholder="30"></label></div>
@@ -162,6 +191,7 @@ async function startGoogle(){
 }
 $('accountLogin').onclick=startGoogle
 function modeUI(){
+ syncTimeline()
  loadVoteNotices()
  const group=mode?.group||mode?.pending
  const isGroup=mode?.kind==='group',choose=mode?.kind==='choose',pending=mode?.kind==='transition'
@@ -283,36 +313,76 @@ $('groupRates').ontoggle=async()=>{
  const room=mode.group.room,list=$('groupRateRows');list.replaceChildren()
  try{const result=await request('reviewMonth',{room,month:mode.today.slice(0,7)});if(mode?.group?.room!==room)return;for(const member of result.members){const row=document.createElement('div');row.className='record-row line';const name=document.createElement('span');name.textContent=member.nickname;const rate=document.createElement('b');rate.textContent=member.rate===null?'—':member.rate+'%';row.append(name,rate);list.append(row)}}catch(e){list.textContent=reportError(e)}
 }
-let noticeGeneration=0
-async function loadVoteNotices(){
- const current=++noticeGeneration,room=mode?.group?.room
- const panel=$('voteNotices'),list=$('voteNoticeList')
- if(offline||loginNeeded||mode?.kind!=='group'){panel.hidden=true;list.replaceChildren();return}
- if(panel.dataset.room!==room){panel.hidden=true;list.replaceChildren();panel.dataset.room=room}
- try{
-  const {notices}=await request('reviewNotices',{room})
-  if(current!==noticeGeneration||mode?.group?.room!==room)return
-  list.replaceChildren();panel.hidden=!notices.length
-  for(const notice of notices){
-   const button=document.createElement('button');button.className='outline full'
-   button.textContent=notice.nickname+'님이 운동을 마쳤습니다. 기록을 확인하고 승인 투표로 응원해 주세요.'
-   button.onclick=async()=>{
-    if(mode?.group?.room!==room)return
-    $('reviewDay').value=notice.day
-    try{
-     if(!await showPage('group'))return
-     const card=Array.from($('reviewRows').children).find(row=>row.dataset.member===notice.subject)
-     if(!card)return
-     card.scrollIntoView({block:'center'})
-     await request('reviewNoticeRead',{room,day:notice.day,subject:notice.subject})
-     await loadVoteNotices()
-    }catch(e){reportError(e)}
-   }
-   list.append(button)
-  }
- }catch{ /* Keep the current inbox and retry on the next refresh. */ }
+let noticeGeneration=0,inboxCursor=null,inboxSession='',inboxSection=''
+const noticeClock=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
+const noticeDate=time=>new Date(time+9*3600000).toISOString().slice(0,10)
+function noticeTitle(n){
+ if(!n.result)return n.submission_kind==='excuse'
+  ?n.nickname+'님의 타임라인에 휴식 요청이 도착했어요. 소명을 확인해 주세요.'
+  :n.nickname+'님이 오늘의 타임라인에 운동을 찍었어요. 기록을 확인해 주세요.'
+ const approved=['운동 완료_인정','운동 미수행_인정'].includes(n.final_status)
+ if(n.submission_kind==='excuse')return approved?'타임라인에 쉼표 하나. 쉬는 날 소명이 승인됐어요.':'타임라인 검토가 끝났어요. 이번 쉬는 날 소명은 인정되지 않았어요.'
+ return approved?'오늘의 운동, 타임라인에 안착! 인증이 완료됐어요.':'타임라인 검토가 끝났어요. 이번 운동은 인증되지 않았어요.'
 }
-setInterval(()=>{if(!document.hidden&&mode?.kind==='group')loadVoteNotices()},30000)
+function setNoticeCount(count){
+ $('bellCount').hidden=!count;$('bellCount').textContent=count>99?'99+':String(count)
+ $('bell').setAttribute('aria-label',count?'알림함, 안 읽은 알림 '+count+'개':'알림함')
+ $('readAll').disabled=!count
+}
+async function openNotice(n){
+ const owner=session
+ try{
+  await request('inboxRead',{id:n.id})
+  if(session!==owner)return
+  $('inbox').close();loadVoteNotices()
+  if(mode?.group?.room===n.room&&n.day>=mode.group.joinedDay){
+   $('reviewDay').value=n.day
+   if(await showPage('group')){
+    const card=Array.from($('reviewRows').children).find(row=>row.dataset.member===n.subject)
+    if(card){card.scrollIntoView({block:'center'});return}
+   }
+  }
+  const key=variantFor({submission_kind:n.submission_kind,final:n.finalized_at!==null,status:n.final_status})
+  showNotice([n.group_name||'그룹',n.day,n.nickname,variants[key].detail].join('\n'))
+ }catch(e){reportError(e)}
+}
+function appendNotice(n){
+ const section=noticeDate(n.created_at)===noticeDate(Date.now())?'오늘':'이전'
+ if(section!==inboxSection){const h=document.createElement('h3');h.textContent=section;$('inboxList').append(h);inboxSection=section}
+ const button=document.createElement('button'),meta=document.createElement('small'),time=document.createElement('time')
+ button.className='inbox-item'+(n.read_at===null?' unread':'')
+ button.textContent=noticeTitle(n)
+ time.dateTime=new Date(n.created_at).toISOString();time.textContent=noticeClock.format(n.created_at)
+ meta.append(n.read_at===null?'안 읽음 · ':'읽음 · ',n.group_name||'그룹',' · ',time)
+ button.append(meta);button.onclick=()=>openNotice(n);$('inboxList').append(button)
+}
+async function loadVoteNotices(more=false){
+ const current=++noticeGeneration,owner=session,enabled=linked&&!!owner&&!offline
+ $('bell').hidden=!enabled
+ if(inboxSession!==owner||!enabled){
+  inboxSession=owner;setNoticeCount(0);$('inboxList').replaceChildren();inboxCursor=null
+  if($('inbox').open)$('inbox').close()
+ }
+ if(!enabled)return
+ const open=$('inbox').open
+ try{
+  if(open)$('moreNotices').disabled=true
+  const data=await request(open?'inboxList':'inboxCount',more?{cursor:inboxCursor}:{})
+  if(current!==noticeGeneration||owner!==session)return
+  setNoticeCount(data.unread)
+  if(!open||!$('inbox').open)return
+  if(!more){$('inboxList').replaceChildren();inboxSection=''}
+  data.notices.forEach(appendNotice);inboxCursor=data.cursor
+  $('inboxStatus').textContent=$('inboxList').childElementCount?'':'아직 받은 알림이 없습니다.'
+  $('moreNotices').hidden=!inboxCursor
+ }catch{if(current===noticeGeneration&&open)$('inboxStatus').textContent='알림을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.'}
+ finally{if(current===noticeGeneration)$('moreNotices').disabled=false}
+}
+$('bell').onclick=()=>{$('inbox').showModal();$('inboxStatus').textContent='불러오는 중…';loadVoteNotices()}
+$('closeInbox').onclick=()=>$('inbox').close()
+$('moreNotices').onclick=()=>loadVoteNotices(true)
+$('readAll').onclick=async()=>{try{await request('inboxReadAll');await loadVoteNotices()}catch(e){reportError(e)}}
+setInterval(()=>{if(!document.hidden&&!$('inbox').open)loadVoteNotices()},30000)
 async function loadFeed(){
  if(mode?.kind!=='group')return
  const room=mode.group.room,day=$('reviewDay').value||mode.today
@@ -544,6 +614,154 @@ $('recordForm').onsubmit=async event=>{
  finally{busy=false;$('reviewSend').disabled=mode.kind==='group'&&(kind==='workout'?!photoSelection?.allowed:!$('reviewFile').files.length)}
  await refresh()
 }
+// Keep the daily trace on its own canvas. Each frame samples the same source.
+const timelineTrace=document.createElement('canvas')
+timelineTrace.width=$('timelineSignal').width;timelineTrace.height=$('timelineSignal').height
+const signalView=$('timelineSignal'),signalCtx=signalView.getContext('2d')
+const signalFringe=document.createElement('canvas'),signalNoise=document.createElement('canvas')
+signalFringe.width=timelineTrace.width;signalFringe.height=timelineTrace.height
+signalNoise.width=180;signalNoise.height=54
+const noiseCtx=signalNoise.getContext('2d'),noisePixels=noiseCtx?.createImageData(signalNoise.width,signalNoise.height)
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
+const signalLevels=[
+ {density:.16,alpha:45,speed:2.8,split:1.2,tear:0},
+ {density:.52,alpha:78,speed:7,split:3,tear:10},
+ {density:.78,alpha:110,speed:13,split:5,tear:32}
+]
+let signalLevel=signalLevels[0],signalFrame=0,signalVisible=false
+function paintSignal(ms){
+ const c=signalCtx,w=timelineTrace.width,h=timelineTrace.height,p=signalLevel,t=ms*.001
+ c.clearRect(0,0,w,h)
+ c.globalAlpha=.38;c.drawImage(signalFringe,p.split,1);c.globalAlpha=1
+ c.drawImage(timelineTrace,0,0)
+ if(p.tear&&Math.sin(t*p.speed*.9)>.42){
+  const y=Math.floor(h*(.5+.38*Math.sin(t*p.speed*.31)))
+  c.clearRect(0,y,w,4);c.drawImage(timelineTrace,0,y,w,4,p.tear*Math.sin(t*37),y,w,4)
+ }
+ if(noisePixels){
+  const pixels=noisePixels.data
+  for(let i=0;i<pixels.length;i+=4){
+   const n=Math.random()
+   pixels[i]=255;pixels[i+1]=214;pixels[i+2]=164;pixels[i+3]=n<p.density?p.alpha*(1-n/p.density):0
+  }
+  noiseCtx.putImageData(noisePixels,0,0);c.imageSmoothingEnabled=false
+  c.drawImage(signalNoise,0,0,w,h);c.imageSmoothingEnabled=true
+ }
+ signalFrame=requestAnimationFrame(paintSignal)
+}
+function updateSignalPlayback(){
+ cancelAnimationFrame(signalFrame)
+ if(!signalCtx)return
+ if(!motionPreference.matches&&signalVisible&&!document.hidden){
+  signalFrame=requestAnimationFrame(paintSignal)
+ }else{
+  signalCtx.clearRect(0,0,signalView.width,signalView.height);signalCtx.drawImage(timelineTrace,0,0)
+ }
+}
+new IntersectionObserver(([entry])=>{signalVisible=entry.isIntersecting;updateSignalPlayback()}).observe(signalView)
+motionPreference.addEventListener('change',updateSignalPlayback)
+document.addEventListener('visibilitychange',updateSignalPlayback)
+function setSignalLevel(stage){
+ signalView.parentElement.dataset.signal=String(stage)
+ signalLevel=signalLevels[stage===4?2:stage===3?1:0]
+ const fringe=signalFringe.getContext('2d')
+ if(fringe){
+  fringe.clearRect(0,0,signalFringe.width,signalFringe.height);fringe.drawImage(timelineTrace,0,0)
+  fringe.globalCompositeOperation='source-in';fringe.fillStyle='#ff531b';fringe.fillRect(0,0,signalFringe.width,signalFringe.height)
+  fringe.globalCompositeOperation='source-over'
+ }
+ updateSignalPlayback()
+}
+let lastTrace=null
+new ResizeObserver(()=>{
+ if(lastTrace&&signalView.clientWidth&&signalView.clientHeight)drawTimeline(...lastTrace)
+}).observe(signalView)
+function drawTimeline(day,missed){
+ lastTrace=[day,missed]
+ const canvas=timelineTrace,ctx=canvas.getContext('2d')
+ const stage=Math.min(4,missed??0),W=canvas.width,H=canvas.height,mid=H/2
+ const date=new Date(day+'T00:00:00Z'),monday=new Date(date)
+ monday.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7)
+ const sunday=new Date(monday);sunday.setUTCDate(monday.getUTCDate()+6)
+ const short=d=>d.toISOString().slice(5,10).replace('-','.')
+ $('timelineRange').textContent=short(monday)+' — '+short(sunday)
+ $('timelineReading').textContent=missed===null?(linked?'신호 대기':'로그인 대기'):'미운동 '+missed+'일'
+ $('timelineAlarm').hidden=stage<4
+ $('page-home').classList.toggle('nexus-active',stage===4)
+ $('timelineMonitor').setAttribute('aria-label','이번 주 운동 타임라인, '+$('timelineReading').textContent+(stage===4?', NEXUS EVENT':''))
+ if(!ctx)return
+ ctx.clearRect(0,0,W,H)
+ for(let x=22;x<W-10;x+=20){
+  const tick=(x-22)%100===0?8:3
+  ctx.fillStyle='#ffb83333';ctx.fillRect(x,41,1,tick);ctx.fillRect(x,H-41-tick,1,tick)
+ }
+ const glow=ctx.createRadialGradient(W*.53,mid,0,W*.53,mid,W*.49)
+ glow.addColorStop(0,'#ff6a0025');glow.addColorStop(1,'#ff6a0000')
+ ctx.save();ctx.translate(0,mid*.84);ctx.scale(1,.16);ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);ctx.restore()
+ // Seed only the geometry. CSS animates the phosphor independently of the paths.
+ let seed=Number(day.replaceAll('-',''))
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ const main=x=>mid
+ const paths=[{start:0,end:W,at:main}]
+ const steepUp=Number(day.replaceAll('-',''))%2===0
+ const slope60=Math.sqrt(3)*(signalView.clientWidth||W)/W*H/(signalView.clientHeight||H)
+ function branch(parent,t,end,offset,steep=false){
+  const p=paths[parent],start=p.start+(p.end-p.start)*(t+(random()-.5)*.045)
+  const origin=p.at(start),bend=.8+random()*.4,wave=2+random()*3,sign=Math.sign(offset)
+  const rise=steep?offset*bend*.8:0
+  // Smoothstep peaks at a slope of 1.5; size the short climb in display pixels.
+  const climbWidth=1.5*Math.abs(rise)/slope60
+  const climbStart=start+(end-start)*(.13+.15*(bend-.8)/.4)
+  const at=x=>{
+   const u=(x-start)/(end-start)
+   const v=steep?Math.max(0,Math.min(1,(x-climbStart)/climbWidth)):0
+   return origin+(offset*bend-rise)*(u-Math.sin(2*Math.PI*u)/(2*Math.PI))
+     +rise*v*v*(3-2*v)+sign*wave*Math.sin(3*Math.PI*u)*u*(1-u)
+  }
+  paths.push({start,end,at})
+ }
+ if(stage===1)branch(0,.38,820,-22)
+ if(stage>=2){
+  branch(0,.20,998,-45,steepUp);branch(0,.34,998,48,!steepUp)
+  branch(1,.38,923,-20);branch(2,.34,877,24);branch(1,.60,970,20)
+ }
+ if(stage>=3){branch(0,.12,780,30);branch(2,.56,997,-31)}
+ if(stage===4){branch(3,.28,990,-21);branch(4,.30,982,15);branch(6,.47,884,-28,true)}
+ ctx.lineCap='round';ctx.lineJoin='round'
+ paths.forEach(({start,end,at},i)=>{
+  const color=!i||stage===1?'#ffb833':stage===2?'#ff9220':stage===3?'#ff701a':'#ff5e1a'
+  const gradient=ctx.createLinearGradient(start,0,end,0);gradient.addColorStop(0,'#ffb833');gradient.addColorStop(.68,color);gradient.addColorStop(1,i&&stage===4?'#ff3b00':color)
+  ctx.beginPath();ctx.moveTo(start,at(start))
+  for(let x=start+4;x<end;x+=4)ctx.lineTo(x,at(x))
+  ctx.lineTo(end,at(end))
+  ctx.shadowColor=i?color:'#ff6a00';ctx.shadowBlur=13;ctx.lineWidth=i?3:5;ctx.strokeStyle='#ff6a0040';ctx.stroke()
+  ctx.shadowBlur=4;ctx.lineWidth=i?1.8:2.8;ctx.strokeStyle=gradient;ctx.stroke()
+  ctx.shadowBlur=0;ctx.save();ctx.shadowOffsetY=1;ctx.shadowColor='#ff3b0070';ctx.strokeStyle='#ffcc6647';ctx.lineWidth=.8;ctx.stroke();ctx.restore()
+  if(i){ctx.fillStyle=color;ctx.beginPath();ctx.arc(end,at(end),2,0,Math.PI*2);ctx.fill()}
+ })
+ setSignalLevel(stage)
+}
+let timelineDay='',timelineOwner='',timelineReady=false,timelinePending=false
+function syncTimeline(){
+ const day=dayNow(),owner=linked?session:''
+ if(day!==timelineDay||owner!==timelineOwner){
+  timelineDay=day;timelineOwner=owner;timelineReady=false;timelinePending=false
+  drawTimeline(day,new Date(day+'T00:00:00Z').getUTCDay()===1&&owner?0:null)
+ }
+ if(!owner||timelineReady||timelinePending||offline)return
+ timelinePending=true
+ request('weeklyTimeline').then(data=>{
+  if(day!==timelineDay||owner!==timelineOwner||data.today!==day)return
+  drawTimeline(day,data.missed);timelineReady=true
+ }).catch(()=>{}).finally(()=>{if(day===timelineDay&&owner===timelineOwner)timelinePending=false})
+}
+function scheduleTimeline(){
+ syncTimeline()
+ const tomorrow=Date.parse(dayNow()+'T00:00:00+09:00')+86400000
+ setTimeout(scheduleTimeline,Math.max(30,tomorrow-Date.now()+20))
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTimeline()})
+scheduleTimeline()
 let gesture=null,refreshing=false
 document.addEventListener('touchstart',event=>{if(currentPage==='profile'||window.scrollY>3||event.touches.length!==1||event.target.closest('input,textarea,select,button')){gesture=null;return}gesture={y:event.touches[0].clientY,x:event.touches[0].clientX,page:currentPage,distance:0}},{passive:true})
 document.addEventListener('touchmove',event=>{if(!gesture)return;const touch=event.touches[0],dy=touch.clientY-gesture.y,dx=touch.clientX-gesture.x;if(window.scrollY>3||dy<0||Math.abs(dx)>Math.abs(dy)){gesture=null;$('pull').classList.remove('active');return}gesture.distance=dy;if(dy>30)$('pull').classList.add('active')},{passive:true})

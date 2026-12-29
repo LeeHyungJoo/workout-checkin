@@ -42,3 +42,17 @@ assert.equal(raw.prepare('SELECT owner FROM group_settings WHERE room=?').get(ot
 assert.equal((await currentMode(db,'old',next)).group.room,room)
 assert.throws(()=>raw.prepare('INSERT INTO review_memberships(room,member,nickname,joined_day) VALUES(?,?,?,?)').run(other,'old','기존','2026-12-29'),/single_group_limit/)
 console.log('PASS: solo recognition, pending join, group-only certification, next-day leave, history, legacy multi-group consolidation, DB membership guard')
+
+// Account days and KST week boundaries, including a week spanning two years.
+const weekMember={member:'timeline',linked:true}
+const kst=day=>Date.parse(day+'T00:00:00+09:00')
+raw.prepare('INSERT INTO account_users(member,google_sub,nickname,created_at) VALUES(?,?,?,?)')
+  .run(weekMember.member,'timeline-google','타임라인',kst('2026-12-29'))
+const missed=async(time)=>(await modeAction(db,weekMember,{action:'weeklyTimeline'},time,true)).body.missed
+assert.equal(await missed(kst('2026-12-29')),0)
+assert.equal(await missed(kst('2026-12-30')),1)
+raw.prepare('INSERT INTO solo_records VALUES(?,?,?,?,?,?,?)').run('timeline','one','2026-12-30','러닝',20,'',kst('2026-12-30'))
+raw.prepare('INSERT INTO solo_records VALUES(?,?,?,?,?,?,?)').run('timeline','two','2026-12-30','걷기',10,'',kst('2026-12-30'))
+assert.equal(await missed(kst('2027-01-01')),2)
+assert.equal(await missed(kst('2027-01-04')-1),4)
+assert.equal(await missed(kst('2027-01-04')),0)

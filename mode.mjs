@@ -1,5 +1,5 @@
 import {groupList} from './accounts.mjs'
-import {handleReview,koreanDay} from './review.mjs'
+import {finalizeRange,handleReview,koreanDay} from './review.mjs'
 const modeSql=(db,query,...args)=>db.prepare(query).bind(...args)
 const modeOk=(body={})=>({status:200,body})
 const modeError=(status,error)=>({status,body:{error}})
@@ -79,8 +79,30 @@ async function myRecords(db,member,month,now){
     ...posts.map(row=>({...row,day:koreanDay(row.time),source:'legacy',status:'이전 기록',final:true}))
   ].sort((a,b)=>b.day.localeCompare(a.day))})
 }
+async function weeklyTimeline(db,member,now){
+  const today=koreanDay(now), midnight=Date.parse(today+'T00:00:00+09:00')
+  const daysSinceMonday=(new Date(today+'T00:00:00Z').getUTCDay()+6)%7
+  if(!daysSinceMonday)return modeOk({today,missed:0})
+  const account=await modeSql(db,'SELECT created_at FROM account_users WHERE member=?',member).first()
+  if(!account)return modeError(401,'login_required')
+  const monday=midnight-daysSinceMonday*86400000
+  const start=Math.max(monday,Date.parse(koreanDay(account.created_at)+'T00:00:00+09:00'))
+  if(start>=midnight)return modeOk({today,missed:0})
+  const first=koreanDay(start),last=koreanDay(midnight-1)
+  // Finish overdue submissions at the same cutoff used by the daily snapshot.
+  const {results:rooms}=await modeSql(db,`SELECT DISTINCT room FROM review_records
+    WHERE member=? AND day BETWEEN ? AND ? AND submission_kind IS NOT NULL AND finalized_at IS NULL`,member,first,last).all()
+  for(const {room} of rooms)await finalizeRange(db,room,first,last,midnight)
+  const {results}=await modeSql(db,`SELECT day FROM solo_records WHERE member=? AND day BETWEEN ? AND ?
+    UNION SELECT date(time/1000,'unixepoch','+9 hours') FROM posts WHERE author=? AND time>=? AND time<?
+    UNION SELECT day FROM review_records WHERE member=? AND day BETWEEN ? AND ? AND submission_kind IS NOT NULL
+    AND (finalized_at IS NULL OR finalized_at>? OR final_status IN ('운동 완료_인정','운동 미수행_인정'))`,
+    member,first,last,member,start,midnight,member,first,last,midnight).all()
+  return modeOk({today,missed:(midnight-start)/86400000-results.length})
+}
 export async function modeAction(db,identity,data,now,googleConfigured){
   const member=identity.member
+  if(data.action==='weeklyTimeline')return weeklyTimeline(db,member,now)
   if(data.action==='userMode')return modeOk(await currentMode(db,member,now))
   if(data.action==='groupConsolidate')return consolidateGroups(db,member,data.room,now)
   if(data.action==='recordHistory')return myRecords(db,member,data.month,now)
