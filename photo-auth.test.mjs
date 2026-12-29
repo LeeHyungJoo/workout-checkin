@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {deflateSync} from 'node:zlib';
+import {runInNewContext} from 'node:vm';
 import {inspectPhoto,parseCaptureTime,assessCapture,parsePhotoSubmission,photoClientScript} from './photo-auth.mjs';
 
 // Tiny generated TIFF/EXIF directory with DateTimeOriginal and optional timezone.
@@ -70,6 +71,13 @@ if(import.meta.main){
  const req=new Request('http://example.test/api',{method:'POST',body:form})
  const parsed=await parsePhotoSubmission(new Uint8Array(await req.arrayBuffer()),req.headers.get('Content-Type'))
  assert.equal(assessCapture(await inspectPhoto(parsed.originalPhoto),now).ok,true)
- new Function(photoClientScript())
+ const browser={window:{},TextDecoder,TextEncoder,Uint8Array,DataView,ArrayBuffer,Date,Blob}
+ browser.self=browser
+ runInNewContext(photoClientScript(),browser)
+ const client=browser.window.TVAFitPhoto
+ assert.ok(client)
+ const browserPhoto=await client.inspectPhoto(makeJpegExif(dateExifAt(now-1000),'+09:00'))
+ assert.equal(client.assessCapture(browserPhoto,now).ok,true)
+ assert.equal(client.assessCapture(browserPhoto,now+21600000).error,'photo_too_old')
  console.log('PASS: exact 6-hour boundary, future, midnight, offset, KST fallback, valid/invalid EXIF, JPEG, PNG, missing EXIF, multipart')
 }
