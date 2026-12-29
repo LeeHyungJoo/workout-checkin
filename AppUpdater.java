@@ -58,12 +58,12 @@ final class AppUpdater {
                     busy = false;
                     if (!hasWindow()) return;
                     if (newer) offerUpdate(release, installed.versionName);
-                    else if (manual) toast("현재 최신 버전(" + installed.versionName + ")이에요.");
+                    else if (manual) toast("최신 버전 (" + installed.versionName + ")");
                 });
             } catch (Exception error) {
                 activity.runOnUiThread(() -> {
                     busy = false;
-                    if (manual && hasWindow()) toast("최신 버전을 확인하지 못했어요. 인터넷 연결을 확인해 주세요.");
+                    if (manual && hasWindow()) toast("버전 확인 실패. 인터넷 연결 확인.");
                 });
             }
         });
@@ -71,9 +71,9 @@ final class AppUpdater {
 
     private void offerUpdate(Release release, String installed) {
         new AlertDialog.Builder(activity)
-            .setTitle("오운완 새 버전이 나왔어요")
+            .setTitle("업데이트 가능")
             .setMessage("현재 버전 " + installed + "\n최신 버전 " + release.version +
-                "\n\n업데이트하시겠어요? 다운로드한 뒤 Android 설치 화면이 열립니다.")
+                "\n\n업데이트 후 설치를 진행하세요.")
             .setNegativeButton("나중에", null)
             .setPositiveButton("업데이트", (dialog, which) -> download(release))
             .show();
@@ -86,7 +86,7 @@ final class AppUpdater {
         progress.setIndeterminate(true);
         downloadDialog = new AlertDialog.Builder(activity)
             .setTitle("업데이트 다운로드 중")
-            .setMessage("새 APK를 다운로드하고 서명을 확인하고 있어요.")
+            .setMessage("다운로드 및 검증 중")
             .setView(progress)
             .setCancelable(false)
             .show();
@@ -108,7 +108,7 @@ final class AppUpdater {
             } catch (Exception error) {
                 activity.runOnUiThread(() -> {
                     finishDownload();
-                    if (hasWindow()) toast("업데이트를 다운로드하거나 확인하지 못했어요. 다시 시도해 주세요.");
+                    if (hasWindow()) toast("업데이트 실패. 재시도 필요.");
                 });
             } finally {
                 if (temporary != null && temporary.exists()) temporary.delete();
@@ -128,7 +128,7 @@ final class AppUpdater {
         if (!activity.getPackageManager().canRequestPackageInstalls()) {
             new AlertDialog.Builder(activity)
                 .setTitle("업데이트 설치 허용")
-                .setMessage("Android 설정에서 오운완의 앱 설치를 한 번 허용해 주세요. 돌아오면 업데이트 설치 화면이 열립니다.")
+                .setMessage("설정에서 TVA-Fit의 앱 설치를 허용하세요.")
                 .setNegativeButton("나중에", null)
                 .setPositiveButton("설정 열기", (dialog, which) -> {
                     Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -136,7 +136,7 @@ final class AppUpdater {
                     try {
                         activity.startActivityForResult(settings, INSTALL_PERMISSION_REQUEST);
                     } catch (Exception error) {
-                        toast("앱 설치 권한 설정을 열지 못했어요.");
+                        toast("설치 권한 설정 실패");
                     }
                 }).show();
             return;
@@ -147,7 +147,7 @@ final class AppUpdater {
     void onInstallPermissionResult() {
         if (closed) return;
         if (!activity.getPackageManager().canRequestPackageInstalls()) {
-            toast("설치 권한이 필요해요. 업데이트 버튼에서 다시 시도할 수 있습니다.");
+            toast("설치 권한 필요. 업데이트 재시도.");
             return;
         }
         // The activity may have been recreated while Android Settings was open.
@@ -156,21 +156,21 @@ final class AppUpdater {
                 verifyPackage(UpdateApkProvider.apk(activity), null);
                 activity.runOnUiThread(() -> { if (hasWindow()) launchInstaller(); });
             } catch (Exception error) {
-                activity.runOnUiThread(() -> { if (hasWindow()) toast("다운로드한 APK를 확인하지 못했어요. 다시 다운로드해 주세요."); });
+                activity.runOnUiThread(() -> { if (hasWindow()) toast("APK 검증 실패. 다시 다운로드."); });
             }
         });
     }
 
     private void launchInstaller() {
-        Uri uri = Uri.parse("content://" + activity.getPackageName() + ".updates/Ounwan.apk");
+        Uri uri = Uri.parse("content://" + activity.getPackageName() + ".updates/TVA-Fit.apk");
         Intent install = new Intent(Intent.ACTION_VIEW);
         install.setDataAndType(uri, "application/vnd.android.package-archive");
-        install.setClipData(ClipData.newRawUri("오운완 업데이트", uri));
+        install.setClipData(ClipData.newRawUri("TVA-Fit 업데이트", uri));
         install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             activity.startActivity(install);
         } catch (Exception error) {
-            toast("Android 설치 화면을 열지 못했어요.");
+            toast("설치 화면 열기 실패");
         }
     }
 
@@ -210,11 +210,12 @@ final class AppUpdater {
             if (json.optBoolean("draft") || json.optBoolean("prerelease")) throw new IllegalStateException("Unpublished release");
             String tag = json.getString("tag_name");
             String version = ReleaseVersion.normalize(tag);
-            String expected = RELEASES + tag + "/Ounwan.apk";
             JSONArray assets = json.getJSONArray("assets");
             for (int index = 0; index < assets.length(); index++) {
                 JSONObject asset = assets.getJSONObject(index);
-                if (!"Ounwan.apk".equals(asset.optString("name"))) continue;
+                String filename = asset.optString("name");
+                if (!"TVA-Fit.apk".equals(filename) && !"Ounwan.apk".equals(filename)) continue;
+                String expected = RELEASES + tag + "/" + filename;
                 if (!expected.equals(asset.optString("browser_download_url"))) throw new SecurityException("Unexpected asset URL");
                 long length = asset.getLong("size");
                 if (length <= 0 || length > MAX_APK_BYTES) throw new IllegalStateException("Unexpected APK size");
@@ -230,7 +231,7 @@ final class AppUpdater {
         HttpsURLConnection connection = (HttpsURLConnection) new URL(target).openConnection();
         connection.setConnectTimeout(12000);
         connection.setReadTimeout(20000);
-        connection.setRequestProperty("User-Agent", "Ounwan-Android-Updater");
+        connection.setRequestProperty("User-Agent", "TVA-Fit-Android-Updater");
         connection.setRequestProperty("Accept", accept);
         if (connection.getResponseCode() != 200) {
             connection.disconnect();

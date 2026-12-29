@@ -52,3 +52,93 @@ CREATE TABLE IF NOT EXISTS review_votes (
   FOREIGN KEY (room, day, voter) REFERENCES review_records(room, day, member),
   CHECK (subject != voter)
 );
+ALTER TABLE review_records ADD COLUMN captured_at INTEGER;
+ALTER TABLE review_records ADD COLUMN capture_timezone TEXT;
+ALTER TABLE review_records ADD COLUMN capture_offset_source TEXT;
+ALTER TABLE review_records ADD COLUMN capture_format TEXT;
+
+CREATE TABLE IF NOT EXISTS account_users (
+  member TEXT PRIMARY KEY,
+  google_sub TEXT NOT NULL UNIQUE,
+  nickname TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS account_sessions (
+  digest TEXT PRIMARY KEY,
+  member TEXT NOT NULL REFERENCES account_users(member),
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS account_login (
+  state TEXT PRIMARY KEY,
+  proof TEXT NOT NULL,
+  legacy_member TEXT NOT NULL,
+  nickname TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  member TEXT,
+  error TEXT
+);
+CREATE TABLE IF NOT EXISTS group_settings (
+  room TEXT PRIMARY KEY REFERENCES groups(room),
+  name TEXT NOT NULL,
+  owner TEXT
+);
+INSERT OR IGNORE INTO group_settings(room,name,owner)
+SELECT g.room,'그룹 '||g.code,
+  (SELECT m.member FROM review_memberships m WHERE m.room=g.room ORDER BY m.rowid LIMIT 1)
+FROM groups g;
+
+CREATE TABLE IF NOT EXISTS solo_records (
+  member TEXT NOT NULL,
+  entry_id TEXT NOT NULL,
+  day TEXT NOT NULL,
+  activity TEXT NOT NULL,
+  minutes INTEGER NOT NULL CHECK(minutes BETWEEN 1 AND 1440),
+  note TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY(member,entry_id)
+);
+CREATE INDEX IF NOT EXISTS solo_records_member_day ON solo_records(member,day);
+CREATE TABLE IF NOT EXISTS single_group_choices (
+  member TEXT PRIMARY KEY,
+  room TEXT NOT NULL REFERENCES groups(room)
+);
+CREATE TRIGGER IF NOT EXISTS single_group_membership_insert
+BEFORE INSERT ON review_memberships
+WHEN (NEW.left_day IS NULL OR NEW.left_day>NEW.joined_day)
+AND EXISTS (
+  SELECT 1 FROM review_memberships m
+  WHERE m.member=NEW.member AND m.room<>NEW.room
+  AND (m.left_day IS NULL OR m.left_day>NEW.joined_day)
+  AND (NEW.left_day IS NULL OR NEW.left_day>m.joined_day)
+  AND (m.left_day IS NULL OR m.left_day>m.joined_day)
+)
+BEGIN
+  SELECT RAISE(ABORT,'single_group_limit');
+END;
+
+CREATE TABLE IF NOT EXISTS review_notices (
+  room TEXT NOT NULL,
+  day TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  read_at INTEGER,
+  PRIMARY KEY (room, day, subject, recipient)
+);
+CREATE INDEX IF NOT EXISTS review_notices_recipient
+  ON review_notices(recipient, room, read_at, created_at);
+CREATE TRIGGER IF NOT EXISTS notify_workout_submission
+AFTER UPDATE OF submission_kind ON review_records
+WHEN OLD.submission_kind IS NULL AND NEW.submission_kind = 'workout'
+BEGIN
+  INSERT OR IGNORE INTO review_notices (room, day, subject, recipient, created_at)
+    SELECT NEW.room, NEW.day, NEW.member, member, NEW.submitted_at
+    FROM review_records
+    WHERE room = NEW.room AND day = NEW.day AND member <> NEW.member;
+END;
+
+CREATE TABLE IF NOT EXISTS incident_reports (
+  day TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  PRIMARY KEY(day, operation)
+);

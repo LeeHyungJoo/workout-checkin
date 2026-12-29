@@ -1,3 +1,4 @@
+import {inspectPhoto,assessCapture} from './photo-auth.mjs';
 const DAY_MS = 86400000;
 const KST_MS = 9 * 60 * 60 * 1000;
 const MAX_HISTORY_DAYS = 366;
@@ -18,7 +19,7 @@ function nextDay(day) {
   return koreanDay(startOfDay(day) + DAY_MS);
 }
 export function requiredApprovals(eligibleVoters) {
-  return Math.floor(eligibleVoters / 2) + 1;
+  return Math.max(1, Math.ceil(eligibleVoters / 2));
 }
 export function resolveReviewStatus(kind, approvals, required) {
   const approved = approvals >= required;
@@ -46,25 +47,31 @@ async function ensureDay(db, room, day) {
   // Both statements are one transaction (D1 batch or local SQLite adapter).
   // Membership intervals change only on the next KST date.
   await db.batch([
-    stmt(db, 'INSERT OR IGNORE INTO review_days VALUES(?,?,?,?)', room, day, start + DAY_MS, start + DAY_MS + 12 * 3600000),
+    stmt(db, 'INSERT OR IGNORE INTO review_days VALUES(?,?,?,?)', room, day, start + DAY_MS, start + 2 * DAY_MS),
     stmt(db, `INSERT OR IGNORE INTO review_records(room,day,member,nickname,eligible_voters,required_approvals)
       SELECT room, ?, member, nickname, COUNT(*) OVER ()-1, (COUNT(*) OVER ()-1)/2+1
       FROM review_memberships WHERE room=? AND joined_day<=? AND (left_day IS NULL OR left_day>?)`,
       day, room, day, day)
   ]);
 }
+// Derive from the submission boundary so existing open days use the new rule too.
+const recordDeadline=`SELECT CASE r.submission_kind
+  WHEN 'workout' THEN submit_deadline+86400000
+  WHEN 'excuse' THEN submit_deadline
+  ELSE submit_deadline+43200000 END
+  FROM review_days d WHERE d.room=r.room AND d.day=r.day`;
 async function finalizeRange(db, room, firstDay, lastDay, now) {
   await stmt(db, `UPDATE review_records AS r SET
     final_status=CASE
       WHEN submission_kind='workout' THEN CASE WHEN
-        (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='approve')>=r.required_approvals
-        THEN '운동 완료_인정' ELSE '운동 완료_미인정' END
+        (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='reject')>=r.required_approvals
+        THEN '운동 완료_미인정' ELSE '운동 완료_인정' END
       WHEN submission_kind='excuse' AND
-        (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='approve')>=r.required_approvals
+        (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='approve')>=MAX(1,(r.eligible_voters+1)/2)
         THEN '운동 미수행_인정' ELSE '운동 미수행_미인정' END,
-    finalized_at=(SELECT vote_deadline FROM review_days d WHERE d.room=r.room AND d.day=r.day)
+    finalized_at=(${recordDeadline})
     WHERE room=? AND day BETWEEN ? AND ? AND finalized_at IS NULL AND
-      (SELECT vote_deadline FROM review_days d WHERE d.room=r.room AND d.day=r.day)<=?`, room, firstDay, lastDay, now).run();
+      (${recordDeadline})<=?`, room, firstDay, lastDay, now).run();
 }
 async function finalizeDay(db, room, day, now) {
   return finalizeRange(db, room, day, day, now);
@@ -98,7 +105,7 @@ async function reviewMonth(db, room, member, month, today, now) {
   await db.batch([
     stmt(db, dates+` INSERT OR IGNORE INTO review_days(room,day,submit_deadline,vote_deadline)
       SELECT ?,day,CAST(strftime('%s', day||'T00:00:00+09:00') AS INTEGER)*1000+86400000,
-      CAST(strftime('%s',day||'T00:00:00+09:00') AS INTEGER)*1000+129600000
+      CAST(strftime('%s',day||'T00:00:00+09:00') AS INTEGER)*1000+172800000
       FROM visible_days`,...rangeArgs,room),
     stmt(db, dates+` INSERT OR IGNORE INTO review_records(room,day,member,nickname,eligible_voters,required_approvals)
       SELECT m.room,d.day,m.member,m.nickname,COUNT(*) OVER (PARTITION BY d.day)-1,
@@ -168,6 +175,19 @@ export async function handleReview(db, member, data, now=Date.now()) {
     ORDER BY joined_day DESC LIMIT 1`,room,member).first();
   if(action==='reviewMembership')return ok({membership,today});
   if(!membership)return fail(403,'not_enrolled');
+  if(action==='reviewNotices'||action==='reviewNoticeRead'){
+    if(membership.joined_day>today||(membership.left_day&&membership.left_day<=today))return fail(403,'not_enrolled');
+    if(action==='reviewNoticeRead'){
+      await stmt(db,'UPDATE review_notices SET read_at=? WHERE room=? AND recipient=? AND day=? AND subject=? AND read_at IS NULL',now,room,member,day,subject).run();
+      return ok({});
+    }
+    const {results}=await stmt(db,`SELECT n.day,n.subject,r.nickname FROM review_notices n
+      JOIN review_records r ON r.room=n.room AND r.day=n.day AND r.member=n.subject
+      WHERE n.room=? AND n.recipient=? AND n.read_at IS NULL AND r.finalized_at IS NULL
+      AND NOT EXISTS(SELECT 1 FROM review_votes v WHERE v.room=n.room AND v.day=n.day AND v.subject=n.subject AND v.voter=n.recipient)
+      ORDER BY n.created_at DESC,n.subject LIMIT 50`,room,member).all();
+    return ok({notices:results});
+  }
   if(action==='reviewMonth')return reviewMonth(db,room,member,data.month,today,now);
   if(action==='reviewLeave'){
     const effective=nextDay(today);
@@ -179,43 +199,49 @@ export async function handleReview(db, member, data, now=Date.now()) {
   const historicalMembership=await stmt(db,'SELECT 1 FROM review_memberships WHERE room=? AND member=? AND joined_day<=? AND (left_day IS NULL OR left_day>?)',room,member,day,day).first();
   if(!historicalMembership)return fail(403,'not_in_daily_roster');
   await ensureDay(db,room,day);
-  const deadline=await stmt(db,'SELECT submit_deadline,vote_deadline FROM review_days WHERE room=? AND day=?',room,day).first();
+  const deadline=await stmt(db,'SELECT submit_deadline,submit_deadline+86400000 AS vote_deadline FROM review_days WHERE room=? AND day=?',room,day).first();
   const roster=await stmt(db,'SELECT member FROM review_records WHERE room=? AND day=? AND member=?',room,day,member).first();
   if(!roster)return fail(403,'not_in_daily_roster');
   if(action==='reviewSubmit'){
     if(now>=deadline.submit_deadline)return fail(409,'submission_closed');
     if(!['workout','excuse'].includes(kind) || !validEvidence(evidence) ||
       typeof reason!=='string' || reason.length>500 || (kind==='excuse'&&!reason.trim()))return fail(400,'invalid_submission');
+    let capture=null;
+    if(kind==='workout'){
+      if(!evidence.startsWith('data:image/'))return fail(400,'photo_type');
+      capture=assessCapture(await inspectPhoto(data.originalPhoto),now);
+      if(!capture.ok)return {status:400,body:{error:capture.error,capturedAt:capture.capturedAt??null,serverTime:now}};
+    }
     // The evidence is immutable once submitted, so votes cannot apply to changed evidence.
-    const result=await stmt(db,`UPDATE review_records SET submission_kind=?,reason=?,evidence=?,submitted_at=?
+    const result=await stmt(db,`UPDATE review_records SET submission_kind=?,reason=?,evidence=?,submitted_at=?,captured_at=?,capture_timezone=?,capture_offset_source=?,capture_format=?
       WHERE room=? AND day=? AND member=? AND submission_kind IS NULL AND finalized_at IS NULL`,
-      kind,reason.trim(),evidence,now,room,day,member).run();
+      kind,reason.trim(),evidence,now,capture?.capturedAt??null,capture?.timezone??null,capture?.offsetSource??null,capture?.format??null,room,day,member).run();
     if(!result.meta.changes)return fail(409,'already_submitted');
   }else if(action==='reviewVote'){
     if(now>=deadline.vote_deadline)return fail(409,'voting_closed');
     if(subject===member || !['approve','reject'].includes(decision))return fail(400,'invalid_vote');
     const result=await stmt(db,`INSERT INTO review_votes(room,day,subject,voter,decision,voted_at)
       SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM review_records WHERE room=? AND day=? AND member=? AND
-        submission_kind IS NOT NULL AND finalized_at IS NULL)
+        submission_kind IS NOT NULL AND finalized_at IS NULL AND (submission_kind!='excuse' OR ?<?))
       ON CONFLICT(room,day,subject,voter) DO UPDATE SET decision=excluded.decision,voted_at=excluded.voted_at`,
-      room,day,subject,member,decision,now,room,day,subject).run();
+      room,day,subject,member,decision,now,room,day,subject,now,deadline.submit_deadline).run();
     if(!result.meta.changes)return fail(409,'no_reviewable_submission');
   }else if(action!=='reviewDaily')return fail(404,'unknown_action');
   await finalizeDay(db,room,day,now);
   const {results}=await stmt(db,`SELECT r.member,r.nickname,r.eligible_voters,r.required_approvals,r.submission_kind,r.reason,
-      r.evidence,r.submitted_at,r.final_status,r.finalized_at,
+      r.evidence,r.submitted_at,r.captured_at,r.capture_timezone,r.capture_offset_source,r.capture_format,r.final_status,r.finalized_at,
       (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='approve') AS approvals,
       (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='reject') AS rejections,
       (SELECT decision FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.voter=?) AS myVote
       FROM review_records r WHERE r.room=? AND r.day=? ORDER BY r.nickname,r.member`,member,room,day).all();
   return ok({day,submitDeadline:deadline.submit_deadline,voteDeadline:deadline.vote_deadline,
     phase:now>=deadline.vote_deadline?'final':now>=deadline.submit_deadline?'voting':'submission',
-    records:results.map(record=>({...record,mine:record.member===member,
-      status:record.final_status??resolveReviewStatus(record.submission_kind,record.approvals,record.required_approvals),
+    records:results.map(record=>({...record,required_approvals:requiredApprovals(record.eligible_voters),mine:record.member===member,
+      status:record.final_status??resolveReviewStatus(record.submission_kind,record.approvals,requiredApprovals(record.eligible_voters)),
       final:record.finalized_at!==null}))});
 }
 
-// Invoked at KST noon. Inactive days are also materialized, so non-submission
+// Invoked at the KST deadlines. Inactive days are also materialized, so non-submission
 // is recorded even when nobody opens the app that day.
 export async function finalizeDueReviews(db, now=Date.now()) {
   const day=koreanDay(now-DAY_MS);
@@ -223,6 +249,9 @@ export async function finalizeDueReviews(db, now=Date.now()) {
     WHERE joined_day<=? AND (left_day IS NULL OR left_day>?)`,day,day).all();
   for(const {room} of results){
     await ensureDay(db,room,day);
-    await finalizeDay(db,room,day,now);
   }
+  // Recover outstanding submissions even if a scheduled run was missed.
+  const {results:pending}=await stmt(db,`SELECT room,MIN(day) AS firstDay,MAX(day) AS lastDay
+    FROM review_records WHERE finalized_at IS NULL AND day<=? GROUP BY room`,day).all();
+  for(const {room,firstDay,lastDay} of pending)await finalizeRange(db,room,firstDay,lastDay,now);
 }

@@ -11,5 +11,8 @@ java -cp "$Tools/lib/d8.jar" com.android.tools.r8.D8 --min-api 29 --lib $Android
 Push-Location $dir
 try { & "$Tools/aapt.exe" add base.apk classes.dex } finally { Pop-Location }
 & "$Tools/zipalign.exe" -f 4 "$dir/base.apk" "$dir/aligned.apk"
-java -jar "$Tools/lib/apksigner.jar" sign --ks $Key --ks-pass env:APK_PASS --out ../Ounwan.apk "$dir/aligned.apk"
-java -jar "$Tools/lib/apksigner.jar" verify --verbose ../Ounwan.apk
+java -jar "$Tools/lib/apksigner.jar" sign --ks $Key --ks-pass env:APK_PASS --out ../TVA-Fit.apk "$dir/aligned.apk"
+java -jar "$Tools/lib/apksigner.jar" verify --verbose ../TVA-Fit.apk
+
+# Earlier installations require this release asset name.
+Copy-Item ../TVA-Fit.apk ../Ounwan.apk -Force

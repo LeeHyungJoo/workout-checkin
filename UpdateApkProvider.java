@@ -19,12 +19,12 @@ public final class UpdateApkProvider extends ContentProvider {
     }
 
     static File apk(Context context) {
-        return new File(directory(context), "Ounwan.apk");
+        return new File(directory(context), "TVA-Fit.apk");
     }
 
     private boolean valid(Uri uri) {
         return uri != null && (getContext().getPackageName() + ".updates").equals(uri.getAuthority())
-            && "/Ounwan.apk".equals(uri.getPath());
+            && "/TVA-Fit.apk".equals(uri.getPath());
     }
 
     @Override public boolean onCreate() { return true; }
@@ -44,7 +44,7 @@ public final class UpdateApkProvider extends ContentProvider {
         String[] columns = projection == null ? new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE} : projection;
         Object[] values = new Object[columns.length];
         for (int i = 0; i < columns.length; i++) {
-            if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) values[i] = "Ounwan.apk";
+            if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) values[i] = "TVA-Fit.apk";
             else if (OpenableColumns.SIZE.equals(columns[i])) values[i] = apk(getContext()).length();
         }
         MatrixCursor cursor = new MatrixCursor(columns);
