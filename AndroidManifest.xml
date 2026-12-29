@@ -2,7 +2,7 @@
 <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-<application android:label="TVA-Fit" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:enableOnBackInvokedCallback="false" android:usesCleartextTraffic="false">
+<application android:icon="@mipmap/tva_fit" android:label="TVA-Fit" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:enableOnBackInvokedCallback="false" android:usesCleartextTraffic="false">
 <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity>

@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     }
    }
    public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
+    if((HOME+"tva-fit-icon.png").equals(r.getUrl().toString()))try{return new WebResourceResponse("image/png",null,getAssets().open("tva-fit-icon.png"));}catch(IOException e){throw new IllegalStateException(e);}
     if(HOME.equals(r.getUrl().toString()))try{return new WebResourceResponse("text/html","UTF-8",getAssets().open("index.html"));}catch(IOException e){throw new IllegalStateException(e);}
     return null;
    }

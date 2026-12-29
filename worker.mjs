@@ -1,6 +1,7 @@
 import {logFailure} from './incident-log.mjs'
 import {modeAction,guardGroupReview,ensureSingleGroup} from './mode.mjs'
 import page from './index.html'
+import mascotIcon from './tva-fit-icon.png'
 import {accountIdentity,accountAction,googleCallback,groupAction,groupList,googleReady} from './accounts.mjs'
 import {handleReview,finalizeDueReviews} from './review.mjs'
 import {photoClientScript,parsePhotoSubmission,MAX_MULTIPART_BYTES} from './photo-auth.mjs'
@@ -13,6 +14,7 @@ export default {
     const headers = {'Cache-Control':'no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff'}
     const response = (status, body=null, type='text/plain') => new Response(body,{status,headers:{...headers,'Content-Type':type}})
     const url = new URL(request.url)
+    if(url.pathname==='/tva-fit-icon.png'&&request.method==='GET')return response(200,mascotIcon,'image/png')
     if (url.pathname==='/' && request.method==='GET') return response(200,page,'text/html;charset=utf-8')
     if(url.pathname==='/auth/google/callback'&&request.method==='GET'){
       operation='googleCallback';let success,callbackCode='request_failed'

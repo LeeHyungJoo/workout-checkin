@@ -22,6 +22,7 @@ db.exec(readFileSync(new URL('migration-review-notices.sql',import.meta.url),'ut
 const reviewDb=sqliteAdapter(db)
 const accountEnv={DB:reviewDb,GOOGLE_CLIENT_ID:process.env.GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET:process.env.GOOGLE_CLIENT_SECRET}
 db.exec(readFileSync(new URL('migration-incident-reports.sql',import.meta.url),'utf8'))
+const mascotIcon=readFileSync(new URL('tva-fit-icon.png',import.meta.url))
 const page=readFileSync(new URL('index.html',import.meta.url))
 export const server=createServer(async(req,res)=>{
  const receivedAt=Date.now()
@@ -29,6 +30,7 @@ export const server=createServer(async(req,res)=>{
     const failure=(status,reason)=>logFailure(operation,status,reason,process.env,reviewDb)
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Frame-Options','DENY')
+ if(req.url==='/tva-fit-icon.png'&&req.method==='GET'){res.setHeader('Content-Type','image/png');return res.end(mascotIcon)}
  if(req.url==='/'&&req.method==='GET'){res.setHeader('Content-Type','text/html;charset=utf-8');return res.end(page)}
  const url=new URL(req.url,'http://'+req.headers.host)
  if(url.pathname==='/auth/google/callback'&&req.method==='GET'){operation='googleCallback';let success,callbackCode='request_failed'

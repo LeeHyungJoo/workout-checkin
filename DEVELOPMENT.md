@@ -37,7 +37,9 @@ npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-incident-
 npx.cmd wrangler@4 deploy
 ```
 
-Google 전용 로그인 전환 시 위 배포가 성공하면 아래 명령을 한 번 실행합니다. 미연동 회원의 기록과 투표를 삭제하고, 남은 그룹원의 미마감 투표 기준과 그룹장을 정리합니다. 실행 중이던 로그인은 다시 시작해야 할 수 있습니다.
+Google 로그인 전환은 기존 D1을 그대로 사용합니다. 이전 버전에서 연동을 마친 회원은 Google의 식별자(google_sub)로 기존 account_users.member를 찾습니다. 운동·소명·투표·알림·그룹 소속과 그룹장 권한은 이 ID를 계속 참조하므로 복사나 ID 재발급이 필요하지 않습니다. 처음 가입하는 계정에만 새 ID를 부여합니다.
+
+아래 명령은 미연동 회원 전체를 삭제하기로 별도 결정했을 때만 사용합니다. 연동 회원의 기록을 이어받는 절차에서는 실행하지 않습니다. 특정 사용자나 그룹을 예외로 남기는 기능도 없습니다.
 
 ~~~powershell
 npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-purge-non-google.sql
