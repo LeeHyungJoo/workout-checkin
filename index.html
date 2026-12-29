@@ -65,7 +65,7 @@
 <form id="recordForm" class="card" hidden><div class="line"><h2 id="formTitle">운동 기록</h2><button id="closeForm" class="small" type="button">닫기</button></div>
 <div id="activityFields" class="line"><label style="flex:1">운동 종류<select id="activity"><option>헬스</option><option>러닝</option><option>걷기</option><option>자전거</option><option>수영</option><option>요가</option><option>등산</option><option>기타</option></select></label><label style="flex:1">시간 (분)<input id="minutes" type="number" min="1" max="1440" placeholder="30"></label></div>
 <label id="reviewReasonLabel">메모<textarea id="reviewReason" maxlength="140" rows="2" placeholder="선택"></textarea></label>
-<div id="proofFields" hidden><label><span id="photoLabel">인증 자료</span><input id="reviewFile" type="file" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"></label><p id="reviewFileHint" class="caption"></p><div id="photoVerify" class="photo-verify" hidden><img id="reviewPreview" alt="사진 미리보기" hidden><p id="captureTime" class="capture-time"></p><p id="photoVerdict" class="photo-verdict"></p></div></div>
+<div id="proofFields" hidden><label><span id="photoLabel">인증 자료</span><input id="reviewFile" type="file" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"></label><p id="reviewFileHint" class="caption"></p><div id="safariPhotoHelp" class="card" style="margin:10px 0;padding:12px" hidden><h3>사진 첨부가 안 되나요?</h3><p class="caption">카카오톡 메뉴에서 Safari로 열거나, 링크를 복사해 Safari 주소창에 붙여넣으세요. 그룹 인증은 원본 사진을 선택하세요.</p><button id="copySafariLink" type="button" class="outline full">웹 주소 복사</button><input id="safariLink" type="url" readonly hidden aria-label="Safari에서 열 주소"><p id="safariCopyStatus" class="caption" role="status"></p></div><div id="photoVerify" class="photo-verify" hidden><img id="reviewPreview" alt="사진 미리보기" hidden><p id="captureTime" class="capture-time"></p><p id="photoVerdict" class="photo-verdict"></p></div></div>
 <button id="reviewSend" class="primary full" type="submit">저장</button><div id="formMessage" class="message" role="status"></div></form>
 <div class="card"><div class="line"><h2>이번 달</h2><button data-page="calendar" class="small">내 기록 ›</button></div><div class="stat-grid" style="margin-top:12px"><div><span class="caption">운동 인정일</span><strong id="homeDays">—</strong></div><div><span class="caption" id="homeMetricLabel">운동 시간</span><strong id="homeMetric">—</strong></div></div></div>
 </section>
@@ -86,6 +86,14 @@ function showNotice(text){
 }
 const $=id=>document.getElementById(id)
 const offline=location.hostname==='offline.invalid'
+const iosDevice=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1)
+const kakaoIOS=iosDevice&&/KAKAOTALK/i.test(navigator.userAgent)
+const safariPhotoTip='사진이 계속 실패하면 Safari에서 열고 원본을 선택하세요.'
+$('copySafariLink').onclick=async()=>{
+ const url=location.origin+'/'
+ try{await navigator.clipboard.writeText(url);$('safariCopyStatus').textContent='복사 완료 · Safari 주소창에 붙여넣기'}
+ catch{const input=$('safariLink');input.value=url;input.hidden=false;input.focus();input.select();input.setSelectionRange(0,url.length);$('safariCopyStatus').textContent='주소를 길게 눌러 복사하세요.'}
+}
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 const dayNow=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10)
 let token=localStorage.token||=random(),session=localStorage.session||'',androidApp=false
@@ -274,7 +282,8 @@ function openForm(kind){
  $('reviewReason').required=kind==='excuse';$('reviewReason').maxLength=kind==='excuse'?500:140
  $('proofFields').hidden=false;$('reviewFile').required=mode.kind==='group'
  $('photoLabel').textContent=mode.kind==='solo'?'운동 사진 (선택)':'인증 자료'
- $('reviewFile').accept=kind==='excuse'?'image/jpeg,image/png,application/pdf':'image/jpeg,image/png,image/heic,image/heif,.heic,.heif'
+ $('reviewFile').accept=kind==='excuse'?'image/jpeg,image/png,application/pdf':kakaoIOS?'image/*,.heic,.heif':'image/jpeg,image/png,image/heic,image/heif,.heic,.heif'
+ $('safariPhotoHelp').hidden=!kakaoIOS;$('safariLink').hidden=true;$('safariCopyStatus').textContent=''
  $('reviewFileHint').textContent=mode.kind==='solo'?'나만 볼 수 있습니다.':kind==='excuse'?'JPG · PNG · PDF':'촬영 후 6시간 미만'
  $('reviewSend').textContent=mode.kind==='solo'?'저장':'제출';$('reviewSend').disabled=mode.kind==='group'
  $('formMessage').textContent='';$('recordForm').scrollIntoView({behavior:'smooth',block:'nearest'})
@@ -529,8 +538,11 @@ let photoSelection=null,photoGeneration=0,photoUrl='',photoToolsPromise=null,hei
 function formatCapture(timestamp){
  return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(timestamp))+' KST'
 }
-function showPhotoVerdict(message,allowed){
- if(!allowed)showNotice(message)
+function showPhotoVerdict(message,allowed,browserFailure=false){
+ if(!allowed){
+  if(iosDevice&&browserFailure){$('safariPhotoHelp').hidden=false;showNotice(message+'\n'+safariPhotoTip)}
+  else showNotice(message)
+ }
  $('photoVerify').hidden=false
  $('photoVerdict').textContent=message
  $('photoVerdict').className='photo-verdict '+(allowed?'ok':'invalid')
@@ -556,7 +568,7 @@ function loadHeicDecoder(){
  if(window.heic2any)return Promise.resolve(window.heic2any)
  if(!heicPromise)heicPromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js'
+  script.src='/heic2any-0.0.4.min.js'
   script.integrity='sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL'
   script.crossOrigin='anonymous'
   script.onload=()=>window.heic2any?resolve(window.heic2any):reject(new Error('decoder'))
@@ -564,18 +576,35 @@ function loadHeicDecoder(){
  }).catch(error=>{heicPromise=null;throw error})
  return heicPromise
 }
+async function readPhotoBytes(blob){
+ if(typeof blob.arrayBuffer==='function'){try{return new Uint8Array(await blob.arrayBuffer())}catch{}}
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader()
+  reader.onload=()=>resolve(new Uint8Array(reader.result))
+  reader.onerror=reader.onabort=()=>reject(new Error('photo_read_failed'))
+  reader.readAsArrayBuffer(blob)
+ })
+}
+function loadBlobImage(blob){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(blob),image=new Image()
+  const failed=()=>{clearTimeout(timer);URL.revokeObjectURL(url);reject(new Error('photo_preview_failed'))}
+  const timer=setTimeout(failed,20000)
+  image.onload=()=>{clearTimeout(timer);resolve({blob,url,image})}
+  image.onerror=failed
+  image.src=url
+ })
+}
 async function decodeBlob(file,format){
- let blob=file,url=URL.createObjectURL(blob),image=new Image()
- try{image.src=url;await image.decode();return {blob,url,image}}
+ try{return await loadBlobImage(file)}
  catch(error){
-  URL.revokeObjectURL(url)
-  if(format!=='heic')throw error
+  if(format!=='heic'){
+   const tools=await loadPhotoTools()
+   if(tools.photoFormat(await readPhotoBytes(file.slice(0,256)))!=='heic')throw error
+  }
   const converter=await loadHeicDecoder()
   const converted=await converter({blob:file,toType:'image/jpeg',quality:0.86})
-  blob=Array.isArray(converted)?converted[0]:converted
-  url=URL.createObjectURL(blob);image=new Image()
-  try{image.src=url;await image.decode();return {blob,url,image}}
-  catch(error){URL.revokeObjectURL(url);throw error}
+  return loadBlobImage(Array.isArray(converted)?converted[0]:converted)
  }
 }
 function compressReviewImage(image){
@@ -601,7 +630,7 @@ $('reviewFile').onchange=async()=>{
    if(generation!==photoGeneration){URL.revokeObjectURL(decoded.url);return}
    photoUrl=decoded.url;$('reviewPreview').src=photoUrl;$('reviewPreview').hidden=false;$('captureTime').textContent=''
    photoSelection={file,allowed:true,image:decoded.image};showPhotoVerdict('첨부 완료',true)
-  }catch(error){if(generation===photoGeneration){$('captureTime').textContent='';showPhotoVerdict(photoMessages[error.message]||'사진 읽기 실패 · 재선택',false)}}
+  }catch(error){if(generation===photoGeneration){$('captureTime').textContent='';showPhotoVerdict(photoMessages[error.message]||'사진 읽기 실패 · 재선택',false,error.message!=='photo_too_large')}}
   return
  }
  if(reviewKind==='excuse'){$('reviewSend').disabled=false;return}
@@ -610,7 +639,7 @@ $('reviewFile').onchange=async()=>{
  try{
   const tools=await loadPhotoTools()
   if(file.size>tools.MAX_ORIGINAL_BYTES){showPhotoVerdict(photoMessages.photo_too_large,false);return}
-  const meta=await tools.inspectPhoto(new Uint8Array(await file.arrayBuffer()))
+  const meta=await tools.inspectPhoto(await readPhotoBytes(file))
   if(generation!==photoGeneration)return
   $('captureTime').textContent=Number.isFinite(meta.capturedAt)?'촬영 시각 '+formatCapture(meta.capturedAt)+(meta.offsetSource==='kst_default'?' (시간대 미기록, KST 적용)':' · 원본 시간대 '+meta.timezone):'촬영 시각 확인 불가'
   let clock=null
@@ -627,9 +656,9 @@ $('reviewFile').onchange=async()=>{
   }catch(error){if(generation!==photoGeneration)return}
   const allowed=Boolean(verdict.ok&&decoded)
   photoSelection={file,allowed,image:decoded?.image||null}
-  showPhotoVerdict(allowed?'인증 가능':!verdict.ok?(photoMessages[verdict.error]||'서버 시각 확인 실패 · 재선택'):'미리보기 실패 · JPEG/PNG 선택',allowed)
+  showPhotoVerdict(allowed?'인증 가능':!verdict.ok?(photoMessages[verdict.error]||'서버 시각 확인 실패 · 재선택'):'미리보기 실패 · 사진 재선택',allowed,!decoded||['photo_no_exif','photo_invalid_exif','photo_type','clock_unavailable'].includes(verdict.error))
  }catch(error){
-  if(generation===photoGeneration){$('captureTime').textContent='촬영 시각 확인 불가';showPhotoVerdict('사진 분석 실패 · 재선택',false)}
+  if(generation===photoGeneration){$('captureTime').textContent='촬영 시각 확인 불가';showPhotoVerdict('사진 분석 실패 · 재선택',false,true)}
  }
 }
 
@@ -671,7 +700,10 @@ $('recordForm').onsubmit=async event=>{
    await request('reviewSubmit',{room:latest.group.room,day:latest.today,kind,reason:note,activity,minutes,note,evidence,original})
   }else throw new Error('choose_group')
   closeForm()
- }catch(error){$('formMessage').textContent=reportError(error);return}
+ }catch(error){
+  if(iosDevice&&$('reviewFile').files.length&&['photo_no_exif','photo_invalid_exif','photo_type','photo_missing','photo_read_failed','photo_preview_failed','server_error','internal_error'].includes(error.message)){$('safariPhotoHelp').hidden=false;showNotice(safariPhotoTip)}
+  $('formMessage').textContent=reportError(error);return
+ }
  finally{busy=false;if(mode&&mode.today!==dayNow()&&!$('recordForm').hidden)void refresh();$('reviewSend').disabled=draftMode?.kind==='solo'?Boolean($('reviewFile').files.length&&!photoSelection?.allowed):draftMode?.kind==='group'&&(kind==='workout'?!photoSelection?.allowed:!$('reviewFile').files.length)}
  await refresh()
 }

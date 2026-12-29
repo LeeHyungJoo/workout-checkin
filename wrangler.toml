@@ -5,7 +5,7 @@ workers_dev = true
 
 [[rules]]
 type = "Text"
-globs = ["**/*.html"]
+globs = ["**/*.html", "**/heic2any.min.js.txt"]
 fallthrough = true
 
 [[rules]]

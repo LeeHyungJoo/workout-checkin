@@ -76,6 +76,8 @@ if(import.meta.main){
  runInNewContext(photoClientScript(),browser)
  const client=browser.window.TVAFitPhoto
  assert.ok(client)
+ assert.equal(client.photoFormat(makeJpegExif(dateExifAt(now-1000))), 'jpeg')
+ assert.equal(client.photoFormat(makePngExif(dateExifAt(now-1000))), 'png')
  const browserPhoto=await client.inspectPhoto(makeJpegExif(dateExifAt(now-1000),'+09:00'))
  assert.equal(client.assessCapture(browserPhoto,now).ok,true)
  assert.equal(client.assessCapture(browserPhoto,now+21600000).error,'photo_too_old')

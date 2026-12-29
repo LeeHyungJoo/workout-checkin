@@ -100,7 +100,7 @@ export function photoClientScript(){
     'const MAX_ORIGINAL_BYTES='+MAX_ORIGINAL_BYTES+',SIX_HOURS='+SIX_HOURS+',KST_OFFSET='+JSON.stringify(KST_OFFSET)+
     ',PHOTO_TAGS='+JSON.stringify(PHOTO_TAGS)+';\n'+
     [photoFormat,normalizedOffset,parseCaptureTime,inspectPhoto,assessCapture].map(fn=>fn.toString()).join('\n')+
-    '\nwindow.OunwanPhoto=window.TVAFitPhoto={inspectPhoto,assessCapture,MAX_ORIGINAL_BYTES};\n})();';
+    '\nwindow.OunwanPhoto=window.TVAFitPhoto={inspectPhoto,assessCapture,photoFormat,MAX_ORIGINAL_BYTES};\n})();';
 }
 
 export async function parsePhotoSubmission(bytes,contentType){
