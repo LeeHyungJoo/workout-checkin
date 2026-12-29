@@ -38,6 +38,7 @@ npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-email-not
 # 이메일 큐를 처음 업그레이드할 때 한 번만 실행합니다.
 npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-mail-expiry.sql
 npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-incident-reports.sql
+npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file migration-solo-photos.sql
 npx.cmd wrangler@4 deploy
 ```
 

@@ -93,8 +93,9 @@ async function myRecords(db,member,month,now){
     WHERE member=? AND joined_day<? AND (left_day IS NULL OR left_day>?)`,member,end,first).all()
   // Reuse the normal monthly finalization and roster logic for each historical group.
   for(const {room} of rooms)await handleReview(db,member,{action:'reviewMonth',room,month},now)
-  const {results:solo}=await modeSql(db,`SELECT day,activity,minutes,note FROM solo_records
-    WHERE member=? AND day>=? AND day<? ORDER BY day DESC,created_at DESC`,member,first,end).all()
+  const {results:solo}=await modeSql(db,`SELECT r.day,r.activity,r.minutes,r.note,
+    EXISTS(SELECT 1 FROM solo_record_photos p WHERE p.member=r.member AND p.entry_id=r.entry_id) AS hasPhoto
+    FROM solo_records r WHERE r.member=? AND r.day>=? AND r.day<? ORDER BY r.day DESC,r.created_at DESC`,member,first,end).all()
   const {results:review}=await modeSql(db,`SELECT r.day,r.submission_kind,r.reason,r.final_status,r.finalized_at,
     COALESCE(s.name,'그룹 '||g.code) AS groupName
     FROM review_records r JOIN groups g ON g.room=r.room LEFT JOIN group_settings s ON s.room=r.room
@@ -144,15 +145,22 @@ export async function modeAction(db,identity,data,now,googleConfigured){
     if(!Number.isFinite(from)||koreanDay(from)!==day||day>koreanDay(now))return modeError(400,'invalid_day')
     const {results:posts}=await modeSql(db,'SELECT image AS evidence FROM posts WHERE author=? AND time>=? AND time<? ORDER BY time DESC',member,from,from+86400000).all()
     const {results:reviews}=await modeSql(db,'SELECT evidence FROM review_records WHERE member=? AND day=? AND evidence IS NOT NULL',member,day).all()
-    return modeOk({evidence:[...reviews,...posts].map(row=>row.evidence).filter(Boolean)})
+    const {results:solo}=await modeSql(db,`SELECT p.image AS evidence FROM solo_record_photos p
+      JOIN solo_records r ON r.member=p.member AND r.entry_id=p.entry_id
+      WHERE r.member=? AND r.day=? ORDER BY r.created_at DESC`,member,day).all()
+    return modeOk({evidence:[...solo,...reviews,...posts].map(row=>row.evidence).filter(Boolean)})
   }
   if(data.action==='soloAdd'){
 
     const mode=await currentMode(db,member,now)
     if(mode.kind!=='solo')return modeError(409,mode.kind==='choose'?'choose_group':'group_review_required')
     if(!validActivity(data)||typeof data.entryId!=='string'||!/^[a-f0-9]{32}$/.test(data.entryId))return modeError(400,'invalid_record')
-    await modeSql(db,`INSERT OR IGNORE INTO solo_records(member,entry_id,day,activity,minutes,note,created_at)
-      VALUES(?,?,?,?,?,?,?)`,member,data.entryId,mode.today,data.activity.trim(),data.minutes,data.note.trim(),now).run()
+    const image=data.image
+    if(image!==undefined&&(typeof image!=='string'||image.length>1200000||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image)))return modeError(400,'invalid_record')
+    const record=modeSql(db,`INSERT OR IGNORE INTO solo_records(member,entry_id,day,activity,minutes,note,created_at)
+      VALUES(?,?,?,?,?,?,?)`,member,data.entryId,mode.today,data.activity.trim(),data.minutes,data.note.trim(),now)
+    if(image)await db.batch([record,modeSql(db,'INSERT OR IGNORE INTO solo_record_photos(member,entry_id,image) VALUES(?,?,?)',member,data.entryId,image)])
+    else await record.run()
     return modeOk({day:mode.today,status:approval})
   }
   return modeError(400,'invalid_action')

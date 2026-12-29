@@ -65,7 +65,7 @@
 <form id="recordForm" class="card" hidden><div class="line"><h2 id="formTitle">운동 기록</h2><button id="closeForm" class="small" type="button">닫기</button></div>
 <div id="activityFields" class="line"><label style="flex:1">운동 종류<select id="activity"><option>헬스</option><option>러닝</option><option>걷기</option><option>자전거</option><option>수영</option><option>요가</option><option>등산</option><option>기타</option></select></label><label style="flex:1">시간 (분)<input id="minutes" type="number" min="1" max="1440" placeholder="30"></label></div>
 <label id="reviewReasonLabel">메모<textarea id="reviewReason" maxlength="140" rows="2" placeholder="선택"></textarea></label>
-<div id="proofFields" hidden><label>인증 자료<input id="reviewFile" type="file" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"></label><p id="reviewFileHint" class="caption"></p><div id="photoVerify" class="photo-verify" hidden><img id="reviewPreview" alt="사진 미리보기" hidden><p id="captureTime" class="capture-time"></p><p id="photoVerdict" class="photo-verdict"></p></div></div>
+<div id="proofFields" hidden><label><span id="photoLabel">인증 자료</span><input id="reviewFile" type="file" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"></label><p id="reviewFileHint" class="caption"></p><div id="photoVerify" class="photo-verify" hidden><img id="reviewPreview" alt="사진 미리보기" hidden><p id="captureTime" class="capture-time"></p><p id="photoVerdict" class="photo-verdict"></p></div></div>
 <button id="reviewSend" class="primary full" type="submit">저장</button><div id="formMessage" class="message" role="status"></div></form>
 <div class="card"><div class="line"><h2>이번 달</h2><button data-page="calendar" class="small">내 기록 ›</button></div><div class="stat-grid" style="margin-top:12px"><div><span class="caption">운동 인정일</span><strong id="homeDays">—</strong></div><div><span class="caption" id="homeMetricLabel">운동 시간</span><strong id="homeMetric">—</strong></div></div></div>
 </section>
@@ -272,9 +272,10 @@ function openForm(kind){
  $('activityFields').hidden=kind==='excuse';$('minutes').required=kind==='workout'
  $('reviewReasonLabel').firstChild.textContent=kind==='excuse'?'소명 사유':'메모'
  $('reviewReason').required=kind==='excuse';$('reviewReason').maxLength=kind==='excuse'?500:140
- $('proofFields').hidden=mode.kind!=='group';$('reviewFile').required=mode.kind==='group'
+ $('proofFields').hidden=false;$('reviewFile').required=mode.kind==='group'
+ $('photoLabel').textContent=mode.kind==='solo'?'운동 사진 (선택)':'인증 자료'
  $('reviewFile').accept=kind==='excuse'?'image/jpeg,image/png,application/pdf':'image/jpeg,image/png,image/heic,image/heif,.heic,.heif'
- $('reviewFileHint').textContent=kind==='excuse'?'JPG · PNG · PDF':'촬영 후 6시간 미만'
+ $('reviewFileHint').textContent=mode.kind==='solo'?'나만 볼 수 있습니다.':kind==='excuse'?'JPG · PNG · PDF':'촬영 후 6시간 미만'
  $('reviewSend').textContent=mode.kind==='solo'?'저장':'제출';$('reviewSend').disabled=mode.kind==='group'
  $('formMessage').textContent='';$('recordForm').scrollIntoView({behavior:'smooth',block:'nearest'})
 }
@@ -511,7 +512,7 @@ function renderCalendar(){
 let evidenceGeneration=0
 async function loadRecordEvidence(){
  const id=++evidenceGeneration,day=selectedDate,list=$('recordEvidence');list.replaceChildren()
- if(offline||loginNeeded||!history.some(r=>r.day===day&&r.source!=='solo'))return
+ if(offline||loginNeeded||!history.some(r=>r.day===day&&(r.source!=='solo'||r.hasPhoto)))return
  try{const result=await request('recordEvidence',{day});if(id!==evidenceGeneration||day!==selectedDate)return;for(const evidence of result.evidence){if(evidence.startsWith('data:image/')){const img=document.createElement('img');img.src=evidence;img.alt='이전 인증 사진';img.style='display:block;width:100%;border-radius:10px;margin-top:8px';list.append(img)}else if(evidence.startsWith('data:application/pdf')){const a=document.createElement('a');a.href=evidence;a.download='evidence.pdf';a.textContent='근거 PDF';list.append(a)}}}catch(e){if(id===evidenceGeneration&&day===selectedDate)reportError(e)}
 }
 
@@ -592,7 +593,17 @@ $('reviewFile').onchange=async()=>{
  if(photoUrl)URL.revokeObjectURL(photoUrl)
  photoUrl='';photoSelection=null;$('reviewPreview').hidden=true;$('reviewPreview').removeAttribute('src')
  $('reviewSend').disabled=true;$('photoVerify').hidden=true
- if(!file)return
+ if(!file){$('reviewSend').disabled=draftMode?.kind!=='solo';return}
+ if(draftMode?.kind==='solo'){
+  try{
+   if(file.size>20*1024*1024)throw new Error('photo_too_large')
+   const decoded=await decodeBlob(file,/heic|heif/i.test(file.type)||/\.hei[cf]$/i.test(file.name)?'heic':null)
+   if(generation!==photoGeneration){URL.revokeObjectURL(decoded.url);return}
+   photoUrl=decoded.url;$('reviewPreview').src=photoUrl;$('reviewPreview').hidden=false;$('captureTime').textContent=''
+   photoSelection={file,allowed:true,image:decoded.image};showPhotoVerdict('첨부 완료',true)
+  }catch(error){if(generation===photoGeneration){$('captureTime').textContent='';showPhotoVerdict(photoMessages[error.message]||'사진 읽기 실패 · 재선택',false)}}
+  return
+ }
  if(reviewKind==='excuse'){$('reviewSend').disabled=false;return}
  $('photoVerify').hidden=false;$('captureTime').textContent='촬영 시각 확인 중'
  $('photoVerdict').textContent='EXIF 확인 중…';$('photoVerdict').className='photo-verdict'
@@ -638,7 +649,10 @@ $('recordForm').onsubmit=async event=>{
  try{
   if(draftMode?.kind==='solo'){
    await submissionMode()
-   await request('soloAdd',{entryId,activity,minutes,note})
+   const file=$('reviewFile').files[0]
+   if(file&&(!photoSelection?.allowed||photoSelection.file!==file))throw new Error('invalid_record')
+   const image=file?compressReviewImage(photoSelection.image):undefined
+   await request('soloAdd',{entryId,activity,minutes,note,image})
   }else if(draftMode?.kind==='group'){
    const file=$('reviewFile').files[0]
    if(!file)throw new Error('invalid_submission')
@@ -658,7 +672,7 @@ $('recordForm').onsubmit=async event=>{
   }else throw new Error('choose_group')
   closeForm()
  }catch(error){$('formMessage').textContent=reportError(error);return}
- finally{busy=false;if(mode&&mode.today!==dayNow()&&!$('recordForm').hidden)void refresh();$('reviewSend').disabled=draftMode?.kind==='group'&&(kind==='workout'?!photoSelection?.allowed:!$('reviewFile').files.length)}
+ finally{busy=false;if(mode&&mode.today!==dayNow()&&!$('recordForm').hidden)void refresh();$('reviewSend').disabled=draftMode?.kind==='solo'?Boolean($('reviewFile').files.length&&!photoSelection?.allowed):draftMode?.kind==='group'&&(kind==='workout'?!photoSelection?.allowed:!$('reviewFile').files.length)}
  await refresh()
 }
 // Keep the daily trace on its own canvas. Each frame samples the same source.

@@ -19,6 +19,7 @@ const existingColumns=new Set(db.prepare('PRAGMA table_info(review_records)').al
 for(const [name,type] of Object.entries(photoColumns))if(!existingColumns.has(name))db.exec('ALTER TABLE review_records ADD COLUMN '+name+' '+type)
 db.exec(readFileSync(new URL('migration-accounts.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('migration-single-group.sql',import.meta.url),'utf8'))
+db.exec(readFileSync(new URL('migration-solo-photos.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('migration-review-notices.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('migration-inbox.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('migration-email-notices.sql',import.meta.url),'utf8'))

@@ -8,7 +8,7 @@ try {
 
     $db = 'ounwan-workout'
     # These migrations only create missing tables, indexes and triggers.
-    foreach ($file in 'migration-review-notices.sql','migration-inbox.sql','migration-email-notices.sql','migration-incident-reports.sql') {
+    foreach ($file in 'migration-review-notices.sql','migration-inbox.sql','migration-email-notices.sql','migration-incident-reports.sql','migration-solo-photos.sql') {
         Invoke-Wrangler d1 execute $db --remote --file $file --yes
     }
     $query = "SELECT COUNT(*) AS present FROM pragma_table_info('notice_mail') WHERE name='expires_at'"

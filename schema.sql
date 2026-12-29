@@ -200,3 +200,11 @@ BEGIN
     JOIN review_days d ON d.room=r.room AND d.day=r.day
     WHERE e.member=NEW.recipient AND e.enabled=1 AND e.address<>'';
 END;
+
+CREATE TABLE IF NOT EXISTS solo_record_photos (
+  member TEXT NOT NULL,
+  entry_id TEXT NOT NULL,
+  image TEXT NOT NULL,
+  PRIMARY KEY(member,entry_id),
+  FOREIGN KEY(member,entry_id) REFERENCES solo_records(member,entry_id) ON DELETE CASCADE
+);
