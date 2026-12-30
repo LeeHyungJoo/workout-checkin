@@ -98,8 +98,9 @@ async function myRecords(db,member,month,now){
     EXISTS(SELECT 1 FROM solo_record_photos p WHERE p.member=r.member AND p.entry_id=r.entry_id) AS hasPhoto
     FROM solo_records r WHERE r.member=? AND r.day>=? AND r.day<? ORDER BY r.day DESC,r.created_at DESC`,member,first,end).all()
   const {results:review}=await modeSql(db,`SELECT r.room,r.day,r.submitted_at,r.submission_kind,r.reason,r.final_status,r.finalized_at,
-    COALESCE(s.name,'그룹 '||g.code) AS groupName
+    COALESCE(s.name,'그룹 '||g.code) AS groupName,COALESCE(v.revision,0) AS revision
     FROM review_records r JOIN groups g ON g.room=r.room LEFT JOIN group_settings s ON s.room=r.room
+    LEFT JOIN review_revisions v ON v.room=r.room AND v.day=r.day AND v.member=r.member
     WHERE r.member=? AND r.day>=? AND r.day<? ORDER BY r.day DESC`,member,first,end).all()
   const from=Date.parse(first+'T00:00:00+09:00'),until=Date.parse(end+'T00:00:00+09:00')
   const {results:posts}=await modeSql(db,`SELECT time,kind AS activity,minutes,note,
@@ -108,7 +109,7 @@ async function myRecords(db,member,month,now){
     WHERE p.author=? AND p.time>=? AND p.time<? ORDER BY p.time DESC`,member,from,until).all()
   return modeOk({today,month,records:[
     ...solo.map(row=>({...row,source:'solo',status:approval,final:true})),
-    ...review.map(row=>({day:row.day,room:row.room,submitted_at:row.submitted_at,source:'group',groupName:row.groupName,activity:row.submission_kind==='excuse'?'소명':row.submission_kind==='workout'?'운동 인증':'미제출',note:row.reason||'',status:row.final_status||'검증 중',final:row.finalized_at!==null})),
+    ...review.map(row=>({day:row.day,room:row.room,submitted_at:row.submitted_at,revision:row.revision,source:'group',groupName:row.groupName,activity:row.submission_kind==='excuse'?'소명':row.submission_kind==='workout'?'운동 인증':'미제출',note:row.reason||'',status:row.final_status||'검증 중',final:row.finalized_at!==null})),
     ...posts.map(row=>({...row,day:koreanDay(row.time),source:'legacy',status:'이전 기록',final:true}))
   ].sort((a,b)=>b.day.localeCompare(a.day))})
 }

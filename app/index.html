@@ -647,7 +647,7 @@ async function loadFeed(){
  catch(e){$('reviewStatus').textContent=reportError(e);$('reviewRows').replaceChildren()}
 }
 $('reviewDay').onchange=loadFeed
-function postActions(room,day,record){
+function postActions(room,day,record,allowEdit=true){
  const actions=document.createElement('div');actions.className='post-actions'
  const edit=()=>openForm(record.submission_kind,{day,record})
  const remove=()=>{
@@ -665,6 +665,7 @@ function postActions(room,day,record){
   ['게시물 수정','M4 20l4.5-1 12-12a2 2 0 0 0-3-3l-12 12L4 20z M15 6l3 3',edit],
   ['게시물 삭제','M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',remove]
  ]){
+  if(action===edit&&!allowEdit)continue
   const button=document.createElement('button');button.type='button';button.title=label;button.setAttribute('aria-label',label)
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),line=document.createElementNS(svg.namespaceURI,'path')
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');line.setAttribute('d',path);svg.append(line);button.append(svg)
@@ -781,7 +782,7 @@ function renderCalendar(){
  const list=$('recordList');list.replaceChildren()
  const records=history.filter(r=>r.day===selectedDate)
  if(!records.length){const empty=document.createElement('p');empty.className='caption';empty.textContent=copy.emptyDay;list.append(empty)}
- for(const record of records){const row=document.createElement('div');row.className='record-row';const line=document.createElement('div');line.className='line';const title=document.createElement('b');title.textContent=record.activity+(record.minutes?' '+record.minutes+'분':'');const key=variantFor(record);line.append(title);if(key)line.append(stateBadge(key));row.append(line);const detail=document.createElement('p');detail.className='caption';detail.textContent=description(record,key);row.append(detail);if(record.groupName){const name=document.createElement('p');name.className='caption';name.textContent=record.groupName;row.append(name)}if(record.note){const note=document.createElement('p');note.textContent=record.note;row.append(note)}if(record.image){const img=document.createElement('img');img.src=record.image;img.alt='이전 운동 사진';img.style='max-width:100%;border-radius:10px;margin-top:8px';row.append(img)}if(record.source==='group'&&!record.final&&record.submitted_at!=null)row.append(deleteSubmissionButton(record.room,record.day,record.submitted_at));list.append(row)}
+ for(const record of records){const row=document.createElement('div');row.className='record-row';const line=document.createElement('div');line.className='line';const title=document.createElement('b');title.textContent=record.activity+(record.minutes?' '+record.minutes+'분':'');const key=variantFor(record);line.append(title);if(key)line.append(stateBadge(key));row.append(line);const detail=document.createElement('p');detail.className='caption';detail.textContent=description(record,key);row.append(detail);if(record.groupName){const name=document.createElement('p');name.className='caption';name.textContent=record.groupName;row.append(name)}if(record.note){const note=document.createElement('p');note.textContent=record.note;row.append(note)}if(record.image){const img=document.createElement('img');img.src=record.image;img.alt='이전 운동 사진';img.style='max-width:100%;border-radius:10px;margin-top:8px';row.append(img)}if(record.source==='group'&&!record.final&&record.submitted_at!=null)row.append(postActions(record.room,record.day,record,false));list.append(row)}
  loadRecordEvidence()
 }
 let evidenceGeneration=0
