@@ -94,7 +94,7 @@ async function myRecords(db,member,month,now){
     WHERE member=? AND joined_day<? AND (left_day IS NULL OR left_day>?)`,member,end,first).all()
   // Reuse the normal monthly finalization and roster logic for each historical group.
   for(const {room} of rooms)await handleReview(db,member,{action:'reviewMonth',room,month},now)
-  const {results:solo}=await modeSql(db,`SELECT r.day,r.activity,r.minutes,r.note,
+  const {results:solo}=await modeSql(db,`SELECT r.day,r.entry_id AS entryId,r.activity,r.minutes,r.note,
     EXISTS(SELECT 1 FROM solo_record_photos p WHERE p.member=r.member AND p.entry_id=r.entry_id) AS hasPhoto
     FROM solo_records r WHERE r.member=? AND r.day>=? AND r.day<? ORDER BY r.day DESC,r.created_at DESC`,member,first,end).all()
   const {results:review}=await modeSql(db,`SELECT r.room,r.day,r.submitted_at,r.submission_kind,r.reason,r.final_status,r.finalized_at,
@@ -103,7 +103,7 @@ async function myRecords(db,member,month,now){
     LEFT JOIN review_revisions v ON v.room=r.room AND v.day=r.day AND v.member=r.member
     WHERE r.member=? AND r.day>=? AND r.day<? ORDER BY r.day DESC`,member,first,end).all()
   const from=Date.parse(first+'T00:00:00+09:00'),until=Date.parse(end+'T00:00:00+09:00')
-  const {results:posts}=await modeSql(db,`SELECT time,kind AS activity,minutes,note,
+  const {results:posts}=await modeSql(db,`SELECT p.id AS entryId,time,kind AS activity,minutes,note,
     COALESCE(s.name,'그룹 '||g.code,'이전 기록') AS groupName
     FROM posts p LEFT JOIN groups g ON g.room=p.room LEFT JOIN group_settings s ON s.room=p.room
     WHERE p.author=? AND p.time>=? AND p.time<? ORDER BY p.time DESC`,member,from,until).all()
@@ -142,14 +142,26 @@ export async function modeAction(db,identity,data,now,googleConfigured){
     if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day))return modeError(400,'invalid_day')
     const from=Date.parse(day+'T00:00:00+09:00')
     if(!Number.isFinite(from)||koreanDay(from)!==day||day>koreanDay(now))return modeError(400,'invalid_day')
-    const {results:posts}=await modeSql(db,'SELECT image AS evidence FROM posts WHERE author=? AND time>=? AND time<? ORDER BY time DESC',member,from,from+86400000).all()
-    const {results:reviews}=await modeSql(db,'SELECT evidence FROM review_records WHERE member=? AND day=? AND evidence IS NOT NULL',member,day).all()
+    const {results:posts}=await modeSql(db,'SELECT id AS entryId,image AS evidence FROM posts WHERE author=? AND time>=? AND time<? ORDER BY time DESC',member,from,from+86400000).all()
+    const {results:reviews}=await modeSql(db,'SELECT room,evidence FROM review_records WHERE member=? AND day=? AND evidence IS NOT NULL',member,day).all()
     const {results:solo}=await modeSql(db,`WITH photos AS (
       SELECT member,entry_id,0 AS slot,image FROM solo_record_photos WHERE member=?
       UNION ALL SELECT member,entry_id,slot,image FROM solo_extra_photos WHERE member=?
-    ) SELECT p.image AS evidence FROM photos p JOIN solo_records r ON r.member=p.member AND r.entry_id=p.entry_id
+    ) SELECT p.entry_id AS entryId,p.image AS evidence FROM photos p JOIN solo_records r ON r.member=p.member AND r.entry_id=p.entry_id
       WHERE r.member=? AND r.day=? ORDER BY r.created_at DESC,r.entry_id,p.slot`,member,member,member,day).all()
     await expandReviewEvidence(db,reviews)
+    if(data.byRecord===true){
+      const albums=new Map()
+      for(const row of solo){
+        if(!albums.has(row.entryId))albums.set(row.entryId,[])
+        albums.get(row.entryId).push(row.evidence)
+      }
+      return modeOk({records:[
+        ...Array.from(albums,([key,files])=>({source:'solo',key,files})),
+        ...reviews.map(row=>({source:'group',key:row.room,files:[row.evidence,...(row.additionalEvidence||[])].filter(Boolean)})),
+        ...posts.filter(row=>row.evidence).map(row=>({source:'legacy',key:row.entryId,files:[row.evidence]}))
+      ]})
+    }
     return modeOk({evidence:[...solo,...reviews,...posts].flatMap(row=>[row.evidence,...(row.additionalEvidence||[])]).filter(Boolean)})
   }
   if(data.action==='soloAdd'){

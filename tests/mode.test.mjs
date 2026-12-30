@@ -36,6 +36,10 @@ assert.equal((await call('soloAdd',{...soloAlbum,images:[...soloImages,image]}))
 assert.equal((await call('soloAdd',soloAlbum)).status,200)
 assert.equal((await call('soloAdd',{...soloAlbum,images:soloImages.slice().reverse()})).status,200)
 assert.deepEqual((await call('recordEvidence',{day:'2026-12-28'})).body.evidence,[image,...soloImages])
+assert.deepEqual((await call('recordEvidence',{day:'2026-12-28',byRecord:true})).body.records,[
+ {source:'solo',key:photoWorkout.entryId,files:[image]},
+ {source:'solo',key:soloAlbum.entryId,files:soloImages}
+])
 assert.equal((await currentMode(db,'solo',next)).kind,'group')
 assert.equal((await ensureSingleGroup(db,'solo',other,now)).body.error,'single_group_limit')
 assert.equal((await call('soloAdd',{...workout,entryId:'d'.repeat(32)},next)).body.error,'group_review_required')

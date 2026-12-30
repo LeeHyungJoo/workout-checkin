@@ -59,7 +59,7 @@
 .member-copy{flex:1;min-width:0}.member-copy strong,.member-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.member-row .pill{flex:none}#noticeText{overflow-wrap:anywhere}#directory summary{cursor:pointer}
 .demographics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.demographics select{width:100%;min-width:0}.demographics .visibility{display:flex;align-items:center;gap:6px}.visibility input{width:auto;margin:0}
 #attachmentList{display:grid;gap:6px}.attachment-row{display:flex;gap:8px;align-items:center;min-width:0}.attachment-row img{width:48px;height:48px;object-fit:cover;border-radius:6px}.attachment-row span{flex:1;overflow-wrap:anywhere}.attachment-row button{width:auto}
-.post-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}.post-actions button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px}.post-actions button:focus-visible,.post-actions button:hover{color:var(--ink);border-color:currentColor}.post-actions svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.post-actions{display:flex;justify-content:flex-end;width:100%;gap:6px;margin-top:6px}.post-actions button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px}.post-actions button:focus-visible,.post-actions button:hover{color:var(--ink);border-color:currentColor}.post-actions svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #deleteReviewDialog{max-width:min(88vw,380px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px}#deleteReviewDialog::backdrop{background:#0009}
 .feed-photos{position:relative;display:block;width:100%;aspect-ratio:4/3;max-height:360px;margin-top:10px;padding:0;border:0;border-radius:11px;background:#111;overflow:hidden}
 .review-card .feed-photos img{width:100%;height:100%;margin:0;object-fit:contain}
@@ -89,7 +89,7 @@
 <button id="reviewSend" class="primary full" type="submit">저장</button><div id="formMessage" class="message" role="status"></div></form>
 <div class="card"><div class="line"><h2>이번 달</h2><button data-page="calendar" class="small">내 기록 ›</button></div><div class="stat-grid" style="margin-top:12px"><div><span class="caption">운동 인정일</span><strong id="homeDays">—</strong></div><div><span class="caption" id="homeMetricLabel">운동 시간</span><strong id="homeMetric">—</strong></div></div></div>
 </section>
-<section id="page-calendar" hidden><h1>내 기록</h1><div class="card"><div class="month-switch"><button id="monthPrev" aria-label="이전 달">‹</button><h2 id="monthTitle">이번 달</h2><button id="monthNext" aria-label="다음 달">›</button></div><div id="calendarGrid" class="cal-grid"></div><div id="legend" class="legend" aria-label="인증 상태 범례" hidden></div><div id="historyMessage" class="message"></div></div><div class="card"><h2 id="selectedDate">오늘 기록</h2><div id="recordList"></div><div id="recordEvidence"></div></div></section>
+<section id="page-calendar" hidden><h1>내 기록</h1><div class="card"><div class="month-switch"><button id="monthPrev" aria-label="이전 달">‹</button><h2 id="monthTitle">이번 달</h2><button id="monthNext" aria-label="다음 달">›</button></div><div id="calendarGrid" class="cal-grid"></div><div id="legend" class="legend" aria-label="인증 상태 범례" hidden></div><div id="historyMessage" class="message"></div></div><div class="card"><h2 id="selectedDate">오늘 기록</h2><div id="recordList"></div></div></section>
 <section id="page-group" hidden><h1>그룹</h1><div id="groupNone" class="card"><h2>그룹 참여</h2><label>그룹명<input id="newGroupName" maxlength="30" placeholder="그룹명"></label><button id="createGroup" class="primary full">그룹 만들기</button><label>초대 코드<input id="inviteInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label><button id="joinGroup" class="outline full">참여</button></div>
 <div id="groupActive" hidden><div class="card"><div class="line"><h2 id="groupName">그룹</h2><span class="pill" id="groupRole"></span></div><div class="line" style="margin-top:9px"><div><span class="caption">초대 코드</span><div class="code" id="inviteCode"></div></div><button id="copyCode" class="small">복사</button></div><p id="groupTransition" class="caption"></p><details id="directory" hidden><summary>그룹원 <span id="memberCount"></span></summary><div id="memberRows"></div></details><details><summary>그룹 관리</summary><div id="ownerControls" hidden><label>그룹명<input id="groupRename" maxlength="30"></label><button id="renameSave" class="small full">이름 변경</button><label>그룹장 위임<select id="ownerTarget"></select></label><button id="transferOwner" class="outline full">권한 위임</button></div><button id="groupLeave" class="outline full">탈퇴</button></details></div></div><div id="groupMsg" class="message" role="status"></div>
 <div id="groupFeed" hidden><div class="section-head"><h2>검증 피드</h2><input id="reviewDay" type="date" style="width:156px;margin:0;padding:7px"></div><p id="reviewStatus" class="caption"></p><div id="reviewRows" style="margin-top:9px"></div><details id="groupRates"><summary>이번 달 그룹원 달성률</summary><div id="groupRateRows"></div></details></div></section>
@@ -454,7 +454,7 @@ function openForm(kind,edit=null){
  $('formMessage').textContent=edit&&(edit.record.approvals||edit.record.rejections)?'수정 내용을 저장하면 기존 표가 초기화됩니다.':'';$('recordForm').scrollIntoView({behavior:'smooth',block:'nearest'})
 }
 function closeForm(){draftMode=null;resetReviewPhoto();$('recordForm').hidden=true}
-$('closeForm').onclick=()=>{if(busy)return;const edit=draftMode?.edit;closeForm();if(edit)showPage('group')}
+$('closeForm').onclick=()=>{if(busy)return;const edit=draftMode?.edit;closeForm();if(edit)showPage(edit.returnPage)}
 function updateHomeStats(){
  const approved=new Set(homeHistory.filter(r=>r.status==='운동 완료_인정').map(r=>r.day))
  const groupFinal=homeHistory.filter(r=>r.source==='group'&&r.final)
@@ -647,9 +647,24 @@ async function loadFeed(){
  catch(e){$('reviewStatus').textContent=reportError(e);$('reviewRows').replaceChildren()}
 }
 $('reviewDay').onchange=loadFeed
-function postActions(room,day,record,allowEdit=true){
+function postActions(room,day,record){
  const actions=document.createElement('div');actions.className='post-actions'
- const edit=()=>openForm(record.submission_kind,{day,record})
+ const returnPage=record.source==='group'?'calendar':'group'
+ const edit=async()=>{
+  let submission=record
+  if(returnPage==='calendar'){
+   if(mode?.group?.room!==room)return
+   try{
+    const data=await reviewFor(day)
+    if(currentPage!==returnPage||selectedDate!==day||!actions.isConnected||mode?.group?.room!==room)return
+    submission=data?.records.find(r=>r.mine)
+    if(!submission||submission.final||submission.submitted_at!==record.submitted_at||submission.revision!==record.revision){
+     showNotice('게시물 상태가 변경되었습니다. 현재 기록을 다시 확인해 주세요.');await loadHistory();return
+    }
+   }catch(error){reportError(error);return}
+  }
+  openForm(submission.submission_kind,{day,record:submission,returnPage})
+ }
  const remove=()=>{
   const dialog=$('deleteReviewDialog');dialog.returnValue=''
   dialog.onclose=async()=>{
@@ -665,7 +680,7 @@ function postActions(room,day,record,allowEdit=true){
   ['게시물 수정','M4 20l4.5-1 12-12a2 2 0 0 0-3-3l-12 12L4 20z M15 6l3 3',edit],
   ['게시물 삭제','M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',remove]
  ]){
-  if(action===edit&&!allowEdit)continue
+  if(action===edit&&mode?.group?.room!==room)continue
   const button=document.createElement('button');button.type='button';button.title=label;button.setAttribute('aria-label',label)
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),line=document.createElementNS(svg.namespaceURI,'path')
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');line.setAttribute('d',path);svg.append(line);button.append(svg)
@@ -710,6 +725,11 @@ function renderFeed(data){
   const detail=document.createElement('p');detail.className='caption';detail.textContent=description(record,key);card.append(detail)
   if(record.submission_kind){
    const text=document.createElement('p');text.textContent=(record.submission_kind==='excuse'?'소명 · ':'')+(record.reason||'운동 인증');card.append(text)
+   const count=document.createElement('p');count.className='caption vote-count'
+   const uncast=record.eligible_voters-record.approvals-record.rejections
+   count.textContent='승인 '+record.approvals+' · 기각 '+record.rejections+' · 미투표 '+uncast
+   if(!record.final)count.textContent+=record.submission_kind==='workout'?' (기각 '+(Math.floor(record.eligible_voters/2)+1)+'표부터 미인정)':' (승인 '+record.required_approvals+'표 필요)'
+   card.append(count)
    const attachments=[record.evidence,...(record.additionalEvidence||[])].filter(Boolean)
    const photos=attachments.filter(item=>item.startsWith('data:image/'))
    const firstPhoto=attachments.findIndex(item=>item.startsWith('data:image/'))
@@ -723,11 +743,6 @@ function renderFeed(data){
      const link=document.createElement('a');link.textContent='근거 PDF '+(i+1);link.href=evidence;link.download='evidence-'+(i+1)+'.pdf';card.append(link)
     }
    })
-   const count=document.createElement('p');count.className='caption vote-count'
-   const uncast=record.eligible_voters-record.approvals-record.rejections
-   count.textContent='승인 '+record.approvals+' · 기각 '+record.rejections+' · 미투표 '+uncast
-   if(!record.final)count.textContent+=record.submission_kind==='workout'?' (기각 '+(Math.floor(record.eligible_voters/2)+1)+'표부터 미인정)':' (승인 '+record.required_approvals+'표 필요)'
-   card.append(count)
    if(record.mine&&!record.final)card.append(postActions(mode.group.room,data.day,record))
    if(!record.mine&&!record.final&&data.phase!=='final'){
     const controls=document.createElement('div');controls.className='review-controls'
@@ -779,17 +794,45 @@ function renderCalendar(){
  }
  legend.hidden=!history.some(variantFor)
  $('selectedDate').textContent=selectedDate
- const list=$('recordList');list.replaceChildren()
+ const list=$('recordList'),mediaSlots=new Map();list.replaceChildren()
  const records=history.filter(r=>r.day===selectedDate)
  if(!records.length){const empty=document.createElement('p');empty.className='caption';empty.textContent=copy.emptyDay;list.append(empty)}
- for(const record of records){const row=document.createElement('div');row.className='record-row';const line=document.createElement('div');line.className='line';const title=document.createElement('b');title.textContent=record.activity+(record.minutes?' '+record.minutes+'분':'');const key=variantFor(record);line.append(title);if(key)line.append(stateBadge(key));row.append(line);const detail=document.createElement('p');detail.className='caption';detail.textContent=description(record,key);row.append(detail);if(record.groupName){const name=document.createElement('p');name.className='caption';name.textContent=record.groupName;row.append(name)}if(record.note){const note=document.createElement('p');note.textContent=record.note;row.append(note)}if(record.image){const img=document.createElement('img');img.src=record.image;img.alt='이전 운동 사진';img.style='max-width:100%;border-radius:10px;margin-top:8px';row.append(img)}if(record.source==='group'&&!record.final&&record.submitted_at!=null)row.append(postActions(record.room,record.day,record,false));list.append(row)}
- loadRecordEvidence()
+ for(const record of records){
+  const row=document.createElement('div');row.className='record-row'
+  const line=document.createElement('div');line.className='line'
+  const title=document.createElement('b');title.textContent=record.activity+(record.minutes?' '+record.minutes+'분':'')
+  const key=variantFor(record);line.append(title);if(key)line.append(stateBadge(key));row.append(line)
+  const detail=document.createElement('p');detail.className='caption';detail.textContent=description(record,key);row.append(detail)
+  if(record.groupName){const name=document.createElement('p');name.className='caption';name.textContent=record.groupName;row.append(name)}
+  if(record.note){const note=document.createElement('p');note.textContent=record.note;row.append(note)}
+  if(record.image){const img=document.createElement('img');img.src=record.image;img.alt='이전 운동 사진';img.style='max-width:100%;border-radius:10px;margin-top:8px';row.append(img)}
+  const media=document.createElement('div')
+  const keyId=record.room??record.entryId
+  if(keyId!=null){mediaSlots.set(record.source+'/'+keyId,media);row.append(media)}
+  if(record.source==='group'&&!record.final&&record.submitted_at!=null)row.append(postActions(record.room,record.day,record))
+  list.append(row)
+ }
+ loadRecordEvidence(mediaSlots)
 }
 let evidenceGeneration=0
-async function loadRecordEvidence(){
- const id=++evidenceGeneration,day=selectedDate,list=$('recordEvidence');list.replaceChildren()
+async function loadRecordEvidence(mediaSlots){
+ const id=++evidenceGeneration,day=selectedDate
  if(offline||loginNeeded||!history.some(r=>r.day===day&&(r.source!=='solo'||r.hasPhoto)))return
- try{const result=await request('recordEvidence',{day});if(id!==evidenceGeneration||day!==selectedDate)return;for(const evidence of result.evidence){if(evidence.startsWith('data:image/')){const img=document.createElement('img');img.src=evidence;img.alt='이전 인증 사진';img.style='display:block;width:100%;border-radius:10px;margin-top:8px';list.append(img)}else if(evidence.startsWith('data:application/pdf')){const a=document.createElement('a');a.href=evidence;a.download='evidence.pdf';a.textContent='근거 PDF';list.append(a)}}}catch(e){if(id===evidenceGeneration&&day===selectedDate)reportError(e)}
+ try{
+  const result=await request('recordEvidence',{day,byRecord:true})
+  if(id!==evidenceGeneration||day!==selectedDate)return
+  for(const {source,key,files} of result.records){
+   const slot=mediaSlots.get(source+'/'+key)
+   if(!slot)continue
+   for(const evidence of files){
+    if(evidence.startsWith('data:image/')){
+     const img=document.createElement('img');img.src=evidence;img.alt='운동·소명 사진';img.style='display:block;width:100%;border-radius:10px;margin-top:8px';slot.append(img)
+    }else if(evidence.startsWith('data:application/pdf')){
+     const link=document.createElement('a');link.href=evidence;link.download='evidence.pdf';link.textContent='근거 PDF';slot.append(link)
+    }
+   }
+  }
+ }catch(error){if(id===evidenceGeneration&&day===selectedDate)reportError(error)}
 }
 
 const photoMessages={
@@ -1007,7 +1050,7 @@ $('recordForm').onsubmit=async event=>{
 
   }else throw new Error('choose_group')
   const edited=draftMode.edit;closeForm()
-  if(edited){$('reviewDay').value=edited.day;showPage('group')}
+  if(edited){if(edited.returnPage==='group')$('reviewDay').value=edited.day;showPage(edited.returnPage)}
  }catch(error){
   $('formMessage').textContent=reportError(error);return
  }

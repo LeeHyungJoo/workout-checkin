@@ -55,6 +55,8 @@ const excuseRecord=(await finish('a','excuse',excuseIds)).body.records.find(r=>r
 assert.deepEqual([excuseRecord.evidence,...excuseRecord.additionalEvidence],attachments)
 const historyAttachments=await modeAction(db,{member:'a'},{action:'recordEvidence',day:today},before)
 assert.deepEqual(historyAttachments.body.evidence,attachments)
+const calendarAlbum=await modeAction(db,{member:'a'},{action:'recordEvidence',day:today,byRecord:true},before)
+assert.deepEqual(calendarAlbum.body.records,[{source:'group',key:room,files:attachments}])
 assert.equal((await call('a','reviewDelete',{submittedAt:before},before+2000)).status,200)
 // Edit a legacy workout after midnight. Saved proof stays valid, new proof follows the current clock.
 {
