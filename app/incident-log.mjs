@@ -1,9 +1,9 @@
 const operations=new Map([
   ['accountStart','login.start'],['accountPoll','login.poll'],['googleCallback','login.callback'],
-  ['reviewVote','review.vote'],['reviewSubmit','record.submit'],['soloAdd','record.solo'],
+  ['reviewVote','review.vote'],['reviewSubmit','record.submit'],['reviewPrepareAttachment','record.submit'],['reviewEdit','record.edit'],['soloAdd','record.solo'],
   ['finalizeDueReviews','review.finalize']
 ])
-const expected=new Set(('login_cancelled login_expired login_required invalid_token invalid_request account_already_linked legacy_history_conflict invalid_vote voting_closed no_reviewable_submission not_in_daily_roster invalid_record invalid_submission submission_closed already_submitted invalid_day invalid_room not_enrolled choose_group group_review_required photo_missing photo_type photo_too_large photo_too_old photo_future photo_no_exif photo_invalid_exif').split(' '))
+const expected=new Set(('login_cancelled login_expired login_required invalid_token invalid_request account_already_linked legacy_history_conflict invalid_vote voting_closed no_reviewable_submission not_in_daily_roster invalid_record invalid_submission submission_closed already_submitted attachments_changed submission_changed no_valid_attachments invalid_day invalid_room not_enrolled choose_group group_review_required photo_missing photo_type photo_too_large photo_too_old photo_future photo_no_exif photo_invalid_exif').split(' '))
 const incidents=new Set(['google_not_configured','google_exchange_failed','internal_error'])
 
 export function logFailure(action,status,reason,env,db,background){

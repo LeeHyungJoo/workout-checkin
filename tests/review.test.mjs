@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {handleInbox,handleReview,requiredApprovals,resolveReviewStatus,finalizeDueReviews} from '../app/review.mjs'
 import {sqliteAdapter} from '../app/review-sqlite.mjs'
+import {modeAction} from '../app/mode.mjs'
 import {personalStats} from '../app/personal-stats.mjs'
 import {makeJpegExif,dateExifAt} from './photo-auth.test.mjs'
 const sqlite=new DatabaseSync(':memory:')
@@ -27,6 +28,68 @@ sqlite.prepare('UPDATE stats_collection SET started_at=?').run(before)
 assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof})).body.error,'photo_missing')
 assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof,originalPhoto:makeJpegExif(dateExifAt(before-21600000))})).body.error,'photo_too_old')
 assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof,originalPhoto:makeJpegExif(dateExifAt(before+1000))})).body.error,'photo_future')
+// Verify per-file filtering at upload and at the exact submission-time boundary.
+const prepare=(member,slot,kind,evidence,originalPhoto)=>call(member,'reviewPrepareAttachment',{slot,kind,evidence,originalPhoto})
+const first=await prepare('a',0,'workout',proof,makeJpegExif(dateExifAt(before-21600000+1000)))
+const second=await prepare('a',1,'workout',proof,originalPhoto)
+assert.equal((await prepare('a',2,'workout',proof,makeJpegExif(dateExifAt(before+1000)))).body.error,'photo_future')
+const third=await prepare('a',2,'workout',proof,originalPhoto)
+const ids=[first,second,third].map(result=>{assert.equal(result.status,200);return result.body.id})
+const finish=(member,kind,attachmentIds,now=before)=>call(member,'reviewSubmit',{kind,reason:'test',attachmentIds},now)
+assert.equal((await finish('b','workout',ids)).status,409)
+assert.equal((await finish('a','excuse',ids)).status,409)
+assert.equal((await finish('a','workout',[...ids,crypto.randomUUID()])).status,400)
+assert.equal((await finish('a','workout',[ids[1],ids[1]])).status,400)
+assert.equal((await finish('a','workout',[ids[0]],before+1000)).body.error,'no_valid_attachments')
+assert.equal((await call('a','reviewDaily')).body.records.find(r=>r.mine).submission_kind,null)
+const partial=await finish('a','workout',ids,before+1000)
+assert.deepEqual(partial.body.excluded,[{id:ids[0],error:'photo_too_old'}])
+assert.deepEqual(partial.body.records.find(r=>r.mine).additionalEvidence,[proof])
+assert.equal((await prepare('a',1,'workout',proof,originalPhoto)).status,409)
+assert.equal((await call('a','reviewDelete',{submittedAt:before+1000},before+2000)).status,200)
+assert.equal(sqlite.prepare('SELECT count(*) AS n FROM review_attachments').get().n,0)
+const attachments=[proof,'data:application/pdf;base64,JVBERi0x','data:image/png;base64,iVBORw0KGgoA']
+const excuseIds=[]
+for(const [i,evidence] of attachments.entries())excuseIds.push((await prepare('a',i,'excuse',evidence)).body.id)
+const excuseRecord=(await finish('a','excuse',excuseIds)).body.records.find(r=>r.mine)
+assert.deepEqual([excuseRecord.evidence,...excuseRecord.additionalEvidence],attachments)
+const historyAttachments=await modeAction(db,{member:'a'},{action:'recordEvidence',day:today},before)
+assert.deepEqual(historyAttachments.body.evidence,attachments)
+assert.equal((await call('a','reviewDelete',{submittedAt:before},before+2000)).status,200)
+// Edit a legacy workout after midnight. Saved proof stays valid, new proof follows the current clock.
+{
+ const raw=new DatabaseSync(':memory:')
+ raw.exec(readFileSync(new URL('../db/schema.sql',import.meta.url),'utf8'))
+ const editDb=sqliteAdapter(raw),later=before+16*3600000,nextProof='data:image/jpeg;base64,/9j/BB=='
+ raw.prepare('INSERT INTO groups VALUES(?,?)').run('123456',room)
+ const run=(member,action,data={},at=later)=>handleReview(editDb,member,{room,day:today,action,...data},at)
+ for(const member of ['writer','voter'])await run(member,'reviewEnroll',{code:'123456',nickname:member},t)
+ await run('writer','reviewSubmit',{kind:'workout',reason:'original',originalPhoto,evidence:proof},before)
+ const base={kind:'workout',submittedAt:before,revision:0}
+ const prep=(slot,photo)=>run('writer','reviewPrepareAttachment',{...base,slot,evidence:nextProof,originalPhoto:photo})
+ const change=(attachments,reason,revision=0,at=later)=>run('writer','reviewEdit',{...base,revision,attachments,reason},at)
+ await run('voter','reviewVote',{subject:'writer',decision:'approve',...base})
+ assert.equal((await change([0],'original')).body.records.find(r=>r.mine).approvals,1)
+ assert.equal((await run('voter','reviewEdit',{...base,subject:'writer',attachments:[0],reason:'other'})).status,409)
+ assert.equal((await prep(1,originalPhoto)).body.error,'photo_too_old')
+ const fresh=(await prep(1,makeJpegExif(dateExifAt(later)))).body.id
+ const expiring=(await prep(2,makeJpegExif(dateExifAt(later-21600000+1000)))).body.id
+ const edited=await change([0,fresh,expiring],'updated',0,later+1000)
+ assert.deepEqual(edited.body.excluded,[{id:expiring,error:'photo_too_old'}])
+ const record=edited.body.records.find(r=>r.mine)
+ assert.deepEqual([record.evidence,...record.additionalEvidence],[proof,nextProof])
+ assert.equal(record.captured_at,before);assert.equal(record.submitted_at,before)
+ assert.equal(record.approvals,0);assert.equal(record.revision,1)
+ assert.equal((await change([0],'stale')).status,409)
+ assert.equal((await run('writer','reviewDelete',base)).status,409)
+ assert.equal((await run('voter','reviewVote',{subject:'writer',decision:'approve',...base})).status,409)
+ const replacement=await change([1],'single',1)
+ assert.equal(replacement.body.records.find(r=>r.mine).evidence,nextProof)
+ assert.equal((await change([0],'too late',2,after)).status,409)
+ assert.equal((await run('writer','reviewDelete',{...base,revision:2})).status,200)
+ assert.equal(raw.prepare('SELECT count(*) AS n FROM review_attachments').get().n,0)
+ raw.close()
+}
 const verifiedSubmission=await submit('a','workout');assert.equal(verifiedSubmission.status,200);assert.equal(verifiedSubmission.body.records.find(r=>r.mine).captured_at,before)
 assert.equal((await submit('b','excuse','')).status,400)
 assert.equal((await submit('b','excuse','병원 등 불가피한 일정')).status,200)

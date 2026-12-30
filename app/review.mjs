@@ -60,6 +60,9 @@ const recordDeadline=`SELECT CASE r.submission_kind
   WHEN 'excuse' THEN submit_deadline
   ELSE submit_deadline+43200000 END
   FROM review_days d WHERE d.room=r.room AND d.day=r.day`;
+const recordRevision='COALESCE((SELECT revision FROM review_revisions v WHERE v.room=r.room AND v.day=r.day AND v.member=r.member),0)';
+const pendingVersion=`r.room=? AND r.day=? AND r.member=? AND r.submitted_at=? AND r.submission_kind=?
+  AND r.finalized_at IS NULL AND r.final_status IS NULL AND ?<(${recordDeadline}) AND ${recordRevision}=?`;
 export async function finalizeRange(db, room, firstDay, lastDay, now) {
   await stmt(db, `UPDATE review_records AS r SET
     final_status=CASE
@@ -190,6 +193,97 @@ export async function handleInbox(db, member, data, now=Date.now()) {
   return ok({unread,notices,cursor:results.length>30?{time:last.created_at,id:last.id}:null});
 }
 
+// Legacy rows hold a data URL. Multi-file rows hold ordered, server-issued IDs.
+export async function expandReviewEvidence(db,records){
+  const manifests=records.filter(row=>row.evidence?.startsWith('[')).map(row=>[row,JSON.parse(row.evidence)]);
+  const ids=manifests.flatMap(([,items])=>items),files=new Map();
+  for(let i=0;i<ids.length;i+=3){
+    const batch=ids.slice(i,i+3);
+    const {results}=await stmt(db,`SELECT id,evidence FROM review_attachments WHERE id IN (${batch.map(()=>'?').join(',')})`,...batch).all();
+    for(const item of results)files.set(item.id,item.evidence);
+  }
+  for(const [row,items] of manifests){
+    const [first,...rest]=items.map(id=>files.get(id)).filter(Boolean);
+    row.evidence=first??null;
+    row.additionalEvidence=rest;
+  }
+}
+
+async function editReview(db,member,data,now,excluded){
+  const {room,day,kind,submittedAt,revision}=data;
+  if(!Number.isSafeInteger(submittedAt)||!Number.isSafeInteger(revision)||!['workout','excuse'].includes(kind))return fail(400,'invalid_submission');
+  const versionArgs=[room,day,member,submittedAt,kind,now,revision];
+  const fromPending=' FROM review_records r WHERE '+pendingVersion;
+  const current=await stmt(db,'SELECT evidence,reason,captured_at,capture_timezone,capture_offset_source,capture_format'+fromPending,...versionArgs).first();
+  if(!current)return fail(409,'submission_changed');
+  if(data.action==='reviewPrepareAttachment'){
+    if(!Number.isInteger(data.slot)||data.slot<0||data.slot>2||!validEvidence(data.evidence))return fail(400,'invalid_submission');
+    let capture=null;
+    if(kind==='workout'){
+      if(!data.evidence.startsWith('data:image/'))return fail(400,'photo_type');
+      capture=assessCapture(await inspectPhoto(data.originalPhoto),now);
+      if(!capture.ok)return fail(400,capture.error);
+    }
+    const id=crypto.randomUUID();
+    const result=await stmt(db,`INSERT INTO review_edit_uploads(id,room,day,member,slot,evidence,capture)
+      SELECT ?,r.room,r.day,r.member,?,?,?`+fromPending+`
+      ON CONFLICT(room,day,member,slot) DO UPDATE SET id=excluded.id,evidence=excluded.evidence,capture=excluded.capture`,
+      id,data.slot,data.evidence,capture?JSON.stringify(capture):null,...versionArgs).run();
+    return result.meta.changes?ok({id}):fail(409,'submission_changed');
+  }
+  const parts=data.attachments;
+  if(typeof data.reason!=='string'||data.reason.length>500||(kind==='excuse'&&!data.reason.trim())||
+    !Array.isArray(parts)||parts.length<1||parts.length>3||new Set(parts).size!==parts.length)return fail(400,'invalid_submission');
+  // A number retains a position in this exact saved version. A UUID identifies a newly staged upload.
+  const manifest=current.evidence.startsWith('[')?JSON.parse(current.evidence):null;
+  const old=manifest?(await stmt(db,'SELECT id,slot,capture FROM review_attachments WHERE room=? AND day=? AND member=?',room,day,member).all()).results:[];
+  const uploads=(await stmt(db,'SELECT id,capture FROM review_edit_uploads WHERE room=? AND day=? AND member=?',room,day,member).all()).results;
+  const chosen=[];
+  for(const part of parts){
+    if(Number.isInteger(part)&&part>=0&&part<(manifest?.length??1)){
+      if(manifest){
+        const item=old.find(row=>row.id===manifest[part]);
+        if(!item)return fail(409,'submission_changed');
+        chosen.push({...item,keep:part,meta:JSON.parse(item.capture)});
+      }else{
+        const meta=current.captured_at===null?null:{ok:true,capturedAt:current.captured_at,timezone:current.capture_timezone,
+          offsetSource:current.capture_offset_source,format:current.capture_format};
+        chosen.push({keep:0,legacy:true,id:crypto.randomUUID(),meta});
+      }
+    }else if(typeof part==='string'){
+      const item=uploads.find(row=>row.id===part);
+      if(!item)return fail(409,'attachments_changed');
+      const meta=JSON.parse(item.capture);
+      if(kind==='workout'){
+        const verdict=assessCapture(meta,now);
+        if(!verdict.ok){excluded.push({id:part,error:verdict.error});continue;}
+      }
+      chosen.push({id:part,meta});
+    }else return fail(400,'invalid_submission');
+  }
+  if(!chosen.length)return {status:400,body:{error:'no_valid_attachments',excluded}};
+  const reason=data.reason.trim();
+  if(reason===current.reason&&chosen.length===(manifest?.length??1)&&chosen.every((item,i)=>item.keep===i))return null;
+  const fresh=chosen.filter(item=>item.keep===undefined).map(item=>item.id);
+  // Every statement sees the same version and upload IDs inside one atomic batch.
+  const guard=pendingVersion+' AND (SELECT count(*) FROM review_edit_uploads WHERE id IN (SELECT value FROM json_each(?)))=?';
+  const args=[...versionArgs,JSON.stringify(fresh),fresh.length];
+  const available=[0,1,2].filter(slot=>!chosen.some(item=>item.slot===slot));
+  const writes=[];
+  for(const item of chosen){
+    if(item.slot!==undefined)continue;
+    const source=item.legacy?'r.evidence':'(SELECT evidence FROM review_edit_uploads WHERE id=?)';
+    writes.push(stmt(db,`INSERT OR REPLACE INTO review_attachments(id,room,day,member,slot,kind,evidence,capture)
+      SELECT ?,r.room,r.day,r.member,?,r.submission_kind,${source},? FROM review_records r WHERE ${guard}`,
+      item.id,available.shift(),...(item.legacy?[]:[item.id]),item.meta?JSON.stringify(item.meta):null,...args));
+  }
+  const first=chosen[0].meta;
+  writes.push(stmt(db,`UPDATE review_records AS r SET reason=?,evidence=?,captured_at=?,capture_timezone=?,capture_offset_source=?,capture_format=? WHERE ${guard}`,
+    reason,JSON.stringify(chosen.map(item=>item.id)),first?.capturedAt??null,first?.timezone??null,first?.offsetSource??null,first?.format??null,...args));
+  const updated=(await db.batch(writes)).at(-1);
+  return (updated.meta?.changes??updated.changes)?null:fail(409,'submission_changed');
+}
+
 export async function handleReview(db, member, data, now=Date.now()) {
   const {room,action,day,code,nickname,kind,reason,evidence,subject,decision}=data;
   if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return fail(400,'invalid_room');
@@ -226,26 +320,65 @@ export async function handleReview(db, member, data, now=Date.now()) {
   const deadline=await stmt(db,'SELECT submit_deadline,submit_deadline+86400000 AS vote_deadline FROM review_days WHERE room=? AND day=?',room,day).first();
   const roster=await stmt(db,'SELECT member FROM review_records WHERE room=? AND day=? AND member=?',room,day,member).first();
   if(!roster)return fail(403,'not_in_daily_roster');
-  if(action==='reviewSubmit'){
+  const excluded=[];
+  if(action==='reviewEdit'||(action==='reviewPrepareAttachment'&&data.submittedAt!==undefined)){
+    const result=await editReview(db,member,data,now,excluded);
+    if(result)return result;
+  }else if(action==='reviewSubmit'||action==='reviewPrepareAttachment'){
     if(now>=deadline.submit_deadline)return fail(409,'submission_closed');
-    if(!['workout','excuse'].includes(kind) || !validEvidence(evidence) ||
-      typeof reason!=='string' || reason.length>500 || (kind==='excuse'&&!reason.trim()))return fail(400,'invalid_submission');
-    let capture=null;
-    if(kind==='workout'){
-      if(!evidence.startsWith('data:image/'))return fail(400,'photo_type');
-      capture=assessCapture(await inspectPhoto(data.originalPhoto),now);
-      if(!capture.ok)return {status:400,body:{error:capture.error,capturedAt:capture.capturedAt??null,serverTime:now}};
+    if(!['workout','excuse'].includes(kind))return fail(400,'invalid_submission');
+    const preparing=action==='reviewPrepareAttachment';
+    if(!preparing&&(typeof reason!=='string'||reason.length>500||(kind==='excuse'&&!reason.trim())))return fail(400,'invalid_submission');
+    let capture=null,storedEvidence=evidence,attachmentGuard='',guardArgs=[];
+    if(!preparing&&data.attachmentIds!==undefined){
+      const ids=data.attachmentIds;
+      if(!Array.isArray(ids)||!ids.length||ids.length>3||new Set(ids).size!==ids.length||
+        !ids.every(id=>typeof id==='string'&&/^[0-9a-f-]{36}$/.test(id)))return fail(400,'invalid_submission');
+      const {results}=await stmt(db,`SELECT id,capture FROM review_attachments WHERE room=? AND day=? AND member=? AND kind=?
+        AND id IN (SELECT value FROM json_each(?))`,room,day,member,kind,JSON.stringify(ids)).all();
+      if(results.length!==ids.length)return fail(409,'attachments_changed');
+      const accepted=[];
+      for(const id of ids){
+        const meta=JSON.parse(results.find(row=>row.id===id).capture);
+        if(meta){
+          const verdict=assessCapture(meta,now);
+          if(!verdict.ok){excluded.push({id,error:verdict.error});continue;}
+        }
+        if(!accepted.length)capture=meta;
+        accepted.push(id);
+      }
+      if(!accepted.length)return {status:400,body:{error:'no_valid_attachments',excluded}};
+      storedEvidence=JSON.stringify(accepted);
+      // Another tab can replace a pending slot between validation and commit.
+      attachmentGuard=' AND (SELECT count(*) FROM review_attachments WHERE id IN (SELECT value FROM json_each(?)))=?';
+      guardArgs=[storedEvidence,accepted.length];
+    }else{
+      if(!validEvidence(evidence))return fail(400,'invalid_submission');
+      if(kind==='workout'){
+        if(!evidence.startsWith('data:image/'))return fail(400,'photo_type');
+        capture=assessCapture(await inspectPhoto(data.originalPhoto),now);
+        if(!capture.ok)return {status:400,body:{error:capture.error,capturedAt:capture.capturedAt??null,serverTime:now}};
+      }
     }
-    // The evidence is immutable once submitted, so votes cannot apply to changed evidence.
+    if(preparing){
+      if(!Number.isInteger(data.slot)||data.slot<0||data.slot>2)return fail(400,'invalid_submission');
+      const id=crypto.randomUUID();
+      const saved=await stmt(db,`INSERT INTO review_attachments(id,room,day,member,slot,kind,evidence,capture)
+        SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM review_records WHERE room=? AND day=? AND member=?
+          AND submission_kind IS NULL AND finalized_at IS NULL)
+        ON CONFLICT(room,day,member,slot) DO UPDATE SET id=excluded.id,kind=excluded.kind,evidence=excluded.evidence,capture=excluded.capture`,
+        id,room,day,member,data.slot,kind,evidence,capture?JSON.stringify(capture):null,room,day,member).run();
+      return saved.meta.changes?ok({id}):fail(409,'already_submitted');
+    }
     const result=await stmt(db,`UPDATE review_records SET submission_kind=?,reason=?,evidence=?,submitted_at=?,captured_at=?,capture_timezone=?,capture_offset_source=?,capture_format=?
-      WHERE room=? AND day=? AND member=? AND submission_kind IS NULL AND finalized_at IS NULL`,
-      kind,reason.trim(),evidence,now,capture?.capturedAt??null,capture?.timezone??null,capture?.offsetSource??null,capture?.format??null,room,day,member).run();
-    if(!result.meta.changes)return fail(409,'already_submitted');
+      WHERE room=? AND day=? AND member=? AND submission_kind IS NULL AND finalized_at IS NULL`+attachmentGuard,
+      kind,reason.trim(),storedEvidence,now,capture?.capturedAt??null,capture?.timezone??null,capture?.offsetSource??null,capture?.format??null,room,day,member,...guardArgs).run();
+    if(!result.meta.changes)return fail(409,attachmentGuard?'attachments_changed':'already_submitted');
   }else if(action==='reviewDelete'){
     if(!Number.isSafeInteger(data.submittedAt))return fail(400,'invalid_submission');
     const pending=`room=? AND day=? AND member=? AND submitted_at=? AND submission_kind IS NOT NULL
-      AND finalized_at IS NULL AND final_status IS NULL AND ?<(${recordDeadline})`;
-    const args=[room,day,member,data.submittedAt,now];
+      AND finalized_at IS NULL AND final_status IS NULL AND ?<(${recordDeadline})`+(data.revision===undefined?'':' AND '+recordRevision+'= ?');
+    const args=[room,day,member,data.submittedAt,now,...(data.revision===undefined?[]:[data.revision])];
     const matching=`room=? AND day=? AND subject=? AND EXISTS(SELECT 1 FROM review_records AS r WHERE ${pending})`;
     const [,,updated]=await db.batch([
       stmt(db,`DELETE FROM review_votes WHERE ${matching}`,room,day,member,...args),
@@ -258,20 +391,22 @@ export async function handleReview(db, member, data, now=Date.now()) {
     if(now>=deadline.vote_deadline)return fail(409,'voting_closed');
     if(subject===member || !['approve','reject'].includes(decision))return fail(400,'invalid_vote');
     const result=await stmt(db,`INSERT INTO review_votes(room,day,subject,voter,decision,voted_at)
-      SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM review_records WHERE room=? AND day=? AND member=? AND
-        submission_kind IS NOT NULL AND finalized_at IS NULL AND (submission_kind!='excuse' OR ?<?))
+      SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM review_records r WHERE room=? AND day=? AND member=? AND
+        submission_kind IS NOT NULL AND finalized_at IS NULL AND (submission_kind!='excuse' OR ?<?)
+        ${data.revision===undefined?'':'AND '+recordRevision+'=? AND submitted_at=?'})
       ON CONFLICT(room,day,subject,voter) DO UPDATE SET decision=excluded.decision,voted_at=excluded.voted_at`,
-      room,day,subject,member,decision,now,room,day,subject,now,deadline.submit_deadline).run();
+      room,day,subject,member,decision,now,room,day,subject,now,deadline.submit_deadline,...(data.revision===undefined?[]:[data.revision,data.submittedAt??null])).run();
     if(!result.meta.changes)return fail(409,'no_reviewable_submission');
   }else if(action!=='reviewDaily')return fail(404,'unknown_action');
   await finalizeDay(db,room,day,now);
   const {results}=await stmt(db,`SELECT r.member,r.nickname,r.eligible_voters,r.required_approvals,r.submission_kind,r.reason,
-      r.evidence,r.submitted_at,r.captured_at,r.capture_timezone,r.capture_offset_source,r.capture_format,r.final_status,r.finalized_at,
+      r.evidence,r.submitted_at,${recordRevision} AS revision,r.captured_at,r.capture_timezone,r.capture_offset_source,r.capture_format,r.final_status,r.finalized_at,
       (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='approve') AS approvals,
       (SELECT COUNT(*) FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.decision='reject') AS rejections,
       (SELECT decision FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.voter=?) AS myVote
       FROM review_records r WHERE r.room=? AND r.day=? ORDER BY r.nickname,r.member`,member,room,day).all();
-  return ok({day,submitDeadline:deadline.submit_deadline,voteDeadline:deadline.vote_deadline,
+  await expandReviewEvidence(db,results);
+  return ok({...(excluded.length?{excluded}:{}),day,submitDeadline:deadline.submit_deadline,voteDeadline:deadline.vote_deadline,
     phase:now>=deadline.vote_deadline?'final':now>=deadline.submit_deadline?'voting':'submission',
     records:results.map(record=>({...record,required_approvals:requiredApprovals(record.eligible_voters),mine:record.member===member,
       status:record.final_status??resolveReviewStatus(record.submission_kind,record.approvals,requiredApprovals(record.eligible_voters)),
@@ -282,6 +417,8 @@ export async function handleReview(db, member, data, now=Date.now()) {
 // is recorded even when nobody opens the app that day.
 export async function finalizeDueReviews(db, now=Date.now()) {
   const day=koreanDay(now-DAY_MS);
+  await stmt(db,`DELETE FROM review_attachments AS a WHERE day<=? AND EXISTS(SELECT 1 FROM review_records r
+    WHERE r.room=a.room AND r.day=a.day AND r.member=a.member AND r.submission_kind IS NULL)`,day).run();
   const {results}=await stmt(db,`SELECT DISTINCT room FROM review_memberships
     WHERE joined_day<=? AND (left_day IS NULL OR left_day>?)`,day,day).all();
   for(const {room} of results){

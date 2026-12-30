@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {sqliteAdapter} from '../app/review-sqlite.mjs'
-import {handleReview} from '../app/review.mjs'
+import {finalizeDueReviews,handleReview} from '../app/review.mjs'
 import {currentMode,modeAction,ensureSingleGroup,guardGroupReview} from '../app/mode.mjs'
 import {groupAction} from '../app/accounts.mjs'
 import {collectNexusEvents} from '../app/personal-stats.mjs'
@@ -30,6 +30,12 @@ assert.equal((await call('soloAdd',{...photoWorkout,entryId:'f'.repeat(32),image
 assert.ok((await call('recordHistory',{month:'2026-12'})).body.records.some(r=>r.source==='solo'&&r.hasPhoto))
 assert.deepEqual((await call('recordEvidence',{day:'2026-12-28'})).body.evidence,[image])
 assert.deepEqual((await modeAction(db,{member:'other',linked:true},{action:'recordEvidence',day:'2026-12-28'},now,true)).body.evidence,[])
+const soloImages=[image,'data:image/jpeg;base64,/9j/BB==','data:image/jpeg;base64,/9j/CC==']
+const soloAlbum={...workout,entryId:'f'.repeat(32),images:soloImages}
+assert.equal((await call('soloAdd',{...soloAlbum,images:[...soloImages,image]})).status,400)
+assert.equal((await call('soloAdd',soloAlbum)).status,200)
+assert.equal((await call('soloAdd',{...soloAlbum,images:soloImages.slice().reverse()})).status,200)
+assert.deepEqual((await call('recordEvidence',{day:'2026-12-28'})).body.evidence,[image,...soloImages])
 assert.equal((await currentMode(db,'solo',next)).kind,'group')
 assert.equal((await ensureSingleGroup(db,'solo',other,now)).body.error,'single_group_limit')
 assert.equal((await call('soloAdd',{...workout,entryId:'d'.repeat(32)},next)).body.error,'group_review_required')
@@ -75,3 +81,47 @@ assert.equal(stats.body.nexusEvents,2)
 assert.equal(stats.body.workouts,2)
 assert.equal((await call('personalStats')).body.workouts,0)
 assert.deepEqual(raw.prepare('SELECT event_day FROM nexus_events WHERE member=? ORDER BY event_day').all('timeline').map(r=>r.event_day),['2027-01-03','2027-01-08'])
+
+// Ten members, nine eligible voters per submission. Each has three missed
+// dates before Sunday; the fourth missed date depends on Sunday's result.
+const week='2027-01-11',sunday='2027-01-17',monday=kst('2027-01-18'),tuesday=monday+86400000
+const groupRoom='f'.repeat(32)
+const cases=[
+ ['absent',null,0],['unopposed','workout',0],['fourReject','workout',4],['fiveReject','workout',5],
+ ['fourApprove','excuse',4],['fiveApprove','excuse',5],['noApproval','excuse',0],
+ ['priorEvent',null,0],['extra1',null,0],['extra2',null,0]
+]
+raw.prepare('INSERT INTO groups VALUES(?,?)').run('789012',groupRoom)
+for(const [member] of cases){
+ raw.prepare('INSERT INTO account_users VALUES(?,?,?,?)').run(member,member,member,kst(week))
+ raw.prepare('INSERT INTO review_memberships(room,member,nickname,joined_day) VALUES(?,?,?,?)').run(groupRoom,member,member,week)
+ for(const day of ['2027-01-11','2027-01-12','2027-01-13']){
+  if(member==='priorEvent'&&day==='2027-01-13')continue
+  raw.prepare('INSERT INTO solo_records VALUES(?,?,?,?,?,?,?)').run(member,day,day,'운동',30,'',kst(day))
+ }
+}
+const submitTime=kst(sunday)+12*3600000
+await handleReview(db,'absent',{room:groupRoom,day:sunday,action:'reviewDaily'},submitTime)
+for(const [member,kind,votes] of cases){
+ if(!kind)continue
+ raw.prepare('UPDATE review_records SET submission_kind=?,reason=?,evidence=?,submitted_at=? WHERE room=? AND day=? AND member=?')
+  .run(kind,'기록','test',submitTime,groupRoom,sunday,member)
+ for(const [voter] of cases.filter(([id])=>id!==member).slice(0,votes)){
+  const result=await handleReview(db,voter,{room:groupRoom,day:sunday,action:'reviewVote',subject:member,decision:kind==='workout'?'reject':'approve'},submitTime)
+  assert.equal(result.status,200)
+ }
+}
+const weekEvents=()=>raw.prepare(`SELECT member FROM nexus_events WHERE week_start=?
+ AND member IN (SELECT member FROM review_memberships WHERE room=?) ORDER BY member`).all(week,groupRoom).map(r=>r.member)
+await finalizeDueReviews(db,tuesday-1)
+await collectNexusEvents(db,tuesday-1)
+assert.deepEqual(weekEvents(),['priorEvent'])
+assert.equal((await modeAction(db,{member:'absent'},{action:'weeklyTimeline'},monday,true)).body.missed,0)
+await finalizeDueReviews(db,tuesday)
+await collectNexusEvents(db,tuesday)
+// Simulate replay of a missed job on Wednesday.
+raw.prepare('UPDATE stats_collection SET next_day=?').run('2027-01-19')
+await collectNexusEvents(db,tuesday+86400000)
+assert.deepEqual(weekEvents(),['absent','extra1','extra2','fiveReject','fourApprove','noApproval','priorEvent'])
+assert.equal((await modeAction(db,{member:'fiveReject'},{action:'personalStats'},tuesday,true)).body.nexusEvents,1)
+assert.equal((await modeAction(db,{member:'fiveReject'},{action:'weeklyTimeline'},tuesday,true)).body.missed,1)

@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
    }
    public void onPageFinished(WebView w,String url){
     if(GROUP_URL.equals(url)||HOME.equals(url)){
-     String version="0.5.4";
+     String version="0.5.5";
      try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
      String screen=HOME.equals(url)?"calendar":pendingPage;
      w.evaluateJavascript("if(window.setAndroidApp)window.setAndroidApp("+org.json.JSONObject.quote(version)+");if(window.showPage)window.showPage("+org.json.JSONObject.quote(screen)+");",null);
@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
     if(pending!=null)pending.onReceiveValue(null);
     pending=cb;
     Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
+    picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
     String[] types=params.getAcceptTypes();
     boolean pdf=false;
     if(types!=null)for(String type:types)if(type.contains("pdf"))pdf=true;
@@ -93,8 +94,20 @@ public class MainActivity extends Activity {
   super.onActivityResult(code,result,data);
   if(code==AppUpdater.INSTALL_PERMISSION_REQUEST){updater.onInstallPermissionResult();return;}
   if(code==10&&pending!=null){
-   Uri u=result==RESULT_OK&&data!=null?data.getData():null;
-   pending.onReceiveValue(u!=null&&"content".equals(u.getScheme())?new Uri[]{u}:null);pending=null;
+   java.util.ArrayList<Uri> selected=new java.util.ArrayList<>();
+   if(result==RESULT_OK&&data!=null){
+    android.content.ClipData clip=data.getClipData();
+    if(clip!=null){
+     for(int i=0;i<clip.getItemCount();i++){
+      Uri uri=clip.getItemAt(i).getUri();
+      if(uri!=null&&"content".equals(uri.getScheme()))selected.add(uri);
+     }
+    }else{
+     Uri uri=data.getData();
+     if(uri!=null&&"content".equals(uri.getScheme()))selected.add(uri);
+    }
+   }
+   pending.onReceiveValue(selected.isEmpty()?null:selected.toArray(new Uri[0]));pending=null;
   }
  }
  @Override protected void onDestroy(){if(updater!=null)updater.close();super.onDestroy();}

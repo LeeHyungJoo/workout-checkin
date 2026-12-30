@@ -15,6 +15,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY AUTOINCREMENT,r
 CREATE TABLE IF NOT EXISTS hearts(post INTEGER REFERENCES posts(id) ON DELETE CASCADE,author TEXT,PRIMARY KEY(post,author));`)
 db.exec(readFileSync(new URL('../db/migration-006.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('../db/migration-review.sql',import.meta.url),'utf8'))
+db.exec(readFileSync(new URL('../db/migration-review-attachments.sql',import.meta.url),'utf8'))
 const photoColumns={captured_at:'INTEGER',capture_timezone:'TEXT',capture_offset_source:'TEXT',capture_format:'TEXT'}
 const existingColumns=new Set(db.prepare('PRAGMA table_info(review_records)').all().map(column=>column.name))
 for(const [name,type] of Object.entries(photoColumns))if(!existingColumns.has(name))db.exec('ALTER TABLE review_records ADD COLUMN '+name+' '+type)
@@ -61,12 +62,13 @@ export const server=createServer(async(req,res)=>{
  if(multipart)operation='reviewSubmit'
     if(!multipart&&contentType!=='application/json')return reject(415)
  try{
-  const limit=multipart?MAX_MULTIPART_BYTES:1500000
+  const limit=multipart?MAX_MULTIPART_BYTES:req.headers['x-photo-batch']==='solo'?3700000:1500000
   let size=0,parts=[]
   for await(const part of req){if((size+=part.length)>limit){failure(413,'photo_too_large');res.writeHead(413,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:'photo_too_large'}))}parts.push(part)}
   const bytes=Buffer.concat(parts)
   const data=multipart?await parsePhotoSubmission(bytes,contentType):JSON.parse(bytes)
   if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('invalid_request')
+  if(!multipart&&bytes.length>1500000&&data.action!=='soloAdd')return reject(413)
       parsed=true;operation=data.action
       const {room,token,action,id,name,kind,minutes,note,image,code}=data
   const send=result=>{const id=failure(result.status,result.body?.error);if(id)res.setHeader('X-Request-ID',id);res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(JSON.stringify(result.body))}

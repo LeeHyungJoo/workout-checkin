@@ -1,6 +1,6 @@
 import {creditedDays,personalStats,recordObservedNexus,timelineWindow} from './personal-stats.mjs'
 import {groupList} from './accounts.mjs'
-import {finalizeRange,handleReview,koreanDay} from './review.mjs'
+import {finalizeRange,handleReview,koreanDay,expandReviewEvidence} from './review.mjs'
 const modeSql=(db,query,...args)=>db.prepare(query).bind(...args)
 const modeOk=(body={})=>({status:200,body})
 const modeError=(status,error)=>({status,body:{error}})
@@ -143,29 +143,39 @@ export async function modeAction(db,identity,data,now,googleConfigured){
     if(!Number.isFinite(from)||koreanDay(from)!==day||day>koreanDay(now))return modeError(400,'invalid_day')
     const {results:posts}=await modeSql(db,'SELECT image AS evidence FROM posts WHERE author=? AND time>=? AND time<? ORDER BY time DESC',member,from,from+86400000).all()
     const {results:reviews}=await modeSql(db,'SELECT evidence FROM review_records WHERE member=? AND day=? AND evidence IS NOT NULL',member,day).all()
-    const {results:solo}=await modeSql(db,`SELECT p.image AS evidence FROM solo_record_photos p
-      JOIN solo_records r ON r.member=p.member AND r.entry_id=p.entry_id
-      WHERE r.member=? AND r.day=? ORDER BY r.created_at DESC`,member,day).all()
-    return modeOk({evidence:[...solo,...reviews,...posts].map(row=>row.evidence).filter(Boolean)})
+    const {results:solo}=await modeSql(db,`WITH photos AS (
+      SELECT member,entry_id,0 AS slot,image FROM solo_record_photos WHERE member=?
+      UNION ALL SELECT member,entry_id,slot,image FROM solo_extra_photos WHERE member=?
+    ) SELECT p.image AS evidence FROM photos p JOIN solo_records r ON r.member=p.member AND r.entry_id=p.entry_id
+      WHERE r.member=? AND r.day=? ORDER BY r.created_at DESC,r.entry_id,p.slot`,member,member,member,day).all()
+    await expandReviewEvidence(db,reviews)
+    return modeOk({evidence:[...solo,...reviews,...posts].flatMap(row=>[row.evidence,...(row.additionalEvidence||[])]).filter(Boolean)})
   }
   if(data.action==='soloAdd'){
 
     const mode=await currentMode(db,member,now)
     if(mode.kind!=='solo')return modeError(409,mode.kind==='choose'?'choose_group':'group_review_required')
     if(!validActivity(data)||typeof data.entryId!=='string'||!/^[a-f0-9]{32}$/.test(data.entryId))return modeError(400,'invalid_record')
-    const image=data.image
-    if(image!==undefined&&(typeof image!=='string'||image.length>1200000||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image)))return modeError(400,'invalid_record')
-    const record=modeSql(db,`INSERT OR IGNORE INTO solo_records(member,entry_id,day,activity,minutes,note,created_at)
+    const images=data.images===undefined?(data.image===undefined?[]:[data.image]):data.images
+    if(!Array.isArray(images)||images.length>3||images.some(image=>typeof image!=='string'||image.length>1200000||
+      !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image)))return modeError(400,'invalid_record')
+    const record=modeSql(db,`INSERT INTO solo_records(member,entry_id,day,activity,minutes,note,created_at)
       VALUES(?,?,?,?,?,?,?)`,member,data.entryId,mode.today,data.activity.trim(),data.minutes,data.note.trim(),now)
-    if(image)await db.batch([record,modeSql(db,'INSERT OR IGNORE INTO solo_record_photos(member,entry_id,image) VALUES(?,?,?)',member,data.entryId,image)])
-    else await record.run()
+    const photos=images.map((image,i)=>i===0
+      ?modeSql(db,'INSERT INTO solo_record_photos(member,entry_id,image) VALUES(?,?,?)',member,data.entryId,image)
+      :modeSql(db,'INSERT INTO solo_extra_photos(member,entry_id,slot,image) VALUES(?,?,?,?)',member,data.entryId,i,image))
+    try{await db.batch([record,...photos])}catch(error){
+      const existing=await modeSql(db,'SELECT day FROM solo_records WHERE member=? AND entry_id=?',member,data.entryId).first()
+      if(!existing)throw error
+      return modeOk({day:existing.day,status:approval})
+    }
     return modeOk({day:mode.today,status:approval})
   }
   return modeError(400,'invalid_action')
 }
 export async function guardGroupReview(db,member,data,now){
   if(data.action==='reviewEnroll')return ensureSingleGroup(db,member,data.room,now)
-  if(data.action==='reviewSubmit'){
+  if(['reviewSubmit','reviewEdit','reviewPrepareAttachment'].includes(data.action)){
     const mode=await currentMode(db,member,now)
     if(mode.kind==='choose')return modeError(409,'choose_group')
     if(mode.kind!=='group'||mode.group.room!==data.room)return modeError(403,'group_review_required')

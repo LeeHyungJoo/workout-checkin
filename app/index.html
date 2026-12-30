@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#121210"><meta name="application-name" content="TVA-Fit"><meta name="apple-mobile-web-app-title" content="TVA-Fit"><title>TVA-Fit</title><link rel="icon" type="image/png" sizes="192x192" href="/tva-fit-icon.png"><link rel="apple-touch-icon" href="/tva-fit-icon.png">
 <style>
 :root{color-scheme:dark;--bg:#121210;--surface:#1C1C18;--raised:#242420;--line:#2E2E28;--ink:#F2F0E6;--muted:#9A988E;--accent:#FF9E1B;--link:#FF9E1B;--mono:"JetBrains Mono","Roboto Mono",ui-monospace,monospace;--radius:4px}
-*{box-sizing:border-box}html{overscroll-behavior-y:contain}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Roboto","Noto Sans KR",sans-serif;word-break:keep-all}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}main{max-width:580px;margin:auto;padding:20px 18px 108px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.brand{font-size:24px;font-weight:850;letter-spacing:-1px;display:flex;gap:8px;align-items:center}.mark{background:var(--accent);color:#142118;width:29px;height:29px;display:grid;place-items:center;border-radius:9px}.pill{background:var(--raised);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:12px;font-weight:700}.pill.group{color:var(--accent)}h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:-1px;margin-bottom:17px}h2{font-size:18px;letter-spacing:-.4px}h3{font-size:15px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:17px;margin-bottom:12px}.hero{background:var(--surface);border-color:var(--line);padding:22px;min-height:150px}.hero h2{font-size:25px;line-height:1.25;margin:8px 0 6px}.muted,.caption{color:var(--muted);font-size:12px}.line{display:flex;justify-content:space-between;align-items:center;gap:10px}.line>*{min-width:0}.actions{display:flex;gap:8px;margin-top:14px}.actions>*{flex:1}.primary,.outline,.small{border-radius:12px;border:1px solid transparent;padding:12px 14px;min-height:46px;font-weight:750}.primary{background:var(--accent);color:#17231b}.outline{background:var(--raised);border-color:var(--line);color:var(--ink)}.outline.selected{color:var(--accent);border-color:var(--accent);background:#392f21}.small{background:var(--raised);color:var(--link);font-size:13px;padding:6px 10px;min-height:34px}.full{width:100%;margin-top:10px}label{display:block;font-size:13px;color:var(--muted);margin:10px 0 0}input,select,textarea{display:block;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-top:5px;min-width:0}input[type=file]{padding:8px;font-size:12px}input:focus,select:focus,textarea:focus{outline:2px solid var(--accent)}textarea{resize:vertical}.message{font-size:13px;color:#f5b482;margin-top:7px;min-height:0}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 10px}.review-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}.review-card p{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.review-card img{display:block;width:100%;max-height:360px;object-fit:contain;background:#111;border-radius:11px;margin-top:10px}.review-card a,a{color:var(--link)}.review-state{display:inline-block;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;white-space:nowrap}.review-controls{display:flex;gap:8px;margin-top:10px}.review-controls button{flex:1}.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}.photo-verify{margin:10px 0;border-radius:11px;background:var(--raised);padding:10px}.photo-verify img{display:block;width:100%;max-height:240px;object-fit:contain;border-radius:8px}.capture-time,.photo-verdict{font-size:12px;margin-top:5px}.photo-verdict.ok{color:#00E676}.photo-verdict.invalid{color:#FF453A}.month-switch{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.month-switch button{border:0;background:var(--raised);color:var(--ink);border-radius:10px;font-size:22px;width:38px;height:38px}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cal-grid .weekday{text-align:center;font-size:11px;color:var(--muted)}.cal-day{display:grid;place-items:center;min-height:44px;border:1px solid transparent;border-radius:9px;background:var(--raised);color:var(--ink);font-size:12px;position:relative}.cal-day small{font-size:12px}.cal-day.selected{border-color:var(--accent)}.cal-blank{min-height:44px}.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--muted);margin-top:12px}.legend span{display:flex;gap:4px;align-items:center}.legend i{width:9px;height:9px;border-radius:3px;display:block}.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-grid div{background:var(--raised);padding:11px;border-radius:12px}.stat-grid strong{display:block;font-size:24px;color:var(--accent)}.record-row{border-bottom:1px solid var(--line);padding:11px 0}.record-row:last-child{border-bottom:0}.record-row p{white-space:pre-wrap;overflow-wrap:anywhere}.code{font-size:28px;letter-spacing:2px;font-weight:850;color:var(--accent)}details{margin-top:12px}summary{color:var(--muted);cursor:pointer;font-size:13px}nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:7px 10px max(8px,env(safe-area-inset-bottom));z-index:10}nav .inner{display:grid;grid-template-columns:repeat(4,1fr);max-width:580px;margin:auto;gap:6px}nav button{border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;display:grid;place-items:center;gap:3px;height:54px}nav button i{font-size:19px;line-height:1;font-style:normal}nav button.selected{background:#392f21;color:var(--accent)}.pull{position:fixed;top:0;left:50%;transform:translate(-50%,-45px);padding:6px 12px;background:var(--raised);color:var(--accent);z-index:20;border-radius:99px;transition:transform .15s;font-size:12px}.pull.active{transform:translate(-50%,8px)}@media(min-width:680px){nav{left:calc(50% - 290px);right:calc(50% - 290px);border-radius:20px 20px 0 0}}
+*{box-sizing:border-box}html{overscroll-behavior-y:contain}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Roboto","Noto Sans KR",sans-serif;word-break:keep-all}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}main{max-width:580px;margin:auto;padding:20px 18px 108px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.brand{font-size:24px;font-weight:850;letter-spacing:-1px;display:flex;gap:8px;align-items:center}.mark{background:var(--accent);color:#142118;width:29px;height:29px;display:grid;place-items:center;border-radius:9px}.pill{background:var(--raised);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:12px;font-weight:700}.pill.group{color:var(--accent)}h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:-1px;margin-bottom:17px}h2{font-size:18px;letter-spacing:-.4px}h3{font-size:15px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:17px;margin-bottom:12px}.hero{background:var(--surface);border-color:var(--line);padding:22px;min-height:150px}.hero h2{font-size:25px;line-height:1.25;margin:8px 0 6px}.muted,.caption{color:var(--muted);font-size:12px}.line{display:flex;justify-content:space-between;align-items:center;gap:10px}.line>*{min-width:0}.actions{display:flex;gap:8px;margin-top:14px}.actions>*{flex:1}.primary,.outline,.small{border-radius:12px;border:1px solid transparent;padding:12px 14px;min-height:46px;font-weight:750}.primary{background:var(--accent);color:#17231b}.outline{background:var(--raised);border-color:var(--line);color:var(--ink)}.outline.selected{color:var(--accent);border-color:var(--accent);background:#392f21}.small{background:var(--raised);color:var(--link);font-size:13px;padding:6px 10px;min-height:34px}.full{width:100%;margin-top:10px}label{display:block;font-size:13px;color:var(--muted);margin:10px 0 0}input,select,textarea{display:block;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-top:5px;min-width:0}input[type=file]{padding:8px;font-size:12px}input:focus,select:focus,textarea:focus{outline:2px solid var(--accent)}textarea{resize:vertical}.message{font-size:13px;color:#f5b482;margin-top:7px;min-height:0}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 10px}.review-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}.review-card p{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.review-card img{display:block;width:100%;max-height:360px;object-fit:contain;background:#111;border-radius:11px;margin-top:10px}.review-card a,a{color:var(--link)}.review-state{display:inline-block;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;white-space:nowrap}.review-controls{display:flex;gap:8px;margin-top:10px}.review-controls button{flex:1}.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}.month-switch{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.month-switch button{border:0;background:var(--raised);color:var(--ink);border-radius:10px;font-size:22px;width:38px;height:38px}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cal-grid .weekday{text-align:center;font-size:11px;color:var(--muted)}.cal-day{display:grid;place-items:center;min-height:44px;border:1px solid transparent;border-radius:9px;background:var(--raised);color:var(--ink);font-size:12px;position:relative}.cal-day small{font-size:12px}.cal-day.selected{border-color:var(--accent)}.cal-blank{min-height:44px}.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--muted);margin-top:12px}.legend span{display:flex;gap:4px;align-items:center}.legend i{width:9px;height:9px;border-radius:3px;display:block}.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-grid div{background:var(--raised);padding:11px;border-radius:12px}.stat-grid strong{display:block;font-size:24px;color:var(--accent)}.record-row{border-bottom:1px solid var(--line);padding:11px 0}.record-row:last-child{border-bottom:0}.record-row p{white-space:pre-wrap;overflow-wrap:anywhere}.code{font-size:28px;letter-spacing:2px;font-weight:850;color:var(--accent)}details{margin-top:12px}summary{color:var(--muted);cursor:pointer;font-size:13px}nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:7px 10px max(8px,env(safe-area-inset-bottom));z-index:10}nav .inner{display:grid;grid-template-columns:repeat(4,1fr);max-width:580px;margin:auto;gap:6px}nav button{border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;display:grid;place-items:center;gap:3px;height:54px}nav button i{font-size:19px;line-height:1;font-style:normal}nav button.selected{background:#392f21;color:var(--accent)}.pull{position:fixed;top:0;left:50%;transform:translate(-50%,-45px);padding:6px 12px;background:var(--raised);color:var(--accent);z-index:20;border-radius:99px;transition:transform .15s;font-size:12px}.pull.active{transform:translate(-50%,8px)}@media(min-width:680px){nav{left:calc(50% - 290px);right:calc(50% - 290px);border-radius:20px 20px 0 0}}
 #notice{border:0;border-radius:14px;max-width:min(86vw,360px);padding:20px}#noticeText{white-space:pre-line}#notice::backdrop{background:#0006}
 [data-variant^="workout"]{--edge:solid}
 [data-variant^="excuse"]{--edge:dashed}
@@ -21,7 +21,7 @@
 .cal-day.selected{outline:2px solid var(--ink);outline-offset:1px}
 .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}
 .legend b{display:inline-grid;place-items:center;width:1.7em;height:1.7em}
-.vote-count,.review-controls button,.capture-time,#selectedDate,#todayLabel,#monthTitle,#reviewDay,.code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.vote-count,.review-controls button,#selectedDate,#todayLabel,#monthTitle,#reviewDay,.code{font-family:var(--mono);font-variant-numeric:tabular-nums}
 #notice{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
 @media(prefers-reduced-motion:no-preference){
  .state-change[data-variant$="Approved"]{animation:stamp .18s ease-out}
@@ -58,18 +58,34 @@
 .member-avatar{flex:none;width:42px;height:42px;display:inline-grid;place-items:center;border-radius:50%;background:#f0e5d8;color:#503e2a;overflow:hidden;font-weight:700}.member-avatar img{width:100%;height:100%;object-fit:cover}
 .member-copy{flex:1;min-width:0}.member-copy strong,.member-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.member-row .pill{flex:none}#noticeText{overflow-wrap:anywhere}#directory summary{cursor:pointer}
 .demographics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.demographics select{width:100%;min-width:0}.demographics .visibility{display:flex;align-items:center;gap:6px}.visibility input{width:auto;margin:0}
+#attachmentList{display:grid;gap:6px}.attachment-row{display:flex;gap:8px;align-items:center;min-width:0}.attachment-row img{width:48px;height:48px;object-fit:cover;border-radius:6px}.attachment-row span{flex:1;overflow-wrap:anywhere}.attachment-row button{width:auto}
+.post-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}.post-actions button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px}.post-actions button:focus-visible,.post-actions button:hover{color:var(--ink);border-color:currentColor}.post-actions svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#deleteReviewDialog{max-width:min(88vw,380px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px}#deleteReviewDialog::backdrop{background:#0009}
+.feed-photos{position:relative;display:block;width:100%;aspect-ratio:4/3;max-height:360px;margin-top:10px;padding:0;border:0;border-radius:11px;background:#111;overflow:hidden}
+.review-card .feed-photos img{width:100%;height:100%;margin:0;object-fit:contain}
+.feed-photos span{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:12px;background:#000c;color:white;font:600 13px/1.6 var(--mono);font-variant-numeric:tabular-nums}
+.feed-photos:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.today-heading{position:relative;display:flex;align-items:center;margin-bottom:17px}
+.today-heading h1{margin:0}
+#workoutHelp{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted)}
+#workoutHelp span{display:grid;place-items:center;width:20px;height:20px;border:1px solid currentColor;border-radius:50%;font:bold 14px/1 system-ui}
+#workoutHelp:focus-visible{outline:2px solid var(--accent)}
+#workoutTip{position:absolute;z-index:2;top:100%;left:0;width:max-content;max-width:min(290px,100%);padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--ink);font-size:14px;box-shadow:0 3px 12px #0005}
 </style></head><body><div class="pull" id="pull" role="status">새로고침</div>
 <main><header><div class="brand"><img src="/tva-fit-icon.png" width="50" height="50" alt="">TVA-Fit</div><div class="header-tools"><span class="pill" id="modeBadge">연결 중</span><button id="bell" hidden aria-label="알림함" aria-haspopup="dialog" aria-controls="inbox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 17h16c-2-2-2-4-2-7a6 6 0 0 0-12 0c0 3 0 5-2 7Z M10 20a2.4 2.4 0 0 0 4 0"/></svg><span id="bellCount" hidden></span></button></div></header>
+<dialog id="deleteReviewDialog" aria-labelledby="deleteReviewTitle" aria-describedby="deleteReviewWarning"><form method="dialog"><h2 id="deleteReviewTitle">정말 삭제하시겠습니까?</h2><p id="deleteReviewWarning">게시물과 첨부 자료, 받은 표가 함께 삭제됩니다. 삭제 후에는 복구할 수 없습니다.</p><div class="actions"><button class="outline" value="cancel" autofocus>취소</button><button class="primary" value="delete">삭제</button></div></form></dialog>
 <dialog id="inbox" aria-labelledby="inboxTitle"><div class="line"><h2 id="inboxTitle">알림함</h2><div><button id="readAll" class="outline">모두 읽음</button> <button id="closeInbox" class="outline" autofocus>닫기</button></div></div><p id="inboxStatus" role="status" class="caption"></p><div id="inboxList"></div><button id="moreNotices" class="outline full" hidden>더 보기</button></dialog><section id="page-home"><div class="timeline-monitor" role="img" id="timelineMonitor" aria-describedby="timelineEarth" aria-label="주간 운동 타임라인"><div class="timeline-glass">
 <canvas id="timelineSignal" width="1000" height="232" aria-hidden="true"></canvas>
 <div class="timeline-hud top" aria-hidden="true"><b>TVA / TIMELINE</b><span>KST</span></div>
 <div class="timeline-hud bottom" aria-hidden="true"><span id="timelineRange"></span><b id="timelineEarth" hidden></b><span id="timelineReading">연결 대기</span></div>
-<strong class="timeline-alarm" id="timelineAlarm" aria-hidden="true" hidden>NEXUS EVENT !!</strong></div></div><h1>오늘의 운동</h1><div class="card hero"><small class="muted" id="todayLabel"></small><h2 id="homeState">확인 중</h2><p id="homeDetail" class="caption"></p><div class="actions"><button id="homeWorkout" class="primary" disabled>운동 기록</button><button id="homeExcuse" class="outline" hidden>소명</button></div></div>
+<strong class="timeline-alarm" id="timelineAlarm" aria-hidden="true" hidden>NEXUS EVENT !!</strong></div></div>
+<div class="today-heading"><h1>오늘의 운동</h1><div id="workoutHelpArea"><button id="workoutHelp" type="button" aria-label="그룹 운동 인증 사진의 촬영 시간 기준" aria-describedby="workoutTip" aria-controls="workoutTip" aria-expanded="false"><span aria-hidden="true">?</span></button><p id="workoutTip" role="tooltip" hidden>사진 촬영 후 6시간 지난 사진으로는 인증할 수 없습니다.</p></div></div>
+<div class="card hero"><small class="muted" id="todayLabel"></small><h2 id="homeState">확인 중</h2><p id="homeDetail" class="caption"></p><div class="actions"><button id="homeWorkout" class="primary" disabled>운동 기록</button><button id="homeExcuse" class="outline" hidden>소명</button></div></div>
 <div class="card" id="chooseCard" hidden><h2>유지할 그룹 선택</h2><p class="caption">나머지 그룹은 내일부터 탈퇴</p><div id="choiceList"></div></div>
 <form id="recordForm" class="card" hidden><div class="line"><h2 id="formTitle">운동 기록</h2><button id="closeForm" class="small" type="button">닫기</button></div>
 <div id="activityFields" class="line"><label style="flex:1">운동 종류<select id="activity"><option>헬스</option><option>러닝</option><option>걷기</option><option>자전거</option><option>수영</option><option>요가</option><option>등산</option><option>기타</option></select></label><label style="flex:1">시간 (분)<input id="minutes" type="number" min="1" max="1440" placeholder="30"></label></div>
 <label id="reviewReasonLabel">메모<textarea id="reviewReason" maxlength="140" rows="2" placeholder="선택"></textarea></label>
-<div id="proofFields" hidden><label><span id="photoLabel">인증 자료</span><input id="reviewFile" type="file" accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"></label><p id="reviewFileHint" class="caption"></p><div id="safariPhotoHelp" class="card" style="margin:10px 0;padding:12px" hidden><h3>사진 첨부가 안 되나요?</h3><p class="caption">카카오톡 메뉴에서 Safari로 열거나, 링크를 복사해 Safari 주소창에 붙여넣으세요. 그룹 인증은 원본 사진을 선택하세요.</p><button id="copySafariLink" type="button" class="outline full">웹 주소 복사</button><input id="safariLink" type="url" readonly hidden aria-label="Safari에서 열 주소"><p id="safariCopyStatus" class="caption" role="status"></p></div><div id="photoVerify" class="photo-verify" hidden><img id="reviewPreview" alt="사진 미리보기" hidden><p id="captureTime" class="capture-time"></p><p id="photoVerdict" class="photo-verdict"></p></div></div>
+<div id="proofFields" hidden><label><span id="photoLabel">인증 자료</span><input id="reviewFile" type="file" multiple accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"></label><p id="reviewFileHint" class="caption"></p><div id="attachmentList" aria-live="polite"></div><div id="safariPhotoHelp" class="card" style="margin:10px 0;padding:12px" hidden><h3>사진 첨부가 안 되나요?</h3><p class="caption">카카오톡 메뉴에서 Safari로 열거나, 링크를 복사해 Safari 주소창에 붙여넣으세요. 그룹 인증은 원본 사진을 선택하세요.</p><button id="copySafariLink" type="button" class="outline full">웹 주소 복사</button><input id="safariLink" type="url" readonly hidden aria-label="Safari에서 열 주소"><p id="safariCopyStatus" class="caption" role="status"></p></div></div>
 <button id="reviewSend" class="primary full" type="submit">저장</button><div id="formMessage" class="message" role="status"></div></form>
 <div class="card"><div class="line"><h2>이번 달</h2><button data-page="calendar" class="small">내 기록 ›</button></div><div class="stat-grid" style="margin-top:12px"><div><span class="caption">운동 인정일</span><strong id="homeDays">—</strong></div><div><span class="caption" id="homeMetricLabel">운동 시간</span><strong id="homeMetric">—</strong></div></div></div>
 </section>
@@ -100,7 +116,6 @@ const $=id=>document.getElementById(id)
 const offline=location.hostname==='offline.invalid'
 const iosDevice=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1)
 const kakaoIOS=iosDevice&&/KAKAOTALK/i.test(navigator.userAgent)
-const safariPhotoTip='사진이 계속 실패하면 Safari에서 열고 원본을 선택하세요.'
 $('copySafariLink').onclick=async()=>{
  const url=location.origin+'/'
  try{await navigator.clipboard.writeText(url);$('safariCopyStatus').textContent='복사 완료 · Safari 주소창에 붙여넣기'}
@@ -139,6 +154,7 @@ function description(r,key){
  if(r.source==='legacy')return copy.legacy
  if(r.source==='solo')return copy.solo
  if(!r.submission_kind&&(!r.source||r.activity==='미제출'))return r.final?copy.missed:copy.unsubmitted
+ if(key==='workoutApproved'&&r.approvals===0&&r.rejections===0)return '인정 · 무투표 자동 처리'
  return variants[key]?.detail||copy.unsubmitted
 }
 function applyVariant(element,key,short=false){
@@ -158,12 +174,28 @@ async function request(action,data={}){
  const {original,...fields}=data
  const meta={action,...credentials(),...fields}
  let options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(meta)}
+ if(action==='soloAdd'&&meta.images?.length>1)options.headers['X-Photo-Batch']='solo'
  if(original instanceof Blob){const form=new FormData();form.set('metadata',JSON.stringify(meta));form.set('original',original,original.name||'photo');options={method:'POST',body:form}}
  const res=await fetch('/api',options),result=await res.json()
  if(!res.ok){const error=new Error(result.error||'server_error');error.detail=result;throw error}
  return result
 }
+const workoutHelp=$('workoutHelp'),workoutHelpArea=$('workoutHelpArea')
+let workoutTipPinned=false
+function showWorkoutTip(open){
+ $('workoutTip').hidden=!open
+ workoutHelp.setAttribute('aria-expanded',String(open))
+ if(!open)workoutTipPinned=false
+}
+workoutHelp.onpointerenter=event=>{if(event.pointerType==='mouse')showWorkoutTip(true)}
+workoutHelpArea.onpointerleave=event=>{if(event.pointerType==='mouse'&&!workoutTipPinned&&!workoutHelp.matches(':focus-visible'))showWorkoutTip(false)}
+workoutHelp.onfocus=()=>{if(workoutHelp.matches(':focus-visible'))showWorkoutTip(true)}
+workoutHelp.onblur=()=>showWorkoutTip(false)
+workoutHelp.onclick=()=>{workoutTipPinned=!workoutTipPinned;showWorkoutTip(workoutTipPinned)}
+document.addEventListener('pointerdown',event=>{if(!$('workoutTip').hidden&&!workoutHelpArea.contains(event.target))showWorkoutTip(false)})
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('workoutTip').hidden)showWorkoutTip(false)})
 function showPage(page){
+ showWorkoutTip(false)
  if(page==='review')page='group'
  if(page==='records')page='calendar'
  if(page==='settings')page='profile'
@@ -386,24 +418,43 @@ function renderHome(){
 $('homeWorkout').onclick=()=>{if(loginNeeded){showPage('profile');startGoogle();return}if(mode?.kind==='solo')openForm('workout');else if(mode?.kind==='group'){const mine=todayReview?.records?.find(r=>r.mine);if(mine&&!mine.submission_kind&&todayReview.phase==='submission')openForm('workout');else showPage('group')}}
 $('homeExcuse').onclick=()=>openForm('excuse')
 let draftMode=null
-function openForm(kind){
+function openForm(kind,edit=null){
  if(busy)return
- draftMode={kind:mode.kind,room:mode.group?.room}
+ draftMode={kind:mode.kind,room:mode.group?.room,edit}
  reviewKind=kind;entryId=random();resetReviewPhoto();$('recordForm').reset();$('recordForm').hidden=false
  $('formTitle').textContent=kind==='excuse'?'소명':mode.kind==='group'?'운동 인증':'운동 기록'
  $('activityFields').hidden=kind==='excuse';$('minutes').required=kind==='workout'
  $('reviewReasonLabel').firstChild.textContent=kind==='excuse'?'소명 사유':'메모'
  $('reviewReason').required=kind==='excuse';$('reviewReason').maxLength=kind==='excuse'?500:140
- $('proofFields').hidden=false;$('reviewFile').required=mode.kind==='group'
+ $('proofFields').hidden=false
  $('photoLabel').textContent=mode.kind==='solo'?'운동 사진 (선택)':'인증 자료'
  $('reviewFile').accept=kind==='excuse'?'image/jpeg,image/png,application/pdf':kakaoIOS?'image/*,.heic,.heif':'image/jpeg,image/png,image/heic,image/heif,.heic,.heif'
  $('safariPhotoHelp').hidden=!kakaoIOS;$('safariLink').hidden=true;$('safariCopyStatus').textContent=''
- $('reviewFileHint').textContent=mode.kind==='solo'?'나만 볼 수 있습니다.':kind==='excuse'?'JPG · PNG · PDF':'촬영 후 6시간 미만'
+ $('reviewFileHint').textContent=mode.kind==='solo'?'사진은 최대 3장까지 첨부할 수 있고 나만 볼 수 있습니다.':kind==='excuse'?'JPG · PNG · PDF 합계 최대 3개':'촬영 후 6시간 미만인 원본 사진 최대 3장'
  $('reviewSend').textContent=mode.kind==='solo'?'저장':'제출';$('reviewSend').disabled=mode.kind==='group'
- $('formMessage').textContent='';$('recordForm').scrollIntoView({behavior:'smooth',block:'nearest'})
+ if(edit){
+  const {record}=edit
+  showPage('home')
+  $('formTitle').textContent=(kind==='workout'?'운동 인증':'소명')+' 수정'
+  const details=kind==='workout'&&/^(.+) (\d+)분(?: · ([\s\S]*))?$/.exec(record.reason||'')
+  edit.structured=Boolean(details&&Array.from($('activity').options).some(option=>option.value===details[1]))
+  if(edit.structured){
+   $('activity').value=details[1];$('minutes').value=details[2];$('reviewReason').value=details[3]||''
+  }else{
+   $('activityFields').hidden=true;$('minutes').required=false;$('reviewReason').maxLength=500
+   $('reviewReasonLabel').firstChild.textContent=kind==='workout'?'운동 내용':'소명 사유'
+   $('reviewReason').value=record.reason||''
+  }
+  selectedAttachments=[record.evidence,...(record.additionalEvidence||[])].map((evidence,keep)=>({
+   keep,evidence,label:(evidence.startsWith('data:image/')?'기존 사진 ':'기존 PDF ')+(keep+1)
+  }))
+  if(kind==='workout')$('reviewFileHint').textContent='기존 사진은 유지됩니다. 새로 추가하는 사진은 촬영 후 6시간 미만이어야 합니다. 최대 3장.'
+  $('reviewSend').textContent='수정 저장';renderAttachments()
+ }
+ $('formMessage').textContent=edit&&(edit.record.approvals||edit.record.rejections)?'수정 내용을 저장하면 기존 표가 초기화됩니다.':'';$('recordForm').scrollIntoView({behavior:'smooth',block:'nearest'})
 }
 function closeForm(){draftMode=null;resetReviewPhoto();$('recordForm').hidden=true}
-$('closeForm').onclick=closeForm
+$('closeForm').onclick=()=>{if(busy)return;const edit=draftMode?.edit;closeForm();if(edit)showPage('group')}
 function updateHomeStats(){
  const approved=new Set(homeHistory.filter(r=>r.status==='운동 완료_인정').map(r=>r.day))
  const groupFinal=homeHistory.filter(r=>r.source==='group'&&r.final)
@@ -433,7 +484,7 @@ async function refresh(){
   if(rolledOver){
    if($('reviewDay').value===mode.today)$('reviewDay').value=newMode.today
    if(selectedDate===mode.today){selectedDate=newMode.today;selectedMonth=newMode.today.slice(0,7)}
-   if(draftMode)$('formMessage').textContent=changed?'그룹 상태가 변경되었습니다. 작성 내용을 확인한 뒤 새 기록을 열어 주세요.':newMode.today+' 기록으로 제출됩니다.'
+   if(draftMode&&!draftMode.edit)$('formMessage').textContent=changed?'그룹 상태가 변경되었습니다. 작성 내용을 확인한 뒤 새 기록을 열어 주세요.':newMode.today+' 기록으로 제출됩니다.'
   }else if(changed)closeForm()
   mode=newMode;todayReview=null
   if(loginNeeded){modeUI();return}
@@ -596,21 +647,50 @@ async function loadFeed(){
  catch(e){$('reviewStatus').textContent=reportError(e);$('reviewRows').replaceChildren()}
 }
 $('reviewDay').onchange=loadFeed
-function deleteSubmissionButton(room,day,submittedAt){
- const button=document.createElement('button');button.className='outline';button.textContent='삭제'
- button.onclick=async()=>{
-  if(busy||!confirm('이 제출물을 삭제할까요? 첨부 자료와 받은 표도 함께 삭제됩니다.'))return
-  busy=true;button.disabled=true
-  try{await request('reviewDelete',{room,day,submittedAt});showNotice('제출물을 삭제했습니다.')}
-  catch(e){if(e.message==='submission_not_pending')showNotice('제출 상태가 변경되어 삭제할 수 없습니다.');else reportError(e)}
-  finally{busy=false;button.disabled=false;await refresh()}
+function postActions(room,day,record){
+ const actions=document.createElement('div');actions.className='post-actions'
+ const edit=()=>openForm(record.submission_kind,{day,record})
+ const remove=()=>{
+  const dialog=$('deleteReviewDialog');dialog.returnValue=''
+  dialog.onclose=async()=>{
+   if(dialog.returnValue!=='delete'||busy)return
+   busy=true
+   try{await request('reviewDelete',{room,day,submittedAt:record.submitted_at,revision:record.revision});showNotice('게시물을 삭제했습니다.')}
+   catch(error){if(error.message==='submission_not_pending')showNotice('게시물 상태가 변경되어 삭제할 수 없습니다.');else reportError(error)}
+   finally{busy=false;await refresh()}
+  }
+  dialog.showModal()
  }
+ for(const [label,path,action] of [
+  ['게시물 수정','M4 20l4.5-1 12-12a2 2 0 0 0-3-3l-12 12L4 20z M15 6l3 3',edit],
+  ['게시물 삭제','M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',remove]
+ ]){
+  const button=document.createElement('button');button.type='button';button.title=label;button.setAttribute('aria-label',label)
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),line=document.createElementNS(svg.namespaceURI,'path')
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');line.setAttribute('d',path);svg.append(line);button.append(svg)
+  button.onclick=()=>{if(!busy)action()};actions.append(button)
+ }
+ return actions
+}
+function feedPhotos(photos,card,initialIndex){
+ const image=document.createElement('img');image.loading='lazy';image.alt='인증 사진'
+ if(photos.length===1){image.src=photos[0];return image}
+ const button=document.createElement('button');button.type='button';button.className='feed-photos'
+ const counter=document.createElement('span');counter.setAttribute('aria-live','polite')
+ button.append(image,counter)
+ function show(index){
+  card.dataset.photoIndex=String(index)
+  image.src=photos[index];counter.textContent='('+(index+1)+' / '+photos.length+')'
+  button.setAttribute('aria-label','인증 사진 '+(index+1)+' / '+photos.length+' · 다음 사진 보기')
+ }
+ button.onclick=()=>show((Number(card.dataset.photoIndex)+1)%photos.length)
+ show(initialIndex>=0&&initialIndex<photos.length?initialIndex:0)
  return button
 }
 function renderFeed(data){
  $('reviewStatus').textContent=data.phase==='final'?'마감':data.phase==='voting'?'투표 중':'제출·투표 중'
  const list=$('reviewRows')
- const previous=new Map(Array.from(list.children,c=>[c.dataset.member,c.dataset.variant]))
+ const previous=new Map(Array.from(list.children,c=>[c.dataset.member,c.dataset]))
  const sameDay=list.dataset.day===data.day&&list.dataset.room===mode?.group?.room
  list.dataset.day=data.day;list.dataset.room=mode?.group?.room||'';list.replaceChildren()
  if(!data.records.length)list.textContent=copy.emptyFeed
@@ -623,19 +703,34 @@ function renderFeed(data){
   if(key){
    card.dataset.variant=key
    const badge=stateBadge(key);top.append(badge)
-   if(sameDay&&previous.get(record.member)?.endsWith('Pending')&&record.final)badge.classList.add('state-change')
+   if(sameDay&&previous.get(record.member)?.variant?.endsWith('Pending')&&record.final)badge.classList.add('state-change')
   }
   card.append(top)
   const detail=document.createElement('p');detail.className='caption';detail.textContent=description(record,key);card.append(detail)
   if(record.submission_kind){
    const text=document.createElement('p');text.textContent=(record.submission_kind==='excuse'?'소명 · ':'')+(record.reason||'운동 인증');card.append(text)
-   if(record.evidence?.startsWith('data:image/')){const img=document.createElement('img');img.src=record.evidence;img.alt='인증 사진';img.loading='lazy';card.append(img)}
-   else if(record.evidence){const link=document.createElement('a');link.textContent='근거 PDF';link.href=record.evidence;link.download='evidence.pdf';card.append(link)}
-   const count=document.createElement('p');count.className='caption vote-count';count.textContent='승인표/필요표 '+record.approvals+'/'+record.required_approvals+' · 미인정 '+record.rejections;card.append(count)
-   if(record.mine&&!record.final)card.append(deleteSubmissionButton(mode.group.room,data.day,record.submitted_at))
+   const attachments=[record.evidence,...(record.additionalEvidence||[])].filter(Boolean)
+   const photos=attachments.filter(item=>item.startsWith('data:image/'))
+   const firstPhoto=attachments.findIndex(item=>item.startsWith('data:image/'))
+   const prior=previous.get(record.member)
+   card.dataset.submittedAt=String(record.submitted_at)
+   const photoIndex=sameDay&&prior?.submittedAt===card.dataset.submittedAt?Number(prior.photoIndex):0
+   attachments.forEach((evidence,i)=>{
+    if(i===firstPhoto){
+     card.append(feedPhotos(photos,card,photoIndex))
+    }else if(evidence.startsWith('data:application/pdf')){
+     const link=document.createElement('a');link.textContent='근거 PDF '+(i+1);link.href=evidence;link.download='evidence-'+(i+1)+'.pdf';card.append(link)
+    }
+   })
+   const count=document.createElement('p');count.className='caption vote-count'
+   const uncast=record.eligible_voters-record.approvals-record.rejections
+   count.textContent='승인 '+record.approvals+' · 기각 '+record.rejections+' · 미투표 '+uncast
+   if(!record.final)count.textContent+=record.submission_kind==='workout'?' (기각 '+(Math.floor(record.eligible_voters/2)+1)+'표부터 미인정)':' (승인 '+record.required_approvals+'표 필요)'
+   card.append(count)
+   if(record.mine&&!record.final)card.append(postActions(mode.group.room,data.day,record))
    if(!record.mine&&!record.final&&data.phase!=='final'){
     const controls=document.createElement('div');controls.className='review-controls'
-    for(const [decision,title] of [['approve',copy.approve],['reject',copy.reject]]){const button=document.createElement('button');button.className='outline'+(record.myVote===decision?' selected':'');button.textContent=title;button.setAttribute('aria-label',decision==='approve'?'승인 투표':'기각 투표');button.setAttribute('aria-pressed',String(record.myVote===decision));button.onclick=async()=>{if(busy)return;busy=true;try{const result=await request('reviewVote',{room:mode.group.room,day:data.day,subject:record.member,decision});renderFeed(result);if(data.day===mode.today){todayReview=result;renderHome()}}catch(e){$('reviewStatus').textContent=reportError(e)}finally{busy=false}};controls.append(button)}
+    for(const [decision,title] of [['approve',copy.approve],['reject',copy.reject]]){const button=document.createElement('button');button.className='outline'+(record.myVote===decision?' selected':'');button.textContent=title;button.setAttribute('aria-label',decision==='approve'?'승인 투표':'기각 투표');button.setAttribute('aria-pressed',String(record.myVote===decision));button.onclick=async()=>{if(busy)return;busy=true;try{const result=await request('reviewVote',{room:mode.group.room,day:data.day,subject:record.member,decision,submittedAt:record.submitted_at,revision:record.revision});renderFeed(result);if(data.day===mode.today){todayReview=result;renderHome()}}catch(e){$('reviewStatus').textContent=reportError(e)}finally{busy=false}};controls.append(button)}
     card.append(controls)
    }
   }
@@ -697,6 +792,15 @@ async function loadRecordEvidence(){
 }
 
 const photoMessages={
+ submission_changed:'게시물이 변경되었거나 마감되었습니다. 피드에서 다시 확인해 주세요.',
+ attachments_changed:'첨부 자료가 변경되었습니다. 목록을 확인하고 다시 제출해 주세요.',
+ no_valid_attachments:'제출할 수 있는 자료가 없습니다. 다시 선택해 주세요.',
+ clock_unavailable:'서버 시각을 확인할 수 없습니다. 연결 후 다시 선택해 주세요.',
+ photo_preview_failed:'사진을 읽을 수 없습니다. 원본을 다시 선택해 주세요.',
+ photo_compressed_too_large:'압축 후에도 용량이 큽니다. 작은 사진을 선택해 주세요.',
+ photo_read_failed:'파일을 읽을 수 없습니다.',
+ excuse_type:'소명 자료는 JPG, PNG 또는 PDF를 선택해 주세요.',
+ pdf_too_large:'PDF 크기 초과 (최대 890KB)',
  photo_missing:'촬영 시각 확인 불가',
  photo_no_exif:'촬영 시각 확인 불가 · 원본 필요',
  photo_invalid_exif:'촬영 시각 오류',
@@ -705,25 +809,14 @@ const photoMessages={
  photo_type:'JPEG·HEIC·PNG 원본만 가능',
  photo_too_large:'원본 20MB 초과'
 }
-let photoSelection=null,photoGeneration=0,photoUrl='',photoToolsPromise=null,heicPromise=null
+let selectedAttachments=[],checkingFiles=false
+let photoGeneration=0,photoToolsPromise=null,heicPromise=null
 function formatCapture(timestamp){
  return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(timestamp))+' KST'
 }
-function showPhotoVerdict(message,allowed,browserFailure=false){
- if(!allowed){
-  if(iosDevice&&browserFailure){$('safariPhotoHelp').hidden=false;showNotice(message+'\n'+safariPhotoTip)}
-  else showNotice(message)
- }
- $('photoVerify').hidden=false
- $('photoVerdict').textContent=message
- $('photoVerdict').className='photo-verdict '+(allowed?'ok':'invalid')
- $('reviewSend').disabled=!allowed
-}
 function resetReviewPhoto(){
- photoGeneration++;photoSelection=null
- if(photoUrl)URL.revokeObjectURL(photoUrl)
- photoUrl='';$('reviewPreview').removeAttribute('src');$('reviewPreview').hidden=true
- $('photoVerify').hidden=true;$('reviewFile').value=''
+ photoGeneration++;selectedAttachments=[];checkingFiles=false
+ $('attachmentList').replaceChildren();$('reviewFile').disabled=false;$('reviewFile').value=''
  $('reviewSend').disabled=true
 }
 function loadPhotoTools(){
@@ -784,53 +877,81 @@ function compressReviewImage(image){
  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
  let evidence=canvas.toDataURL('image/jpeg',0.75)
  if(evidence.length>1200000)evidence=canvas.toDataURL('image/jpeg',0.45)
- if(evidence.length>1200000)throw new Error('photo_too_large')
+ if(evidence.length>1200000)throw new Error('photo_compressed_too_large')
  return evidence
 }
 
-$('reviewFile').onchange=async()=>{
- const generation=++photoGeneration,file=$('reviewFile').files[0]
- if(photoUrl)URL.revokeObjectURL(photoUrl)
- photoUrl='';photoSelection=null;$('reviewPreview').hidden=true;$('reviewPreview').removeAttribute('src')
- $('reviewSend').disabled=true;$('photoVerify').hidden=true
- if(!file){$('reviewSend').disabled=draftMode?.kind!=='solo';return}
- if(draftMode?.kind==='solo'){
-  try{
-   if(file.size>20*1024*1024)throw new Error('photo_too_large')
-   const decoded=await decodeBlob(file,/heic|heif/i.test(file.type)||/\.hei[cf]$/i.test(file.name)?'heic':null)
-   if(generation!==photoGeneration){URL.revokeObjectURL(decoded.url);return}
-   photoUrl=decoded.url;$('reviewPreview').src=photoUrl;$('reviewPreview').hidden=false;$('captureTime').textContent=''
-   photoSelection={file,allowed:true,image:decoded.image};showPhotoVerdict('첨부 완료',true)
-  }catch(error){if(generation===photoGeneration){$('captureTime').textContent='';showPhotoVerdict(photoMessages[error.message]||'사진 읽기 실패 · 재선택',false,error.message!=='photo_too_large')}}
-  return
+function renderAttachments(){
+ const list=$('attachmentList');list.replaceChildren()
+ for(const item of selectedAttachments){
+  const row=document.createElement('div');row.className='attachment-row'
+  if(item.evidence.startsWith('data:image/')){
+   const img=document.createElement('img');img.src=item.evidence;img.alt='';row.append(img)
+  }
+  const label=document.createElement('span');label.textContent=(item.label||item.file.name)+(item.capture?' · '+formatCapture(item.capture.capturedAt)+(item.capture.offsetSource==='kst_default'?' (KST 적용)':''):'')
+  const remove=document.createElement('button');remove.type='button';remove.className='outline';remove.textContent='제거'
+  remove.setAttribute('aria-label',(item.label||item.file.name)+' 제거');remove.disabled=busy||checkingFiles
+  remove.onclick=()=>{selectedAttachments=selectedAttachments.filter(other=>other!==item);$('formMessage').textContent=selectedAttachments.length+'개 선택됨';renderAttachments()}
+  row.append(label,remove);list.append(row)
  }
- if(reviewKind==='excuse'){$('reviewSend').disabled=false;return}
- $('photoVerify').hidden=false;$('captureTime').textContent='촬영 시각 확인 중'
- $('photoVerdict').textContent='EXIF 확인 중…';$('photoVerdict').className='photo-verdict'
+ $('reviewFile').disabled=busy||checkingFiles
+ $('reviewSend').disabled=busy||checkingFiles||(draftMode?.kind==='group'&&!selectedAttachments.length)
+}
+async function readAttachment(file,kind,tools,clock){
+ if(kind==='excuse'&&file.type==='application/pdf'){
+  if(file.size>890000)throw new Error('pdf_too_large')
+  const evidence=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('photo_read_failed'));reader.readAsDataURL(file)
+  })
+  if(!evidence.startsWith('data:application/pdf;base64,JVBERi0'))throw new Error('excuse_type')
+  return {file,evidence}
+ }
+ if(file.size>20*1024*1024)throw new Error('photo_too_large')
+ let capture=null
+ if(kind==='workout'){
+  capture=await tools.inspectPhoto(await readPhotoBytes(file))
+  if(!capture.ok)throw new Error(capture.error)
+  if(!Number.isFinite(clock))throw new Error('clock_unavailable')
+  const verdict=tools.assessCapture(capture,clock)
+  if(!verdict.ok)throw new Error(verdict.error)
+ }else if(kind==='excuse'&&!['image/jpeg','image/png'].includes(file.type))throw new Error('excuse_type')
+ const decoded=await decodeBlob(file,capture?.format)
+ try{return {file,evidence:compressReviewImage(decoded.image),capture}}finally{URL.revokeObjectURL(decoded.url)}
+}
+async function selectFiles(files){
+ if(!files.length||busy||checkingFiles)return
+ const generation=photoGeneration,kind=draftMode?.kind==='solo'?'solo':reviewKind,skipped=[]
+ checkingFiles=true;renderAttachments();$('formMessage').textContent='첨부 자료 확인 중…'
  try{
-  const tools=await loadPhotoTools()
-  if(file.size>tools.MAX_ORIGINAL_BYTES){showPhotoVerdict(photoMessages.photo_too_large,false);return}
-  const meta=await tools.inspectPhoto(await readPhotoBytes(file))
-  if(generation!==photoGeneration)return
-  $('captureTime').textContent=Number.isFinite(meta.capturedAt)?'촬영 시각 '+formatCapture(meta.capturedAt)+(meta.offsetSource==='kst_default'?' (시간대 미기록, KST 적용)':' · 원본 시간대 '+meta.timezone):'촬영 시각 확인 불가'
-  let clock=null
-  if(meta.ok){
-   try{const response=await fetch('/api/time',{cache:'no-store'});if(response.ok)clock=(await response.json()).serverTime}catch{}
+  let tools=null,clock=null
+  if(kind==='workout'){
+   tools=await loadPhotoTools()
+   try{const res=await fetch('/api/time',{cache:'no-store'});if(res.ok)clock=(await res.json()).serverTime}catch{}
+  }
+  for(const file of files){
+   if(generation!==photoGeneration)return
+   if(selectedAttachments.length>=3){skipped.push(file.name+' — 최대 3개까지 첨부 가능');continue}
+   if(selectedAttachments.some(({file:f})=>f?.name===file.name&&f.size===file.size&&f.lastModified===file.lastModified)){
+    skipped.push(file.name+' — 이미 선택한 파일');continue
+   }
+   try{
+    const item=await readAttachment(file,kind,tools,clock)
+    if(generation!==photoGeneration)return
+    selectedAttachments.push(item)
+   }catch(error){
+    skipped.push(file.name+' — '+(photoMessages[error.message]||'파일을 읽을 수 없습니다.'))
+    if(iosDevice)$('safariPhotoHelp').hidden=false
+   }
   }
   if(generation!==photoGeneration)return
-  const verdict=meta.ok&&Number.isFinite(clock)?tools.assessCapture(meta,clock):meta.ok?{ok:false,error:'clock_unavailable'}:meta
-  let decoded=null
-  try{
-   decoded=await decodeBlob(file,meta.format||(/\.hei[cf]$/i.test(file.name)?'heic':null))
-   if(generation!==photoGeneration){URL.revokeObjectURL(decoded.url);return}
-   photoUrl=decoded.url;$('reviewPreview').src=photoUrl;$('reviewPreview').hidden=false
-  }catch(error){if(generation!==photoGeneration)return}
-  const allowed=Boolean(verdict.ok&&decoded)
-  photoSelection={file,allowed,image:decoded?.image||null}
-  showPhotoVerdict(allowed?'인증 가능':!verdict.ok?(photoMessages[verdict.error]||'서버 시각 확인 실패 · 재선택'):'미리보기 실패 · 사진 재선택',allowed,!decoded||['photo_no_exif','photo_invalid_exif','photo_type','clock_unavailable'].includes(verdict.error))
- }catch(error){
-  if(generation===photoGeneration){$('captureTime').textContent='촬영 시각 확인 불가';showPhotoVerdict('사진 분석 실패 · 재선택',false,true)}
- }
+  $('formMessage').textContent=selectedAttachments.length+'개 선택됨'
+  if(skipped.length)showNotice('다음 자료를 제외했습니다.\n'+skipped.join('\n'))
+ }catch(error){if(generation===photoGeneration)$('formMessage').textContent=reportError(error)}
+ finally{if(generation===photoGeneration){checkingFiles=false;renderAttachments()}}
+}
+$('reviewFile').onchange=async()=>{
+ const files=Array.from($('reviewFile').files);$('reviewFile').value=''
+ await selectFiles(files)
 }
 
 async function submissionMode(){
@@ -842,40 +963,59 @@ async function submissionMode(){
 }
 $('recordForm').onsubmit=async event=>{
  event.preventDefault()
- if(busy||!mode)return
- busy=true;$('reviewSend').disabled=true;$('formMessage').textContent=''
+ if(busy||checkingFiles||!mode)return
+ busy=true;renderAttachments();$('reviewSend').disabled=true;$('formMessage').textContent=''
  const kind=reviewKind
  const activity=$('activity').value,minutes=Number($('minutes').value),note=$('reviewReason').value.trim()
  try{
   if(draftMode?.kind==='solo'){
    await submissionMode()
-   const file=$('reviewFile').files[0]
-   if(file&&(!photoSelection?.allowed||photoSelection.file!==file))throw new Error('invalid_record')
-   const image=file?compressReviewImage(photoSelection.image):undefined
-   await request('soloAdd',{entryId,activity,minutes,note,image})
+   await request('soloAdd',{entryId,activity,minutes,note,images:selectedAttachments.map(item=>item.evidence)})
   }else if(draftMode?.kind==='group'){
-   const file=$('reviewFile').files[0]
-   if(!file)throw new Error('invalid_submission')
-   let evidence,original
-   if(kind==='workout'){
-    if(!photoSelection?.allowed||photoSelection.file!==file)throw new Error('photo_no_exif')
-    original=file;evidence=compressReviewImage(photoSelection.image)
-   }else if(file.type==='application/pdf'){
-    if(file.size>890000)throw new Error('photo_too_large')
-    evidence=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})
-   }else{
-    const decoded=await decodeBlob(file,null)
-    try{evidence=compressReviewImage(decoded.image)}finally{URL.revokeObjectURL(decoded.url)}
+   if(checkingFiles||!selectedAttachments.length)throw new Error('no_valid_attachments')
+   const latest=await submissionMode(),room=latest.group.room,edit=draftMode.edit,day=edit?.day||latest.today
+   const version=edit?{submittedAt:edit.record.submitted_at,revision:edit.record.revision}:{}
+   const prepared=[],skipped=[]
+   const batch=[...selectedAttachments]
+   for(const [slot,item] of batch.entries()){
+    if(edit&&item.keep!==undefined){prepared.push({id:item.keep,item});continue}
+    $('formMessage').textContent='자료 확인 중 ('+(slot+1)+'/'+batch.length+')'
+    try{
+     const {id}=await request('reviewPrepareAttachment',{room,day,kind,slot,...version,evidence:item.evidence,original:kind==='workout'?item.file:undefined})
+     prepared.push({id,item})
+    }catch(error){
+     if(!error.message.startsWith('photo_'))throw error
+     skipped.push(item.file.name+' — '+(photoMessages[error.message]||'사진 검증 실패'))
+     selectedAttachments=selectedAttachments.filter(other=>other!==item)
+    }
    }
-   const latest=await submissionMode()
-   await request('reviewSubmit',{room:latest.group.room,day:latest.today,kind,reason:note,activity,minutes,note,evidence,original})
+   if(skipped.length)showNotice('다음 자료를 제외했습니다.\n'+skipped.join('\n'))
+   if(!prepared.length)throw new Error('no_valid_attachments')
+   const ids=prepared.map(p=>p.id)
+   const submit={room,day,kind,reason:note,...version,...(!edit||edit.structured?{activity,minutes,note}:{}),...(edit?{attachments:ids}:{attachmentIds:ids})}
+   const removeExpired=result=>{
+    if(!result?.excluded?.length)return
+    const messages=[]
+    for(const {id,error} of result.excluded){
+     const item=prepared.find(p=>p.id===id)?.item
+     if(item){selectedAttachments=selectedAttachments.filter(other=>other!==item);messages.push(item.file.name+' — '+(photoMessages[error]||'사진 검증 실패'))}
+    }
+    showNotice('제출 시각을 기준으로 다음 자료를 제외했습니다.\n'+messages.join('\n'))
+   }
+   try{removeExpired(await request(edit?'reviewEdit':'reviewSubmit',submit))}catch(error){removeExpired(error.detail);throw error}
+
   }else throw new Error('choose_group')
-  closeForm()
+  const edited=draftMode.edit;closeForm()
+  if(edited){$('reviewDay').value=edited.day;showPage('group')}
  }catch(error){
-  if(iosDevice&&$('reviewFile').files.length&&['photo_no_exif','photo_invalid_exif','photo_type','photo_missing','photo_read_failed','photo_preview_failed','server_error','internal_error'].includes(error.message)){$('safariPhotoHelp').hidden=false;showNotice(safariPhotoTip)}
   $('formMessage').textContent=reportError(error);return
  }
- finally{busy=false;if(mode&&mode.today!==dayNow()&&!$('recordForm').hidden)void refresh();$('reviewSend').disabled=draftMode?.kind==='solo'?Boolean($('reviewFile').files.length&&!photoSelection?.allowed):draftMode?.kind==='group'&&(kind==='workout'?!photoSelection?.allowed:!$('reviewFile').files.length)}
+ finally{
+  busy=false
+  if(mode&&mode.today!==dayNow()&&!$('recordForm').hidden)void refresh()
+  if(draftMode)renderAttachments()
+ }
+
  await refresh()
 }
 // Keep the daily trace on its own canvas. Each frame samples the same source.

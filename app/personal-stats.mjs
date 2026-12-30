@@ -28,20 +28,25 @@ export async function recordObservedNexus(db,member,now){
 
 // Run after review finalization. The cursor advances atomically with each day's events.
 export async function collectNexusEvents(db,now){
-  const {next_day}=await db.prepare('SELECT next_day FROM stats_collection WHERE id=1').bind().first()
+  const {next_day,started_at}=await db.prepare('SELECT next_day,started_at FROM stats_collection WHERE id=1').bind().first()
   const today=koreanDay(now)
   for(let day=next_day;day<=today;){
     const {elapsed,midnight,monday}=timelineWindow(Date.parse(day+'T00:00:00+09:00'))
     const next=koreanDay(midnight+dayMs),batch=[]
-    if(elapsed>=4){
-      const week=koreanDay(monday),last=koreanDay(midnight-dayMs)
+    // On Tuesday all of last Sunday's reviews have closed. Count the previous
+    // seven dates, using Tuesday's cutoff to evaluate their final outcomes.
+    const settlePreviousWeek=elapsed===1&&monday>started_at
+    if(elapsed>=4||settlePreviousWeek){
+      const from=settlePreviousWeek?monday-7*dayMs:monday
+      const until=settlePreviousWeek?monday:midnight
+      const week=koreanDay(from),last=koreanDay(until-dayMs),end=koreanDay(until)
       batch.push(db.prepare(`WITH credits AS (${creditedDays(false)}),
         members AS (SELECT member,MAX(?,date(created_at/1000,'unixepoch','+9 hours')) AS first_day
           FROM account_users WHERE created_at<?)
         INSERT INTO nexus_events(member,week_start,event_day)
         SELECT m.member,?,? FROM members m LEFT JOIN credits c ON c.member=m.member AND c.day>=m.first_day
         GROUP BY m.member,m.first_day HAVING julianday(?)-julianday(m.first_day)-COUNT(c.day)>=4
-        ${keepEarliest}`).bind(week,last,monday,midnight,week,last,midnight,week,midnight,week,day,day))
+        ${keepEarliest}`).bind(week,last,from,until,week,last,midnight,week,until,week,settlePreviousWeek?last:day,end))
     }
     batch.push(db.prepare('UPDATE stats_collection SET next_day=? WHERE id=1 AND next_day=?').bind(next,day))
     await db.batch(batch)

@@ -111,6 +111,6 @@ export async function parsePhotoSubmission(bytes,contentType){
     throw new Error('photo_missing');
   if(original.size>MAX_ORIGINAL_BYTES)throw new Error('photo_too_large');
   const data=JSON.parse(metadata);
-  if(data.action!=='reviewSubmit'||data.kind!=='workout')throw new Error('invalid_submission');
+  if(!['reviewSubmit','reviewPrepareAttachment'].includes(data.action)||data.kind!=='workout')throw new Error('invalid_submission');
   return {...data,originalPhoto:new Uint8Array(await original.arrayBuffer())};
 }

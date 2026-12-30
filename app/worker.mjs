@@ -36,7 +36,7 @@ export default {
     if(multipart)operation='reviewSubmit'
     if(!multipart&&contentType!=='application/json')return response(415)
     try {
-      const limit=multipart?MAX_MULTIPART_BYTES:1500000
+      const limit=multipart?MAX_MULTIPART_BYTES:request.headers.get('X-Photo-Batch')==='solo'?3700000:1500000
       const length=Number(request.headers.get('Content-Length')||0)
       if(length>limit){failure(413,'photo_too_large');return response(413,JSON.stringify({error:'photo_too_large'}),'application/json')}
       const reader=request.body?.getReader()
@@ -53,6 +53,7 @@ export default {
       for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
       const data=multipart?await parsePhotoSubmission(bytes,contentType):JSON.parse(new TextDecoder().decode(bytes))
       if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('invalid_request')
+      if(!multipart&&bytes.length>1500000&&data.action!=='soloAdd')return response(413,JSON.stringify({error:'photo_too_large'}),'application/json')
       parsed=true;operation=data.action
       const {room,token,action,id,name,kind,minutes,note,image,code}=data
       const db=env.DB
