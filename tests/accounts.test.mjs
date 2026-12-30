@@ -78,7 +78,7 @@ console.log('PASS: previously linked Google account retains membership and serve
 console.log('PASS: legacy identity isolated, Google signup and device recovery, single-use OAuth poll, logout, group transfer and next-day leave')
 
 // Verified Google address is the only delivery target; web opt-in controls future notices.
-env.RESEND_API_KEY='test';env.NOTICE_EMAIL_FROM='alerts@example.test'
+env.GMAIL_NOTICE_SECRET='test';env.GMAIL_NOTICE_URL='https://script.google.com/macros/s/test/exec'
 const pref=enabled=>accountAction(env,{action:'accountEmailPreference',session:priorLogin,enabled,email:'wrong@example.test'},origin,now)
 assert.equal((await pref(true)).body.error,'email_verification_required')
 const emailLogin=(await accountAction(env,{action:'accountStart',token,platform:'web'},origin,now)).body
@@ -132,10 +132,11 @@ for(const day of ['2026-12-30','2026-12-31']){
 let time=now;const deliveries=[]
 const send=async(url,options)=>{
  const message=JSON.parse(options.body)
- assert.deepEqual(message.to,['member@example.test'])
- assert.match(message.subject,/소명/)
- deliveries.push(options.headers['Idempotency-Key'])
- return new Response(null,{status:deliveries.length===1?503:200})
+ assert.equal(message.to,'member@example.test')
+ assert.equal(message.kind,'excuse')
+ assert.equal(message.secret,'test')
+ deliveries.push(message.id)
+ return Response.json({ok:deliveries.length!==1,code:'retry'})
 }
 await sendNoticeMail(DB,env,send,()=>time)
 time+=300001
@@ -157,9 +158,9 @@ for(const [index,kind] of ['excuse','workout'].entries()){
  raw.prepare("UPDATE review_records SET submission_kind=?,reason='test',evidence='test',submitted_at=? WHERE room=? AND day=? AND member=?").run(kind,now,room,day,second)
 }
 let sentKinds=[]
-const accepted=async(url,options)=>{sentKinds.push(JSON.parse(options.body).subject);return new Response(null,{status:200})}
+const accepted=async(url,options)=>{sentKinds.push(JSON.parse(options.body).kind);return Response.json({ok:true})}
 await sendNoticeMail(DB,env,accepted,()=>deadline)
-assert.deepEqual(sentKinds,['[TVA-Fit] 그룹원의 운동 기록이 도착했습니다.'])
+assert.deepEqual(sentKinds,['workout'])
 assert.equal(queueCount(),0)
 const retryDay='2027-01-03'
 addDay.run(room,retryDay,deadline,deadline+86400000)

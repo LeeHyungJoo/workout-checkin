@@ -6,7 +6,7 @@ const subjects={
   '운동 미수행_인정':'쉬는 날 소명이 인정되었습니다.',
   '운동 미수행_미인정':'쉬는 날 소명이 인정되지 않았습니다.'
 }
-export const mailReady=env=>Boolean(env.RESEND_API_KEY&&env.NOTICE_EMAIL_FROM)
+export const mailReady=env=>Boolean(env.GMAIL_NOTICE_SECRET&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(env.GMAIL_NOTICE_URL||''))
 export async function sendNoticeMail(db,env,send=fetch,clock=Date.now){
   await db.prepare("DELETE FROM notice_mail WHERE expires_at<=? OR (expires_at IS NULL AND kind IN ('workout','excuse'))").bind(clock()).run()
   if(!mailReady(env))return
@@ -19,7 +19,7 @@ export async function sendNoticeMail(db,env,send=fetch,clock=Date.now){
       RETURNING id,member,kind,first_attempt,attempts,expires_at`).bind(now+120000,now,now).first()
     if(!row)return
     const remove=()=>db.prepare('DELETE FROM notice_mail WHERE id=? AND attempts=?').bind(row.id,row.attempts).run()
-    // Keep ambiguous retries within the provider's 24-hour idempotency window.
+    // Keep the existing delivery lifetime shorter than the Gmail relay's duplicate history.
     if(now-row.first_attempt>=23*3600000){console.warn('notice.email expired');await remove();continue}
     const recipient=await db.prepare(`SELECT e.address FROM account_email e JOIN notice_mail n ON n.member=e.member
       WHERE n.id=? AND e.enabled=1`).bind(row.id).first()
@@ -28,12 +28,21 @@ export async function sendNoticeMail(db,env,send=fetch,clock=Date.now){
     if(!subject){console.error('notice.email unknown_kind');await remove();continue}
     let status=0
     try{
-      const response=await send('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
-        headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'tva-notice/'+row.id},
-        body:JSON.stringify({from:env.NOTICE_EMAIL_FROM,to:[recipient.address],subject:'[TVA-Fit] '+subject,
-          text:subject+'\n\nTVA-Fit 알림함에서 확인하세요.\nhttps://ounwan-workout.prism9411.workers.dev/\n\n이메일 알림은 웹 설정에서 끌 수 있습니다.'})})
+      const signal=AbortSignal.timeout(20000)
+      let response=await send(env.GMAIL_NOTICE_URL,{method:'POST',redirect:'manual',signal,
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({secret:env.GMAIL_NOTICE_SECRET,id:row.id,to:recipient.address,kind:row.kind})})
+      if(response.status===302||response.status===303){
+        const location=new URL(response.headers.get('Location'))
+        if(location.origin!=='https://script.googleusercontent.com')throw new Error('unexpected redirect')
+        response=await send(location.href,{method:'GET',redirect:'error',signal})
+      }
       status=response.status
-    }catch{ /* Network errors may follow provider acceptance. Reuse the delivery key. */ }
+      if(response.ok){
+        const result=await response.json()
+        status=result.ok===true?200:result.code==='invalid'?400:result.code==='unauthorized'?403:503
+      }
+    }catch{status=0 /* Network errors may follow provider acceptance. Reuse the delivery key. */ }
     if(status>=200&&status<300){await remove();continue}
     console.warn('notice.email delivery_failed',status)
     if(status===422||status===400){await remove();continue}

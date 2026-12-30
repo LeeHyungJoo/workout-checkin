@@ -38,7 +38,7 @@ db.exec(readFileSync(new URL('../db/migration-profile-visibility.sql',import.met
 db.exec(readFileSync(new URL('../db/migration-group-requests.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('../db/migration-submission-notice-membership.sql',import.meta.url),'utf8'))
 const reviewDb=sqliteAdapter(db)
-const accountEnv={DB:reviewDb,RESEND_API_KEY:process.env.RESEND_API_KEY,NOTICE_EMAIL_FROM:process.env.NOTICE_EMAIL_FROM,GOOGLE_CLIENT_ID:process.env.GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET:process.env.GOOGLE_CLIENT_SECRET}
+const accountEnv={DB:reviewDb,GMAIL_NOTICE_URL:process.env.GMAIL_NOTICE_URL,GMAIL_NOTICE_SECRET:process.env.GMAIL_NOTICE_SECRET,GOOGLE_CLIENT_ID:process.env.GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET:process.env.GOOGLE_CLIENT_SECRET}
 db.exec(readFileSync(new URL('../db/migration-incident-reports.sql',import.meta.url),'utf8'))
 const mascotIcon=readFileSync(new URL('tva-fit-icon.png',import.meta.url))
 const page=readFileSync(new URL('index.html',import.meta.url))

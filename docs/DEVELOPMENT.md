@@ -68,4 +68,4 @@ JDK 11, Android SDK Platform 35, Build Tools 34.0.0, PowerShell 7을 기준으�
 
 ## 웹 이메일 알림
 
-Resend에서 발신 도메인을 인증하고 Cloudflare Worker에 `wrangler secret put RESEND_API_KEY`, `wrangler secret put NOTICE_EMAIL_FROM`으로 API 키와 해당 도메인의 발신 주소를 설정합니다. 로컬 서버는 같은 이름의 환경 변수를 읽습니다. 웹 Google 로그인은 `openid profile email` 범위를 사용합니다. 최초 주소 확인 시 이메일 수신을 켜고, 이후에는 계정의 수신 설정을 유지합니다. 운영 DB에는 `db/migration-inbox.sql` 다음에 `db/migration-email-notices.sql`을 적용합니다. 수신을 켠 뒤 생성된 알림만 5분 주기로 전송하며, 중복 재시도에는 동일한 발송 키를 사용합니다. 실패 로그는 `notice.email`로 확인합니다.
+발신 Gmail 계정에서 Google Apps Script 프로젝트를 만들고 `scripts/gmail-notices.gs`의 코드를 등록합니다. 스크립트 속성 `NOTICE_SECRET`에 무작위 비밀 키를 설정하고, 소유자로 실행하며 외부 요청을 받을 수 있는 웹 앱으로 배포합니다. 동일한 키와 웹 앱 실행 URL을 Cloudflare Worker의 `GMAIL_NOTICE_SECRET` 및 `GMAIL_NOTICE_URL` 비밀 변수로 저장합니다. 로컬 서버도 같은 이름의 환경 변수를 읽습니다. Gmail 발신 권한만 승인합니다. 개인 Gmail 계정의 Apps Script 발송 한도는 하루 100명입니다. 웹 Google 로그인은 `openid profile email` 범위를 사용합니다. 최초 주소 확인 시 이메일 수신을 켜고, 이후에는 계정의 수신 설정을 유지합니다. 알림은 5분 주기로 전송하며, 중복 재시도에는 동일한 발송 키를 사용합니다. 실패 로그는 `notice.email`로 확인합니다.
