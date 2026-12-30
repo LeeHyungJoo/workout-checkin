@@ -208,3 +208,41 @@ CREATE TABLE IF NOT EXISTS solo_record_photos (
   PRIMARY KEY(member,entry_id),
   FOREIGN KEY(member,entry_id) REFERENCES solo_records(member,entry_id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS stats_collection (
+  id INTEGER PRIMARY KEY CHECK (id=1),
+  started_at INTEGER NOT NULL,
+  next_day TEXT NOT NULL
+);
+INSERT OR IGNORE INTO stats_collection VALUES
+  (1,CAST((julianday('now')-2440587.5)*86400000 AS INTEGER),date('now','+9 hours'));
+
+CREATE TABLE IF NOT EXISTS nexus_events (
+  member TEXT NOT NULL REFERENCES account_users(member) ON DELETE CASCADE,
+  week_start TEXT NOT NULL,
+  event_day TEXT NOT NULL,
+  PRIMARY KEY(member,week_start)
+);
+CREATE INDEX IF NOT EXISTS stats_review_member ON review_records(member,day);
+CREATE INDEX IF NOT EXISTS stats_votes_voter ON review_votes(voter,voted_at);
+CREATE INDEX IF NOT EXISTS stats_posts_time ON posts(time);
+
+CREATE TABLE IF NOT EXISTS account_profiles (
+  member TEXT PRIMARY KEY REFERENCES account_users(member) ON DELETE CASCADE,
+  gender TEXT NOT NULL DEFAULT '' CHECK(gender IN ('','male','female','other')),
+  birth_year INTEGER,
+  status_name TEXT NOT NULL DEFAULT '',
+  bio TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS group_profile_settings (
+  member TEXT PRIMARY KEY REFERENCES account_users(member) ON DELETE CASCADE,
+  photo TEXT NOT NULL DEFAULT '',
+  share_details INTEGER NOT NULL DEFAULT 0 CHECK(share_details IN (0,1))
+);
+
+CREATE TABLE IF NOT EXISTS profile_visibility (
+  member TEXT PRIMARY KEY REFERENCES account_users(member) ON DELETE CASCADE,
+  share_age INTEGER NOT NULL CHECK(share_age IN (0,1)),
+  share_gender INTEGER NOT NULL CHECK(share_gender IN (0,1))
+);

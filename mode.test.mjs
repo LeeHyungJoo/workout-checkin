@@ -5,6 +5,7 @@ import {sqliteAdapter} from './review-sqlite.mjs'
 import {handleReview} from './review.mjs'
 import {currentMode,modeAction,ensureSingleGroup,guardGroupReview} from './mode.mjs'
 import {groupAction} from './accounts.mjs'
+import {collectNexusEvents} from './personal-stats.mjs'
 const raw=new DatabaseSync(':memory:')
 raw.exec(readFileSync(new URL('schema.sql',import.meta.url),'utf8'))
 const db=sqliteAdapter(raw),room='a'.repeat(32),other='b'.repeat(32)
@@ -65,3 +66,12 @@ raw.prepare('INSERT INTO solo_records VALUES(?,?,?,?,?,?,?)').run('timeline','tw
 assert.equal(await missed(kst('2027-01-01')),2)
 assert.equal(await missed(kst('2027-01-04')-1),4)
 assert.equal(await missed(kst('2027-01-04')),0)
+raw.prepare('UPDATE stats_collection SET started_at=?,next_day=?').run(kst('2026-12-29'),'2026-12-29')
+await collectNexusEvents(db,kst('2027-01-11'))
+await collectNexusEvents(db,kst('2027-01-11'))
+await missed(kst('2027-01-03'))
+const stats=await modeAction(db,weekMember,{action:'personalStats',member:'solo'},kst('2027-01-11'),true)
+assert.equal(stats.body.nexusEvents,2)
+assert.equal(stats.body.workouts,2)
+assert.equal((await call('personalStats')).body.workouts,0)
+assert.deepEqual(raw.prepare('SELECT event_day FROM nexus_events WHERE member=? ORDER BY event_day').all('timeline').map(r=>r.event_day),['2027-01-03','2027-01-08'])

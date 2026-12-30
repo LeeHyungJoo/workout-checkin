@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {sqliteAdapter} from './review-sqlite.mjs'
-import {accountAction,accountIdentity,googleCallback,digestAccount,groupAction,groupList} from './accounts.mjs'
+import {accountAction,accountIdentity,googleCallback,googleReturnPage,digestAccount,groupAction,groupList} from './accounts.mjs'
 import {sendNoticeMail} from './notice-mail.mjs'
 import {handleReview} from './review.mjs'
 const raw=new DatabaseSync(':memory:')
@@ -21,11 +21,26 @@ for(const [group,code] of [[room,'123456'],[room2,'654321']]){
 await handleReview(DB,second,{action:'reviewEnroll',room,code:'123456',nickname:'친구'},now-86400000)
 raw.prepare('INSERT INTO posts VALUES(NULL,?,?,?,?,?,?,?,?)').run(room,member,'기존 사용자','헬스',30,'','data:image/jpeg;base64,/9j/AA==',now)
 assert.equal((await groupList(DB,member,today)).length,2)
+const directory=(actor,options={},at=now)=>groupAction(DB,actor,{action:'groupDirectory',room,...options},at)
+await handleReview(DB,'joining',{action:'reviewEnroll',room,code:'123456',nickname:'내일 가입'},now)
+assert.equal((await directory('joining')).status,403)
+assert.equal((await directory('outsider')).status,403)
+assert.equal((await directory(member,{countOnly:true})).body.count,2)
+const roster=(await directory(member)).body.members
+assert.equal(roster.length,2)
+assert.ok(roster[0].mine&&roster[0].owner)
+assert.equal(roster[1].photo,'')
+assert.equal((await directory(member,{target:'joining'})).status,404)
+assert.equal('age' in (await directory(member,{target:second})).body.profile,false)
+assert.equal('age' in (await directory(member,{target:member})).body.profile,true)
 assert.equal((await groupAction(DB,member,{action:'groupLeave',room},now)).body.error,'transfer_required')
 assert.equal((await groupAction(DB,member,{action:'groupTransfer',room,target:second},now)).status,200)
+assert.ok((await directory(member)).body.members.find(m=>m.member===second).owner)
 assert.equal((await groupAction(DB,member,{action:'groupLeave',room},now)).status,200)
 assert.equal((await groupList(DB,member,today)).length,2)
 assert.equal((await groupList(DB,member,'2026-12-29')).length,1)
+assert.equal((await directory(member,{},now+86400000)).status,403)
+assert.deepEqual((await directory(second,{},now+86400000)).body.members.map(m=>m.member),[second,'joining'])
 const mock=sub=>async (url,options)=>new Response(JSON.stringify(url.includes('/token')?{access_token:'test'}:{sub,name:'name'}),{status:200})
 const login=async (legacy,sub='unique-google')=>{
  const intent=(await accountAction(env,{action:'accountStart',token:legacy,nickname:'기존 사용자'},origin,now)).body
@@ -72,6 +87,26 @@ await googleCallback(env,new URL(origin+'/auth/google/callback?code=test&state='
  async url=>Response.json(url.includes('/token')?{access_token:'test'}:{sub:previousSub,email:'member@example.test',email_verified:true}))
 const info=await accountAction(env,{action:'accountInfo',session:priorLogin},origin,now)
 assert.equal(info.body.emailEnabled,true)
+assert.equal(info.body.needsProfileSetup,true)
+assert.deepEqual(info.body.profile,{gender:'male',birthYear:1994,statusName:'',bio:''})
+assert.equal(info.body.groupProfile.shareAge,false)
+assert.equal(info.body.groupProfile.shareGender,false)
+const profile={gender:'male',birthYear:1994,statusName:'',bio:''}
+const saveProfile=fields=>accountAction(env,{action:'accountSaveProfile',session:priorLogin,...profile,...fields},origin,now)
+assert.equal((await saveProfile({session:''})).status,401)
+assert.equal((await saveProfile({birthYear:info.body.currentYear+1})).status,400)
+assert.equal((await saveProfile({birthYear:1949})).status,400)
+for(const [shareAge,shareGender,birthYear] of [[true,false,1950],[false,true,2025],[false,false,1994]]){
+ assert.equal((await saveProfile({birthYear,groupProfile:{photo:'',shareDetails:true,shareAge,shareGender}})).status,200)
+ const otherView=(await directory(second,{target:member})).body.profile
+ assert.equal('age' in otherView,shareAge)
+ assert.equal('gender' in otherView,shareGender)
+ assert.equal('birthYear' in otherView,false)
+ assert.equal((await directory(member,{target:member})).body.profile.age,info.body.currentYear-birthYear)
+}
+assert.equal((await saveProfile({member:second})).status,200)
+assert.equal(raw.prepare('SELECT COUNT(*) AS n FROM account_profiles WHERE member=?').get(second).n,0)
+assert.deepEqual({...((await accountAction(env,{action:'accountInfo',session:priorLogin},origin,now)).body.profile)},profile)
 assert.equal((await pref(true)).body.email,'member@example.test')
 const addDay=raw.prepare('INSERT INTO review_days VALUES(?,?,?,?)')
 const addRecord=raw.prepare(`INSERT INTO review_records(room,day,member,nickname,eligible_voters,required_approvals)
@@ -130,10 +165,22 @@ await pref(false)
 async function loginForMail(platform,sub,email){
  const {body}=await accountAction(env,{action:'accountStart',token,platform},origin,now)
  const url=new URL(origin+'/auth/google/callback?code=test&state='+body.state)
- assert.equal(await googleCallback(env,url,now,async target=>Response.json(target.includes('/token')?
-   {access_token:'test'}:{sub,email,email_verified:true})),true)
+ const page=await googleReturnPage(env,url,now,()=>assert.fail('Unexpected callback failure'),async target=>Response.json(target.includes('/token')?
+   {access_token:'test'}:{sub,email,email_verified:true}))
+ if(platform==='web'){
+  assert.equal(page.status,303)
+  assert.equal(page.headers.Location,'/#login=complete&state='+body.state)
+ }else{
+  assert.equal(page.status,200)
+  assert.ok(page.body.includes('TVA-Fit으로 돌아가기'))
+ }
+ assert.ok((await accountAction(env,{action:'accountPoll',token,state:body.state,proof:body.proof},origin,now)).body.session)
 }
 await loginForMail('web',previousSub,'member@example.test')
 assert.equal((await accountAction(env,{action:'accountInfo',session:priorLogin},origin,now)).body.emailEnabled,false)
 await loginForMail('android','android-only','android@example.test')
 assert.equal(raw.prepare("SELECT count(*) AS n FROM account_email WHERE address='android@example.test'").get().n,0)
+const cancel=(await accountAction(env,{action:'accountStart',token,platform:'web'},origin,now)).body
+const cancelled=await googleReturnPage(env,new URL(origin+'/auth/google/callback?error=access_denied&state='+cancel.state),now,
+  (status,reason)=>assert.equal(reason,'login_cancelled'))
+assert.equal(cancelled.headers.Location,'/#login=login_cancelled&state='+cancel.state)

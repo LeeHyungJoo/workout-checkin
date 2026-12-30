@@ -1,16 +1,17 @@
+import {collectNexusEvents} from './personal-stats.mjs'
 import {sendNoticeMail} from './notice-mail.mjs'
 import {logFailure} from './incident-log.mjs'
 import {createGroup,modeAction,guardGroupReview,ensureSingleGroup} from './mode.mjs'
 import page from './index.html'
 import heicDecoder from './heic2any.min.js.txt'
 import mascotIcon from './tva-fit-icon.png'
-import {accountIdentity,accountAction,googleCallback,groupAction,googleReady} from './accounts.mjs'
+import {accountIdentity,accountAction,googleReturnPage,groupAction,googleReady} from './accounts.mjs'
 import {handleInbox,handleReview,finalizeDueReviews} from './review.mjs'
 import {photoClientScript,parsePhotoSubmission,MAX_MULTIPART_BYTES} from './photo-auth.mjs'
 export default {
   async scheduled(event,env,ctx){
     if(event.cron==='*/5 * * * *'){ctx.waitUntil(sendNoticeMail(env.DB,env));return}
-    ctx.waitUntil(finalizeDueReviews(env.DB,event.scheduledTime).catch(error=>{logFailure('finalizeDueReviews',500,'internal_error',env,env.DB,task=>ctx.waitUntil(task));throw error}))},
+    ctx.waitUntil(finalizeDueReviews(env.DB,event.scheduledTime).then(()=>collectNexusEvents(env.DB,event.scheduledTime)).catch(error=>{logFailure('finalizeDueReviews',500,'internal_error',env,env.DB,task=>ctx.waitUntil(task));throw error}))},
   async fetch(request, env, ctx) {
     const receivedAt=Date.now()
     let operation='',parsed=false
@@ -21,12 +22,11 @@ export default {
     if(url.pathname==='/tva-fit-icon.png'&&request.method==='GET')return response(200,mascotIcon,'image/png')
     if (url.pathname==='/' && request.method==='GET') return response(200,page,'text/html;charset=utf-8')
     if(url.pathname==='/auth/google/callback'&&request.method==='GET'){
-      operation='googleCallback';let success,callbackCode='request_failed'
-      try{success=await googleCallback(env,url,receivedAt,fetch,reason=>{callbackCode=reason})}catch{failure(500,'internal_error');return response(500,'로그인 실패')}
-      if(!success)failure(400,callbackCode);
-      return response(success?200:400,'<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#121210;color:#F2F0E6;font:18px system-ui;padding:30px"><h2>'+ (success?'로그인 완료':'로그인 실패')+'</h2><p>TVA-Fit 앱으로 돌아가세요.</p></body></html>','text/html;charset=utf-8')
+      operation='googleCallback'
+      const result=await googleReturnPage(env,url,receivedAt,failure)
+      return new Response(result.body,{status:result.status,headers:{...headers,...result.headers}})
     }
-    if(url.pathname==='/privacy'&&request.method==='GET')return response(200,"<!doctype html><html lang=\"ko\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TVA-Fit 개인정보처리방침</title><style>body{background:#121210;color:#F2F0E6;max-width:650px;margin:30px auto;padding:20px;font:16px/1.7 system-ui}a{color:#FF9E1B}</style><h1>TVA-Fit 개인정보처리방침</h1><p>TVA-Fit은 친구와 운동 기록을 공유하고 상호 인증하는 서비스입니다.</p><h2>수집 및 이용</h2><p>Google 로그인 시 고유 계정 식별자와 기본 프로필 이름을 사용해 계정을 식별하고 기록을 복구합니다. Google이 확인한 이메일 주소를 저장하고, 웹에서 이메일을 처음 확인하면 수신이 기본으로 켜집니다. 수신 중에는 주소와 알림 종류를 발송 서비스 Resend에 전달합니다. 웹 설정에서 언제든 수신을 끌 수 있습니다. Google 비밀번호, Gmail, 연락처, 드라이브에는 접근하지 않습니다. 로그인 토큰은 해시 형태로 저장하고 Google 액세스 토큰은 프로필 확인 후 보관하지 않습니다.</p><p>사용자가 입력한 닉네임, 그룹 소속, 운동 사진·시간·메모, 소명 자료, 투표, 사진 촬영 시각 및 인증 결과를 보관합니다. 운동 사진과 인증 자료는 참여한 그룹원에게 표시됩니다. 인증용 원본 사진은 촬영 시각 검사 후 저장하지 않습니다.</p><h2>보관 및 공유</h2><p>데이터는 Cloudflare 서버에 저장합니다. 서비스 운영, 인증 및 기록 복구에 사용하며 광고 목적으로 판매하지 않습니다. 그룹 탈퇴 시 기존 인증 및 투표 기록이 보존됩니다.</p><h2>삭제 및 문의</h2><p>계정 또는 개인정보의 삭제 요청은 <a href=\"mailto:prism9411@gmail.com\">운영자 이메일</a>로 접수할 수 있습니다. 운영자는 본인 확인 후 삭제 요청을 처리합니다. 공유한 운동 기록과 투표 내역의 처리 범위도 문의할 수 있습니다.</p><p><a href=\"/\">TVA-Fit 홈</a></p></html>",'text/html;charset=utf-8')
+    if(url.pathname==='/privacy'&&request.method==='GET')return response(200,"<!doctype html><html lang=\"ko\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TVA-Fit 개인정보처리방침</title><style>body{background:#121210;color:#F2F0E6;max-width:650px;margin:30px auto;padding:20px;font:16px/1.7 system-ui}a{color:#FF9E1B}</style><h1>TVA-Fit 개인정보처리방침</h1><p>TVA-Fit은 친구와 운동 기록을 공유하고 상호 인증하는 서비스입니다.</p><h2>수집 및 이용</h2><p>Google 로그인 시 고유 계정 식별자와 기본 프로필 이름을 사용해 계정을 식별하고 기록을 복구합니다. Google이 확인한 이메일 주소를 저장하고, 웹에서 이메일을 처음 확인하면 수신이 기본으로 켜집니다. 수신 중에는 주소와 알림 종류를 발송 서비스 Resend에 전달합니다. 웹 설정에서 언제든 수신을 끌 수 있습니다. Google 비밀번호, Gmail, 연락처, 드라이브에는 접근하지 않습니다. 로그인 토큰은 해시 형태로 저장하고 Google 액세스 토큰은 프로필 확인 후 보관하지 않습니다.</p><p>같은 그룹의 현재 구성원에게 닉네임, 그룹 프로필 사진과 상태명이 표시됩니다. 성별·연 나이·자기소개는 각 항목의 그룹 공개를 선택한 경우에 표시됩니다. 본인 프로필의 성별, 출생연도, 상태명, 자기소개를 저장하며 설정에서 수정하거나 비울 수 있습니다. 사용자가 입력한 닉네임, 그룹 소속, 운동 사진·시간·메모, 소명 자료, 투표, 사진 촬영 시각 및 인증 결과를 보관합니다. 운동 사진과 인증 자료는 참여한 그룹원에게 표시됩니다. 인증용 원본 사진은 촬영 시각 검사 후 저장하지 않습니다.</p><h2>보관 및 공유</h2><p>데이터는 Cloudflare 서버에 저장합니다. 서비스 운영, 인증 및 기록 복구에 사용하며 광고 목적으로 판매하지 않습니다. 그룹 탈퇴 시 기존 인증 및 투표 기록이 보존됩니다.</p><h2>삭제 및 문의</h2><p>계정 또는 개인정보의 삭제 요청은 <a href=\"mailto:prism9411@gmail.com\">운영자 이메일</a>로 접수할 수 있습니다. 운영자는 본인 확인 후 삭제 요청을 처리합니다. 공유한 운동 기록과 투표 내역의 처리 범위도 문의할 수 있습니다.</p><p><a href=\"/\">TVA-Fit 홈</a></p></html>",'text/html;charset=utf-8')
     if(url.pathname==='/api/time'&&request.method==='GET')return response(200,JSON.stringify({serverTime:receivedAt}),'application/json')
     if(url.pathname==='/photo-check.js'&&request.method==='GET')return response(200,photoClientScript(),'text/javascript;charset=utf-8')
     if(url.pathname==='/heic2any-0.0.4.min.js'&&request.method==='GET')return new Response(heicDecoder,{headers:{...headers,'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'public,max-age=31536000,immutable'}})
@@ -63,8 +63,8 @@ export default {
       const author=identity.member
   if(['inboxCount','inboxList','inboxRead','inboxReadAll'].includes(action))return send(await handleInbox(db,author,data,receivedAt))
       const today=new Date(receivedAt+9*3600000).toISOString().slice(0,10)
-  if(['userMode','weeklyTimeline','recordHistory','recordEvidence','soloAdd','groupConsolidate'].includes(action))return send(await modeAction(db,identity,data,receivedAt,googleReady(env)))
-      if(typeof action==='string'&&['groupList','groupMembers','groupLeave','groupRename','groupTransfer'].includes(action))return send(await groupAction(db,author,data,receivedAt))
+  if(['userMode','weeklyTimeline','personalStats','recordHistory','recordEvidence','soloAdd','groupConsolidate'].includes(action))return send(await modeAction(db,identity,data,receivedAt,googleReady(env)))
+      if(typeof action==='string'&&['groupList','groupDirectory','groupMembers','groupLeave','groupRename','groupTransfer'].includes(action))return send(await groupAction(db,author,data,receivedAt))
       if(action==='reviewLeave')return send(await groupAction(db,author,{...data,action:'groupLeave'},receivedAt))
       if(typeof action==="string" && action.startsWith("review")){const denied=await guardGroupReview(db,author,data,receivedAt);if(denied)return send(denied);const result=await handleReview(db,author,data,receivedAt);return send(result)}
       if(action==='createGroup'||action==='joinGroup'){

@@ -1,3 +1,4 @@
+import {creditedDays,personalStats,recordObservedNexus,timelineWindow} from './personal-stats.mjs'
 import {groupList} from './accounts.mjs'
 import {finalizeRange,handleReview,koreanDay} from './review.mjs'
 const modeSql=(db,query,...args)=>db.prepare(query).bind(...args)
@@ -96,7 +97,7 @@ async function myRecords(db,member,month,now){
   const {results:solo}=await modeSql(db,`SELECT r.day,r.activity,r.minutes,r.note,
     EXISTS(SELECT 1 FROM solo_record_photos p WHERE p.member=r.member AND p.entry_id=r.entry_id) AS hasPhoto
     FROM solo_records r WHERE r.member=? AND r.day>=? AND r.day<? ORDER BY r.day DESC,r.created_at DESC`,member,first,end).all()
-  const {results:review}=await modeSql(db,`SELECT r.day,r.submission_kind,r.reason,r.final_status,r.finalized_at,
+  const {results:review}=await modeSql(db,`SELECT r.room,r.day,r.submitted_at,r.submission_kind,r.reason,r.final_status,r.finalized_at,
     COALESCE(s.name,'그룹 '||g.code) AS groupName
     FROM review_records r JOIN groups g ON g.room=r.room LEFT JOIN group_settings s ON s.room=r.room
     WHERE r.member=? AND r.day>=? AND r.day<? ORDER BY r.day DESC`,member,first,end).all()
@@ -107,17 +108,15 @@ async function myRecords(db,member,month,now){
     WHERE p.author=? AND p.time>=? AND p.time<? ORDER BY p.time DESC`,member,from,until).all()
   return modeOk({today,month,records:[
     ...solo.map(row=>({...row,source:'solo',status:approval,final:true})),
-    ...review.map(row=>({day:row.day,source:'group',groupName:row.groupName,activity:row.submission_kind==='excuse'?'소명':row.submission_kind==='workout'?'운동 인증':'미제출',note:row.reason||'',status:row.final_status||'검증 중',final:row.finalized_at!==null})),
+    ...review.map(row=>({day:row.day,room:row.room,submitted_at:row.submitted_at,source:'group',groupName:row.groupName,activity:row.submission_kind==='excuse'?'소명':row.submission_kind==='workout'?'운동 인증':'미제출',note:row.reason||'',status:row.final_status||'검증 중',final:row.finalized_at!==null})),
     ...posts.map(row=>({...row,day:koreanDay(row.time),source:'legacy',status:'이전 기록',final:true}))
   ].sort((a,b)=>b.day.localeCompare(a.day))})
 }
 async function weeklyTimeline(db,member,now){
-  const today=koreanDay(now), midnight=Date.parse(today+'T00:00:00+09:00')
-  const daysSinceMonday=(new Date(today+'T00:00:00Z').getUTCDay()+6)%7
-  if(!daysSinceMonday)return modeOk({today,missed:0})
+  const {today,midnight,monday,elapsed}=timelineWindow(now)
+  if(!elapsed)return modeOk({today,missed:0})
   const account=await modeSql(db,'SELECT created_at FROM account_users WHERE member=?',member).first()
   if(!account)return modeError(401,'login_required')
-  const monday=midnight-daysSinceMonday*86400000
   const start=Math.max(monday,Date.parse(koreanDay(account.created_at)+'T00:00:00+09:00'))
   if(start>=midnight)return modeOk({today,missed:0})
   const first=koreanDay(start),last=koreanDay(midnight-1)
@@ -125,15 +124,14 @@ async function weeklyTimeline(db,member,now){
   const {results:rooms}=await modeSql(db,`SELECT DISTINCT room FROM review_records
     WHERE member=? AND day BETWEEN ? AND ? AND submission_kind IS NOT NULL AND finalized_at IS NULL`,member,first,last).all()
   for(const {room} of rooms)await finalizeRange(db,room,first,last,midnight)
-  const {results}=await modeSql(db,`SELECT day FROM solo_records WHERE member=? AND day BETWEEN ? AND ?
-    UNION SELECT date(time/1000,'unixepoch','+9 hours') FROM posts WHERE author=? AND time>=? AND time<?
-    UNION SELECT day FROM review_records WHERE member=? AND day BETWEEN ? AND ? AND submission_kind IS NOT NULL
-    AND (finalized_at IS NULL OR finalized_at>? OR final_status IN ('운동 완료_인정','운동 미수행_인정'))`,
-    member,first,last,member,start,midnight,member,first,last,midnight).all()
-  return modeOk({today,missed:(midnight-start)/86400000-results.length})
+  const {results}=await modeSql(db,creditedDays(true),first,last,member,start,midnight,member,first,last,member,midnight).all()
+  const missed=(midnight-start)/86400000-results.length
+  if(missed>=4)await recordObservedNexus(db,member,now)
+  return modeOk({today,missed})
 }
 export async function modeAction(db,identity,data,now,googleConfigured){
   const member=identity.member
+  if(data.action==='personalStats')return modeOk(await personalStats(db,member))
   if(data.action==='weeklyTimeline')return weeklyTimeline(db,member,now)
   if(data.action==='userMode')return modeOk(await currentMode(db,member,now))
   if(data.action==='groupConsolidate')return consolidateGroups(db,member,data.room,now)

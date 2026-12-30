@@ -54,6 +54,10 @@
 @keyframes nexus-blink{0%,62%{opacity:1;text-shadow:-2px 0 #ff3b00,2px 0 #ffb833,0 0 12px #ff5e1a}64%,100%{opacity:.08;text-shadow:none}}
 @keyframes nexus-static{0%,47%,79%,100%{transform:translate(0,0);opacity:.16}18%,68%{transform:translate(-4px,3px);opacity:.23}41%,74%{transform:translate(6px,-2px);opacity:.52}44%,77%{transform:translate(-5px,-4px);opacity:.38}}
 @keyframes nexus-tear{0%,31%,38%,75%,83%,100%{opacity:0}32%{opacity:.76;top:23%}35%{opacity:.45;top:28%}76%{opacity:.8;top:71%}80%{opacity:.48;top:61%}}
+.member-row{display:flex;align-items:center;gap:10px;width:100%;padding:10px 0;text-align:left;border:0;border-bottom:1px solid #ddd;background:transparent;color:inherit}
+.member-avatar{flex:none;width:42px;height:42px;display:inline-grid;place-items:center;border-radius:50%;background:#f0e5d8;color:#503e2a;overflow:hidden;font-weight:700}.member-avatar img{width:100%;height:100%;object-fit:cover}
+.member-copy{flex:1;min-width:0}.member-copy strong,.member-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.member-row .pill{flex:none}#noticeText{overflow-wrap:anywhere}#directory summary{cursor:pointer}
+.demographics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.demographics select{width:100%;min-width:0}.demographics .visibility{display:flex;align-items:center;gap:6px}.visibility input{width:auto;margin:0}
 </style></head><body><div class="pull" id="pull" role="status">새로고침</div>
 <main><header><div class="brand"><img src="/tva-fit-icon.png" width="50" height="50" alt="">TVA-Fit</div><div class="header-tools"><span class="pill" id="modeBadge">연결 중</span><button id="bell" hidden aria-label="알림함" aria-haspopup="dialog" aria-controls="inbox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 17h16c-2-2-2-4-2-7a6 6 0 0 0-12 0c0 3 0 5-2 7Z M10 20a2.4 2.4 0 0 0 4 0"/></svg><span id="bellCount" hidden></span></button></div></header>
 <dialog id="inbox" aria-labelledby="inboxTitle"><div class="line"><h2 id="inboxTitle">알림함</h2><div><button id="readAll" class="outline">모두 읽음</button> <button id="closeInbox" class="outline" autofocus>닫기</button></div></div><p id="inboxStatus" role="status" class="caption"></p><div id="inboxList"></div><button id="moreNotices" class="outline full" hidden>더 보기</button></dialog><section id="page-home"><div class="timeline-monitor" role="img" id="timelineMonitor" aria-describedby="timelineEarth" aria-label="주간 운동 타임라인"><div class="timeline-glass">
@@ -71,9 +75,17 @@
 </section>
 <section id="page-calendar" hidden><h1>내 기록</h1><div class="card"><div class="month-switch"><button id="monthPrev" aria-label="이전 달">‹</button><h2 id="monthTitle">이번 달</h2><button id="monthNext" aria-label="다음 달">›</button></div><div id="calendarGrid" class="cal-grid"></div><div id="legend" class="legend" aria-label="인증 상태 범례" hidden></div><div id="historyMessage" class="message"></div></div><div class="card"><h2 id="selectedDate">오늘 기록</h2><div id="recordList"></div><div id="recordEvidence"></div></div></section>
 <section id="page-group" hidden><h1>그룹</h1><div id="groupNone" class="card"><h2>그룹 참여</h2><label>그룹명<input id="newGroupName" maxlength="30" placeholder="그룹명"></label><button id="createGroup" class="primary full">그룹 만들기</button><label>초대 코드<input id="inviteInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label><button id="joinGroup" class="outline full">참여</button></div>
-<div id="groupActive" hidden><div class="card"><div class="line"><h2 id="groupName">그룹</h2><span class="pill" id="groupRole"></span></div><div class="line" style="margin-top:9px"><div><span class="caption">초대 코드</span><div class="code" id="inviteCode"></div></div><button id="copyCode" class="small">복사</button></div><p id="groupTransition" class="caption"></p><details><summary>그룹 관리</summary><div id="ownerControls" hidden><label>그룹명<input id="groupRename" maxlength="30"></label><button id="renameSave" class="small full">이름 변경</button><label>그룹장 위임<select id="ownerTarget"></select></label><button id="transferOwner" class="outline full">권한 위임</button></div><button id="groupLeave" class="outline full">탈퇴</button></details></div></div><div id="groupMsg" class="message" role="status"></div>
+<div id="groupActive" hidden><div class="card"><div class="line"><h2 id="groupName">그룹</h2><span class="pill" id="groupRole"></span></div><div class="line" style="margin-top:9px"><div><span class="caption">초대 코드</span><div class="code" id="inviteCode"></div></div><button id="copyCode" class="small">복사</button></div><p id="groupTransition" class="caption"></p><details id="directory" hidden><summary>그룹원 <span id="memberCount"></span></summary><div id="memberRows"></div></details><details><summary>그룹 관리</summary><div id="ownerControls" hidden><label>그룹명<input id="groupRename" maxlength="30"></label><button id="renameSave" class="small full">이름 변경</button><label>그룹장 위임<select id="ownerTarget"></select></label><button id="transferOwner" class="outline full">권한 위임</button></div><button id="groupLeave" class="outline full">탈퇴</button></details></div></div><div id="groupMsg" class="message" role="status"></div>
 <div id="groupFeed" hidden><div class="section-head"><h2>검증 피드</h2><input id="reviewDay" type="date" style="width:156px;margin:0;padding:7px"></div><p id="reviewStatus" class="caption"></p><div id="reviewRows" style="margin-top:9px"></div><details id="groupRates"><summary>이번 달 그룹원 달성률</summary><div id="groupRateRows"></div></details></div></section>
-<section id="page-profile" hidden><h1>설정</h1><div class="card"><div class="line"><h2 id="accountTitle">Google 계정</h2><span id="accountStatus" class="caption"></span></div><label>닉네임<input id="nick" maxlength="16" placeholder="닉네임"></label><button id="accountLogin" class="primary full">Google 로그인 / 가입</button><button id="saveNickname" class="outline full" hidden>닉네임 저장</button><button id="accountLogout" class="outline full" hidden>로그아웃</button></div><div class="card" id="emailSettings" hidden><h2>이메일 알림</h2><label><input type="checkbox" id="emailOptIn" style="width:auto"> 가입한 Google 이메일로 알림 받기</label><p id="emailHint" class="caption" aria-live="polite"></p><button id="emailReconnect" class="outline" hidden>Google에서 이메일 확인</button></div><div class="card"><button id="updateBtn" class="outline full" style="margin-top:0">업데이트 확인 <span id="versionText" class="caption"></span></button><button id="legacyDevice" class="outline full" hidden>이전 기기 기록</button><a href="/privacy" class="caption" id="privacyLink" style="display:block;margin-top:12px">개인정보처리방침</a></div></section>
+<section id="page-profile" hidden><h1>설정</h1><div class="card"><div class="line"><h2 id="accountTitle">Google 계정</h2><span id="accountStatus" class="caption"></span></div><label>닉네임<input id="nick" maxlength="16" placeholder="닉네임"></label><button id="accountLogin" class="primary full">Google 로그인 / 가입</button><button id="cancelGoogle" class="outline full" hidden>로그인 취소</button><button id="saveNickname" class="outline full" hidden>닉네임 저장</button><button id="accountLogout" class="outline full" hidden>로그아웃</button></div><form class="card" id="profileForm" hidden><h2>내 프로필</h2>
+<div class="demographics"><div><label>출생연도<select id="birthYear"><option value="">미입력</option></select></label>
+<label class="visibility"><input type="checkbox" id="shareAge"> 연 나이 공개</label></div>
+<div><label>성별<select id="profileGender"><option value="">미입력</option><option value="male" selected>남성</option><option value="female">여성</option><option value="other">기타</option></select></label>
+<label class="visibility"><input type="checkbox" id="shareGender"> 성별 공개</label></div></div>
+<p id="profileAge" class="caption" aria-live="polite"></p>
+<label>그룹 프로필 사진<input type="file" id="groupPhoto" accept="image/jpeg,image/png,image/webp"></label><label><input type="checkbox" id="removeGroupPhoto" style="width:auto"> 저장된 사진 삭제</label><p class="caption">사진과 상태명은 같은 그룹의 구성원에게 표시됩니다.</p><label>상태명<input id="statusName" maxlength="40"></label>
+<label>간단한 자기소개<textarea id="profileBio" rows="3" maxlength="200"></textarea></label>
+<label><input type="checkbox" style="width:auto" id="shareDetails"> 자기소개를 그룹원에게 공개</label><button class="outline full" type="submit">프로필 저장</button></form><div class="card" id="emailSettings" hidden><h2>이메일 알림</h2><label><input type="checkbox" id="emailOptIn" style="width:auto"> 가입한 Google 이메일로 알림 받기</label><p id="emailHint" class="caption" aria-live="polite"></p><button id="emailReconnect" class="outline" hidden>Google에서 이메일 확인</button></div><div class="card"><button id="updateBtn" class="outline full" style="margin-top:0">업데이트 확인 <span id="versionText" class="caption"></span></button><button id="legacyDevice" class="outline full" hidden>이전 기기 기록</button><a href="/privacy" class="caption" id="privacyLink" style="display:block;margin-top:12px">개인정보처리방침</a></div></section>
 </main><nav aria-label="하단 메뉴"><div class="inner"><button class="selected" data-page="home"><i>⌂</i>홈</button><button data-page="calendar"><i>▦</i>기록</button><button data-page="group"><i>♟</i>그룹</button><button data-page="profile"><i>⚙</i>설정</button></div></nav>
 <dialog id="notice" role="alertdialog" aria-labelledby="noticeText"><p id="noticeText"></p><form method="dialog"><button autofocus class="primary full">확인</button></form></dialog>
 <script>
@@ -160,13 +172,17 @@ function showPage(page){
  currentPage=page
  for(const id of ['home','calendar','group','profile'])$('page-'+id).hidden=id!==page
  for(const btn of document.querySelectorAll('nav button'))btn.classList.toggle('selected',btn.dataset.page===page)
+ syncDirectory()
  if(page==='calendar')loadHistory()
  window.scrollTo(0,0)
  if(page==='group'&&mode?.kind==='group')return loadFeed()
 }
 window.showPage=showPage
 for(const btn of document.querySelectorAll('[data-page]'))btn.onclick=()=>showPage(btn.dataset.page)
-window.setAndroidApp=version=>{androidApp=true;renderEmailPreference();$('versionText').textContent=version;$('legacyDevice').hidden=offline}
+window.setAndroidApp=version=>{androidApp=true;renderEmailPreference();$('versionText').textContent=version;$('legacyDevice').hidden=offline
+ const intent=savedLogin(localStorage)
+ if(!offline&&intent&&!loginBusy){loginBusy=true;$('cancelGoogle').hidden=false;void finishGoogle(intent,localStorage)}
+}
 $('legacyDevice').onclick=()=>location.href='ounwan://personal'
 $('updateBtn').onclick=()=>{location.href=androidApp?'ounwan://update':'https://github.com/LeeHyungJoo/workout-checkin/releases/latest'}
 let emailPref={},emailSaving=false
@@ -190,7 +206,63 @@ $('emailOptIn').onchange=async()=>{
  }catch(e){reportError(e)}
  finally{emailSaving=false;renderEmailPreference()}
 }
+for(let year=2025;year>=1950;year--)$('birthYear').add(new Option(year+'년',String(year),year===1994,year===1994))
+let profileOwner=null,profileDirty=false
+function displayAge(){
+ const year=Number($('birthYear').value),current=emailPref.currentYear
+ $('profileAge').textContent=Number.isInteger(year)&&year>=1900&&year<=current?'연 나이 '+(current-year)+'세':''
+}
+function renderProfile(){
+ const form=$('profileForm')
+ form.hidden=!linked||offline
+ if(profileOwner!==session||form.hidden){form.reset();profileDirty=false;profileOwner=session}
+ if(form.hidden||!emailPref.profile)return
+ if(!profileDirty){
+  const p=emailPref.profile
+  $('shareAge').checked=!!emailPref.groupProfile?.shareAge
+  $('shareGender').checked=!!emailPref.groupProfile?.shareGender
+  $('birthYear').querySelector('[data-legacy]')?.remove()
+  if(p.birthYear!=null&&(p.birthYear<1950||p.birthYear>2025)){
+   const legacy=new Option(p.birthYear+'년 (기존 값)',String(p.birthYear));legacy.dataset.legacy='';legacy.disabled=true;$('birthYear').add(legacy)
+  }
+  $('shareDetails').checked=!!emailPref.groupProfile?.shareDetails
+  $('removeGroupPhoto').parentElement.hidden=!emailPref.groupProfile?.photo
+  $('removeGroupPhoto').checked=false;$('groupPhoto').value=''
+  $('profileGender').value=p.gender;$('birthYear').value=p.birthYear??''
+  $('statusName').value=p.statusName;$('profileBio').value=p.bio
+ }
+ displayAge()
+}
+$('profileForm').oninput=()=>{profileDirty=true;displayAge()}
+$('profileForm').onsubmit=async event=>{
+ event.preventDefault()
+ const form=event.currentTarget,owner=session,button=form.querySelector('button')
+ const profile={gender:$('profileGender').value,birthYear:$('birthYear').value===''?null:Number($('birthYear').value),statusName:$('statusName').value.trim(),bio:$('profileBio').value.trim()}
+ button.disabled=true
+ try{
+  const file=$('groupPhoto').files[0],shareDetails=$('shareDetails').checked
+  let photo=$('removeGroupPhoto').checked?'':emailPref.groupProfile?.photo||''
+  if(file){
+   const decoded=await loadBlobImage(file)
+   try{
+    const canvas=document.createElement('canvas'),image=decoded.image,size=Math.min(image.naturalWidth,image.naturalHeight)
+    canvas.width=canvas.height=96;canvas.getContext('2d').drawImage(image,(image.naturalWidth-size)/2,(image.naturalHeight-size)/2,size,size,0,0,96,96)
+    photo=canvas.toDataURL('image/jpeg',0.8)
+   }finally{URL.revokeObjectURL(decoded.url)}
+  }
+  if(owner!==session)return
+  const groupProfile={photo,shareDetails,shareAge:$('shareAge').checked,shareGender:$('shareGender').checked}
+  await request('accountSaveProfile',{...profile,groupProfile})
+  if(owner===session){
+   profileDirty=$('profileGender').value!==profile.gender||($('birthYear').value||'')!==String(profile.birthYear??'')||$('statusName').value.trim()!==profile.statusName||$('profileBio').value.trim()!==profile.bio
+   profileDirty=profileDirty||$('shareDetails').checked!==shareDetails||$('groupPhoto').files[0]!==file
+   profileDirty=profileDirty||groupProfile.shareAge!==$('shareAge').checked||groupProfile.shareGender!==$('shareGender').checked
+   emailPref.needsProfileSetup=false;emailPref.groupProfile=groupProfile;emailPref.profile=profile;renderProfile();showNotice('프로필을 저장했습니다.')
+  }
+ }catch(e){reportError(e)}finally{button.disabled=false}
+}
 function accountUI(status=''){
+ renderProfile()
  renderEmailPreference()
  $('accountTitle').textContent=linked?'Google 연동 완료':'Google 계정'
  $('accountStatus').textContent=status||(linked?'로그인 유지':'')
@@ -199,29 +271,71 @@ function accountUI(status=''){
 $('nick').oninput=()=>localStorage.nick=$('nick').value.trim()
 $('saveNickname').onclick=async()=>{try{await request('accountNickname',{nickname:$('nick').value.trim()});accountUI(showNotice(copy.nicknameSaved))}catch(e){accountUI(reportError(e))}}
 $('accountLogout').onclick=async()=>{if(!confirm('로그아웃?'))return;try{await request('accountLogout');session='';delete localStorage.session;token=random();localStorage.token=token;delete localStorage.room;delete localStorage.invite;delete localStorage.nick;$('nick').value='';mode=null;linked=false;history=[];homeHistory=[];closeForm();await refresh();showPage('profile')}catch(e){accountUI(reportError(e))}}
+const googleIntentKey='tvaGoogleLogin'
+let activeLogin=null
+function savedLogin(store){
+ try{return JSON.parse(store.getItem(googleIntentKey))}catch{return null}
+}
+async function finishGoogle(intent,store){
+ activeLogin=intent
+ try{
+  while(Date.now()<intent.expires){
+   if(activeLogin!==intent)return
+   const status=await request('accountPoll',{state:intent.state,proof:intent.proof})
+   if(activeLogin!==intent)return
+   if(status.session){
+    session=status.session;localStorage.session=session;store.removeItem(googleIntentKey)
+    await refresh()
+    if(emailPref.needsProfileSetup){showPage('profile');$('birthYear').focus()}else showPage('home')
+    return
+   }
+   await new Promise(resolve=>setTimeout(resolve,1200))
+  }
+  throw new Error('login_expired')
+ }catch(e){
+  if(activeLogin===intent){store.removeItem(googleIntentKey);showPage('profile');accountUI(reportError(e))}
+ }finally{
+  if(activeLogin===intent){activeLogin=null;loginBusy=false;$('cancelGoogle').hidden=true}
+ }
+}
+$('cancelGoogle').onclick=()=>{
+ activeLogin=null;localStorage.removeItem(googleIntentKey);loginBusy=false;$('cancelGoogle').hidden=true;accountUI('로그인을 취소했습니다.')
+}
 async function startGoogle(){
  if(loginBusy)return
  loginBusy=true;accountUI('로그인 중…')
- let popup
  try{
-  if(!androidApp)popup=window.open('about:blank','_blank')
   const result=await request('accountStart',{nickname:$('nick').value.trim(),platform:androidApp?'android':'web'})
-  if(androidApp)location.href='ounwan://google?url='+encodeURIComponent(result.url)
-  else if(popup)popup.location.href=result.url
-  else throw new Error('popup_blocked')
-  for(let i=0;i<200;i++){
-   await new Promise(resolve=>setTimeout(resolve,3000))
-   const status=await request('accountPoll',{state:result.state,proof:result.proof})
-   if(status.pending&&popup?.closed)throw new Error('login_cancelled')
-   if(status.session){session=status.session;localStorage.session=session;await refresh();showPage('home');return}
+  const intent={state:result.state,proof:result.proof,expires:Date.now()+600000}
+  if(androidApp){
+   localStorage.setItem(googleIntentKey,JSON.stringify(intent))
+   $('cancelGoogle').hidden=false
+   location.href='ounwan://google?url='+encodeURIComponent(result.url)
+   await finishGoogle(intent,localStorage)
+  }else{
+   sessionStorage.setItem(googleIntentKey,JSON.stringify(intent))
+   location.assign(result.url)
   }
-  throw new Error('login_expired')
- }catch(e){if(popup&&!popup.closed)popup.close();accountUI(reportError(e))}
- finally{loginBusy=false}
+ }catch(e){loginBusy=false;accountUI(reportError(e))}
 }
+async function resumeWebLogin(){
+ const params=new URLSearchParams(location.hash.slice(1)),result=params.get('login')
+ if(!result){await refresh();return}
+ const intent=savedLogin(sessionStorage)
+ if(!intent||intent.state!==params.get('state')||result!=='complete'){
+  window.history.replaceState(null,'',location.pathname+location.search)
+  if(intent?.state===params.get('state'))sessionStorage.removeItem(googleIntentKey)
+  await refresh();showPage('profile');accountUI(reportError(new Error(result==='complete'?'login_expired':result)));return
+ }
+ loginBusy=true
+ await finishGoogle(intent,sessionStorage)
+ window.history.replaceState(null,'',location.pathname+location.search)
+}
+window.addEventListener('pageshow',event=>{if(event.persisted&&!androidApp&&!activeLogin){loginBusy=false;accountUI()}})
 $('accountLogin').onclick=startGoogle
 function modeUI(){
  syncTimeline()
+ syncDirectory()
  loadVoteNotices()
  const group=mode?.group||mode?.pending
  const earth=$('timelineEarth')
@@ -354,6 +468,51 @@ $('copyCode').onclick=async()=>{const code=(mode?.group||mode?.pending)?.code;if
 $('groupLeave').onclick=()=>{const group=mode?.group||mode?.pending;if(group&&confirm('그룹 탈퇴? 내일부터 적용됩니다.'))groupRequest('groupLeave',{room:group.room})}
 $('renameSave').onclick=()=>{const group=mode?.group||mode?.pending;if(group)groupRequest('groupRename',{room:group.room,name:$('groupRename').value.trim()})}
 $('transferOwner').onclick=()=>{const group=mode?.group||mode?.pending;if(group&&$('ownerTarget').value&&confirm('그룹장 위임?'))groupRequest('groupTransfer',{room:group.room,target:$('ownerTarget').value})}
+let directoryKey='',directoryRequest=0
+function memberAvatar(person){
+ const avatar=document.createElement('span');avatar.className='member-avatar';avatar.setAttribute('aria-hidden','true')
+ const fallback=()=>{avatar.textContent=Array.from(person.nickname||'그룹원')[0]}
+ fallback()
+ if(person.photo){const img=new Image();img.alt='';img.onerror=fallback;img.src=person.photo;avatar.replaceChildren(img)}
+ return avatar
+}
+function memberButton(person,room){
+ const button=document.createElement('button');button.className='member-row';button.type='button'
+ const copy=document.createElement('span'),name=document.createElement('strong');copy.className='member-copy';name.textContent=person.nickname;copy.append(name)
+ if(person.statusName){const status=document.createElement('small');status.className='caption';status.textContent=person.statusName;copy.append(status)}
+ button.append(memberAvatar(person),copy)
+ for(const badge of [person.mine?'나':'',person.owner?'그룹장':''].filter(Boolean)){
+  const tag=document.createElement('span');tag.className='pill';tag.textContent=badge;button.append(tag)
+ }
+ button.onclick=async()=>{
+  const owner=session
+  try{
+   const {profile:p}=await request('groupDirectory',{room,target:person.member})
+   if(owner!==session||mode?.group?.room!==room||currentPage!=='group'||!$('directory').open)return
+   const labels=[p.nickname,[p.mine?'나':'',p.owner?'그룹장':''].filter(Boolean).join(' · '),p.statusName,
+    {male:'남성',female:'여성',other:'기타'}[p.gender],p.age!=null?'연 나이 '+p.age+'세':'',p.bio]
+   if(!$('notice').open){showNotice(labels.filter(Boolean).join('\n'));$('notice').insertBefore(memberAvatar(p),$('noticeText'))}
+  }catch(e){if(owner===session&&currentPage==='group'){reportError(e);syncDirectory()}}
+ }
+ return button
+}
+$('notice').addEventListener('close',()=>$('notice').querySelector('.member-avatar')?.remove())
+async function syncDirectory(){
+ const box=$('directory'),rows=$('memberRows'),room=linked&&mode?.kind==='group'&&mode.group.room
+ const key=room?session+'|'+room:'',id=++directoryRequest
+ if(key!==directoryKey){directoryKey=key;box.open=false;rows.replaceChildren();$('memberCount').textContent=''}
+ box.hidden=!room
+ if(!room||currentPage!=='group')return
+ const open=box.open
+ try{
+  const result=await request('groupDirectory',{room,countOnly:!open})
+  if(id!==directoryRequest||open!==box.open)return
+  $('memberCount').textContent=(open?result.members.length:result.count)+'명'
+  if(open)rows.replaceChildren(...result.members.map(person=>memberButton(person,room)))
+ }catch(e){if(id===directoryRequest){$('memberCount').textContent='';rows.textContent='그룹원 목록을 불러오지 못했습니다.';if(e.message==='not_enrolled')box.hidden=true}}
+}
+$('directory').ontoggle=syncDirectory
+setInterval(()=>{if(currentPage==='group'&&!document.hidden&&!$('notice').open)syncDirectory()},30000)
 $('ownerControls').closest('details').ontoggle=async()=>{if(!$('ownerControls').closest('details').open)return;const group=mode?.group||mode?.pending;if(!group?.owner)return;try{const data=await request('groupMembers',{room:group.room});$('ownerTarget').replaceChildren();for(const member of data.members.filter(m=>!m.mine)){const option=document.createElement('option');option.value=member.member;option.textContent=member.nickname;$('ownerTarget').append(option)}}catch(e){$('groupMsg').textContent=reportError(e)}}
 $('groupRates').ontoggle=async()=>{
  if(!$('groupRates').open||mode?.kind!=='group')return
@@ -437,6 +596,17 @@ async function loadFeed(){
  catch(e){$('reviewStatus').textContent=reportError(e);$('reviewRows').replaceChildren()}
 }
 $('reviewDay').onchange=loadFeed
+function deleteSubmissionButton(room,day,submittedAt){
+ const button=document.createElement('button');button.className='outline';button.textContent='삭제'
+ button.onclick=async()=>{
+  if(busy||!confirm('이 제출물을 삭제할까요? 첨부 자료와 받은 표도 함께 삭제됩니다.'))return
+  busy=true;button.disabled=true
+  try{await request('reviewDelete',{room,day,submittedAt});showNotice('제출물을 삭제했습니다.')}
+  catch(e){if(e.message==='submission_not_pending')showNotice('제출 상태가 변경되어 삭제할 수 없습니다.');else reportError(e)}
+  finally{busy=false;button.disabled=false;await refresh()}
+ }
+ return button
+}
 function renderFeed(data){
  $('reviewStatus').textContent=data.phase==='final'?'마감':data.phase==='voting'?'투표 중':'제출·투표 중'
  const list=$('reviewRows')
@@ -462,6 +632,7 @@ function renderFeed(data){
    if(record.evidence?.startsWith('data:image/')){const img=document.createElement('img');img.src=record.evidence;img.alt='인증 사진';img.loading='lazy';card.append(img)}
    else if(record.evidence){const link=document.createElement('a');link.textContent='근거 PDF';link.href=record.evidence;link.download='evidence.pdf';card.append(link)}
    const count=document.createElement('p');count.className='caption vote-count';count.textContent='승인표/필요표 '+record.approvals+'/'+record.required_approvals+' · 미인정 '+record.rejections;card.append(count)
+   if(record.mine&&!record.final)card.append(deleteSubmissionButton(mode.group.room,data.day,record.submitted_at))
    if(!record.mine&&!record.final&&data.phase!=='final'){
     const controls=document.createElement('div');controls.className='review-controls'
     for(const [decision,title] of [['approve',copy.approve],['reject',copy.reject]]){const button=document.createElement('button');button.className='outline'+(record.myVote===decision?' selected':'');button.textContent=title;button.setAttribute('aria-label',decision==='approve'?'승인 투표':'기각 투표');button.setAttribute('aria-pressed',String(record.myVote===decision));button.onclick=async()=>{if(busy)return;busy=true;try{const result=await request('reviewVote',{room:mode.group.room,day:data.day,subject:record.member,decision});renderFeed(result);if(data.day===mode.today){todayReview=result;renderHome()}}catch(e){$('reviewStatus').textContent=reportError(e)}finally{busy=false}};controls.append(button)}
@@ -515,7 +686,7 @@ function renderCalendar(){
  const list=$('recordList');list.replaceChildren()
  const records=history.filter(r=>r.day===selectedDate)
  if(!records.length){const empty=document.createElement('p');empty.className='caption';empty.textContent=copy.emptyDay;list.append(empty)}
- for(const record of records){const row=document.createElement('div');row.className='record-row';const line=document.createElement('div');line.className='line';const title=document.createElement('b');title.textContent=record.activity+(record.minutes?' '+record.minutes+'분':'');const key=variantFor(record);line.append(title);if(key)line.append(stateBadge(key));row.append(line);const detail=document.createElement('p');detail.className='caption';detail.textContent=description(record,key);row.append(detail);if(record.groupName){const name=document.createElement('p');name.className='caption';name.textContent=record.groupName;row.append(name)}if(record.note){const note=document.createElement('p');note.textContent=record.note;row.append(note)}if(record.image){const img=document.createElement('img');img.src=record.image;img.alt='이전 운동 사진';img.style='max-width:100%;border-radius:10px;margin-top:8px';row.append(img)}list.append(row)}
+ for(const record of records){const row=document.createElement('div');row.className='record-row';const line=document.createElement('div');line.className='line';const title=document.createElement('b');title.textContent=record.activity+(record.minutes?' '+record.minutes+'분':'');const key=variantFor(record);line.append(title);if(key)line.append(stateBadge(key));row.append(line);const detail=document.createElement('p');detail.className='caption';detail.textContent=description(record,key);row.append(detail);if(record.groupName){const name=document.createElement('p');name.className='caption';name.textContent=record.groupName;row.append(name)}if(record.note){const note=document.createElement('p');note.textContent=record.note;row.append(note)}if(record.image){const img=document.createElement('img');img.src=record.image;img.alt='이전 운동 사진';img.style='max-width:100%;border-radius:10px;margin-top:8px';row.append(img)}if(record.source==='group'&&!record.final&&record.submitted_at!=null)row.append(deleteSubmissionButton(record.room,record.day,record.submitted_at));list.append(row)}
  loadRecordEvidence()
 }
 let evidenceGeneration=0
@@ -865,5 +1036,5 @@ document.addEventListener('touchmove',event=>{if(!gesture)return;const touch=eve
 document.addEventListener('touchend',async()=>{const trigger=gesture&&gesture.distance>=76&&gesture.page===currentPage;gesture=null;if(!trigger||refreshing){$('pull').classList.remove('active');return}refreshing=true;$('pull').textContent='새로고침 중';try{await refresh()}finally{refreshing=false;$('pull').textContent='새로고침';$('pull').classList.remove('active')}},{passive:true})
 document.addEventListener('touchcancel',()=>{gesture=null;$('pull').classList.remove('active')},{passive:true})
 window.addEventListener('focus',()=>{if(!busy&&!loginBusy&&!offline&&(!$('recordForm').hidden?mode?.today!==dayNow():true))refresh()})
-if(offline){$('modeBadge').textContent='이전 기기 기록';$('legend').hidden=true;showPage('calendar')}else refresh()
+if(offline){$('modeBadge').textContent='이전 기기 기록';$('legend').hidden=true;showPage('calendar')}else resumeWebLogin()
 </script></body></html>

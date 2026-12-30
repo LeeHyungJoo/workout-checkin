@@ -241,6 +241,19 @@ export async function handleReview(db, member, data, now=Date.now()) {
       WHERE room=? AND day=? AND member=? AND submission_kind IS NULL AND finalized_at IS NULL`,
       kind,reason.trim(),evidence,now,capture?.capturedAt??null,capture?.timezone??null,capture?.offsetSource??null,capture?.format??null,room,day,member).run();
     if(!result.meta.changes)return fail(409,'already_submitted');
+  }else if(action==='reviewDelete'){
+    if(!Number.isSafeInteger(data.submittedAt))return fail(400,'invalid_submission');
+    const pending=`room=? AND day=? AND member=? AND submitted_at=? AND submission_kind IS NOT NULL
+      AND finalized_at IS NULL AND final_status IS NULL AND ?<(${recordDeadline})`;
+    const args=[room,day,member,data.submittedAt,now];
+    const matching=`room=? AND day=? AND subject=? AND EXISTS(SELECT 1 FROM review_records AS r WHERE ${pending})`;
+    const [,,updated]=await db.batch([
+      stmt(db,`DELETE FROM review_votes WHERE ${matching}`,room,day,member,...args),
+      stmt(db,`DELETE FROM review_notices WHERE ${matching}`,room,day,member,...args),
+      stmt(db,`UPDATE review_records AS r SET submission_kind=NULL,reason=NULL,evidence=NULL,submitted_at=NULL,
+        captured_at=NULL,capture_timezone=NULL,capture_offset_source=NULL,capture_format=NULL WHERE ${pending}`,...args)
+    ]);
+    if(!(updated.meta?.changes??updated.changes))return fail(409,'submission_not_pending');
   }else if(action==='reviewVote'){
     if(now>=deadline.vote_deadline)return fail(409,'voting_closed');
     if(subject===member || !['approve','reject'].includes(decision))return fail(400,'invalid_vote');

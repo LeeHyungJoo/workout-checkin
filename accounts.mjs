@@ -54,6 +54,35 @@ export async function accountAction(env,data,origin,now){
   }
   const identity=await accountIdentity(db,data,now)
   if(!identity)return bad(401,'login_required')
+  const currentYear=Number(dayKst(now).slice(0,4))
+  if(data.action==='accountSaveProfile'){
+    const {gender,birthYear,statusName,bio}=data
+    if(!['','male','female','other'].includes(gender)||
+      (birthYear!==null&&!Number.isInteger(birthYear))||
+      typeof statusName!=='string'||statusName.length>40||typeof bio!=='string'||bio.length>200)return bad(400,'invalid_profile')
+    if(birthYear!==null&&(birthYear<1950||birthYear>2025)){
+      const prior=await sql(db,'SELECT birth_year FROM account_profiles WHERE member=?',identity.member).first()
+      if(prior?.birth_year!==birthYear)return bad(400,'invalid_profile')
+    }
+    const writes=[sql(db,`INSERT INTO account_profiles(member,gender,birth_year,status_name,bio) VALUES(?,?,?,?,?)
+      ON CONFLICT(member) DO UPDATE SET gender=excluded.gender,birth_year=excluded.birth_year,
+      status_name=excluded.status_name,bio=excluded.bio`,identity.member,gender,birthYear,statusName.trim(),bio.trim())]
+    if(data.groupProfile!==undefined){
+      const {photo,shareDetails}=data.groupProfile??{}
+      if(typeof shareDetails!=='boolean'||typeof photo!=='string'||photo.length>32000||
+        (photo!==''&&!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(photo)))return bad(400,'invalid_profile')
+      writes.push(sql(db,`INSERT INTO group_profile_settings(member,photo,share_details) VALUES(?,?,?)
+        ON CONFLICT(member) DO UPDATE SET photo=excluded.photo,share_details=excluded.share_details`,
+        identity.member,photo,Number(shareDetails)))
+      const {shareAge=shareDetails,shareGender=shareDetails}=data.groupProfile
+      if(typeof shareAge!=='boolean'||typeof shareGender!=='boolean')return bad(400,'invalid_profile')
+      writes.push(sql(db,`INSERT INTO profile_visibility(member,share_age,share_gender) VALUES(?,?,?)
+        ON CONFLICT(member) DO UPDATE SET share_age=excluded.share_age,share_gender=excluded.share_gender`,
+        identity.member,Number(shareAge),Number(shareGender)))
+    }
+    await db.batch(writes)
+    return good()
+  }
   if(data.action==='accountInfo'||data.action==='accountEmailPreference'){
     if(data.action==='accountEmailPreference'){
       if(typeof data.enabled!=='boolean')return bad(400,'invalid_request')
@@ -62,7 +91,12 @@ export async function accountAction(env,data,origin,now){
       if(data.enabled&&!result.meta.changes)return bad(409,'email_verification_required')
     }
     const pref=await sql(db,'SELECT address,enabled FROM account_email WHERE member=?',identity.member).first()
-    return good({linked:identity.linked,nickname:identity.nickname||'',available:googleReady(env),legacy:false,
+    const profile=await sql(db,'SELECT gender,birth_year AS birthYear,status_name AS statusName,bio FROM account_profiles WHERE member=?',identity.member).first()
+    const sharing=await sql(db,'SELECT photo,share_details FROM group_profile_settings WHERE member=?',identity.member).first()
+    const visibility=await sql(db,'SELECT share_age,share_gender FROM profile_visibility WHERE member=?',identity.member).first()
+    return good({needsProfileSetup:!profile,groupProfile:{photo:sharing?.photo||'',shareDetails:!!sharing?.share_details,
+      shareAge:!!(visibility?.share_age??sharing?.share_details),shareGender:!!(visibility?.share_gender??sharing?.share_details)},
+      profile:profile??{gender:'male',birthYear:1994,statusName:'',bio:''},currentYear,linked:identity.linked,nickname:identity.nickname||'',available:googleReady(env),legacy:false,
       email:pref?.address||'',emailEnabled:Boolean(pref?.enabled),emailAvailable:mailReady(env)})
   }
   if(data.action==='accountLogout'){
@@ -113,6 +147,25 @@ export async function googleCallback(env,url,now,fetchGoogle=fetch,onFailure=()=
     return true
   }catch{return fail('google_exchange_failed')}
 }
+export async function googleReturnPage(env,url,now,onFailure,fetchGoogle=fetch){
+  const state=url.searchParams.get('state')
+  const intent=validSecret(state)&&await sql(env.DB,`SELECT EXISTS(SELECT 1 FROM web_email_logins w
+    WHERE w.state=l.state) AS web FROM account_login l WHERE l.state=?`,state).first()
+  let reason='login_expired',success=false
+  try{success=await googleCallback(env,url,now,fetchGoogle,code=>{reason=code})}
+  catch{reason='internal_error'}
+  if(!success)onFailure(reason==='internal_error'?500:400,reason)
+  if(!intent||intent.web){
+    const fragment=new URLSearchParams({login:success?'complete':reason,state:validSecret(state)?state:''})
+    return {status:303,headers:{Location:'/#'+fragment,'Referrer-Policy':'no-referrer'},body:''}
+  }
+  const title=success?'Google 인증을 완료했습니다':reason==='login_cancelled'?'로그인을 취소했습니다':'로그인을 다시 시도해 주세요'
+  return {status:success?200:400,headers:{'Content-Type':'text/html;charset=utf-8','Referrer-Policy':'no-referrer'},
+    body:`<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TVA-Fit 로그인</title>
+    <body style="font:17px system-ui;background:#121210;color:#f2f0e6;padding:24px"><main style="max-width:28rem;margin:10vh auto"><h1 style="font-size:24px">${title}</h1>
+    <a href="intent://login-return#Intent;scheme=tvafit;package=kr.oww.workout;end" style="display:inline-block;padding:12px 18px;background:#ff9e1b;color:#171510;border-radius:10px;text-decoration:none">TVA-Fit으로 돌아가기</a>
+    <p>버튼으로 열리지 않으면 최근 앱에서 TVA-Fit을 선택하세요.</p></main></body></html>`}
+}
 export async function groupList(db,member,today){
   const {results}=await sql(db,`SELECT g.room,g.code,COALESCE(s.name,'그룹 '||g.code) AS name,s.owner,
     m.joined_day AS joinedDay,m.left_day AS leftDay
@@ -127,6 +180,30 @@ export async function groupAction(db,member,data,now){
   if(data.action==='groupList')return good({groups:await groupList(db,member,today)})
   const {room}=data
   if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return bad(400,'invalid_room')
+  if(data.action==='groupDirectory'){
+    const active=`m.room=? AND m.joined_day<=? AND (m.left_day IS NULL OR m.left_day>?)`
+    const requester=await sql(db,`SELECT 1 FROM review_memberships m WHERE ${active} AND m.member=?`,room,today,today,member).first()
+    if(!requester)return bad(403,'not_enrolled')
+    if(data.countOnly)return good(await sql(db,`SELECT COUNT(DISTINCT m.member) AS count FROM review_memberships m WHERE ${active}`,room,today,today).first())
+    const detail=typeof data.target==='string'
+    const {results}=await sql(db,`SELECT m.member,COALESCE(NULLIF(u.nickname,''),m.nickname) AS nickname,
+      m.member=? AS mine,m.member=s.owner AS owner,COALESCE(p.status_name,'') AS statusName,COALESCE(g.photo,'') AS photo
+      ${detail?',p.gender,p.birth_year AS birthYear,p.bio,g.share_details AS shared,COALESCE(v.share_age,g.share_details) AS shareAge,COALESCE(v.share_gender,g.share_details) AS shareGender':''}
+      FROM review_memberships m LEFT JOIN account_users u ON u.member=m.member
+      LEFT JOIN group_settings s ON s.room=m.room LEFT JOIN account_profiles p ON p.member=m.member
+      LEFT JOIN group_profile_settings g ON g.member=m.member
+      ${detail?'LEFT JOIN profile_visibility v ON v.member=m.member':''}
+      WHERE ${active} AND EXISTS(SELECT 1 FROM review_memberships viewer WHERE viewer.room=m.room
+        AND viewer.member=? AND viewer.joined_day<=? AND (viewer.left_day IS NULL OR viewer.left_day>?))
+      ${detail?'AND m.member=?':''} GROUP BY m.member ORDER BY mine DESC,nickname,m.member`,
+      member,room,today,today,member,today,today,...(detail?[data.target]:[])).all()
+    if(!detail)return good({members:results})
+    if(!results.length)return bad(404,'invalid_member')
+    const {birthYear,gender,bio,shared,shareAge,shareGender,...summary}=results[0]
+    return good({profile:{...summary,...(summary.mine||shareGender?{gender}:{}),
+      ...(summary.mine||shareAge?{age:birthYear?Number(today.slice(0,4))-birthYear:null}:{}),
+      ...(summary.mine||shared?{bio}:{})}})
+  }
   const membership=await sql(db,'SELECT joined_day,left_day FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR left_day>?) ORDER BY joined_day DESC LIMIT 1',room,member,today).first()
   if(!membership)return bad(403,'not_enrolled')
   const group=await sql(db,'SELECT * FROM group_settings WHERE room=?',room).first()

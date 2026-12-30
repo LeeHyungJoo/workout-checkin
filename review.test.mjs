@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {handleInbox,handleReview,requiredApprovals,resolveReviewStatus,finalizeDueReviews} from './review.mjs'
 import {sqliteAdapter} from './review-sqlite.mjs'
+import {personalStats} from './personal-stats.mjs'
 import {makeJpegExif,dateExifAt} from './photo-auth.test.mjs'
 const sqlite=new DatabaseSync(':memory:')
 sqlite.exec(readFileSync(new URL('schema.sql',import.meta.url),'utf8'))
@@ -22,6 +23,7 @@ assert.equal((await call('new','reviewDaily')).status,403)
 const proof='data:image/jpeg;base64,/9j/AA=='
 const originalPhoto=makeJpegExif(dateExifAt(before))
 const submit=(member,kind,reason='')=>call(member,'reviewSubmit',{kind,reason,evidence:proof,originalPhoto})
+sqlite.prepare('UPDATE stats_collection SET started_at=?').run(before)
 assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof})).body.error,'photo_missing')
 assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof,originalPhoto:makeJpegExif(dateExifAt(before-21600000))})).body.error,'photo_too_old')
 assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof,originalPhoto:makeJpegExif(dateExifAt(before+1000))})).body.error,'photo_future')
@@ -64,6 +66,11 @@ const final=await call('a','reviewDaily',{},after)
 assert.equal(final.body.phase,'final')
 assert.deepEqual(final.body.records.map(r=>r.final_status),['운동 완료_인정','운동 미수행_인정','운동 완료_미인정','운동 미수행_미인정','운동 미수행_미인정'])
 assert.equal(final.body.records.every(r=>r.final),true)
+assert.equal((await personalStats(db,'a')).workouts,1)
+assert.equal((await personalStats(db,'b')).excuses,1)
+assert.equal((await personalStats(db,'e')).failedExcuses,0)
+assert.equal((await personalStats(db,'d')).approvalsGiven,1)
+assert.equal((await personalStats(db,'d')).rejectionsGiven,2)
 const notices=async(member,action='inboxList',data={})=>(await handleInbox(db,member,{action,...data},after)).body
 const accountInbox=await notices('a')
 assert.equal(accountInbox.notices.length,3)
@@ -161,3 +168,29 @@ await finalizeDueReviews(db,end+100)
 const empty=(await small('one','reviewDaily',{day:emptyDay},end)).body.records
 assert.equal(empty.find(r=>r.member==='one').final_status,'운동 완료_인정')
 assert.equal(empty.find(r=>r.member==='two').final_status,'운동 미수행_미인정')
+assert.equal((await personalStats(db,'two')).failedExcuses,1)
+for(const member of ['one','two']){
+ assert.equal((await small(member,'reviewDelete',{day:emptyDay,submittedAt:emptyTime},end)).status,409)
+}
+for(const [kind,deleteDay] of [['workout','2027-01-13'],['excuse','2027-01-15']]){
+ const submittedAt=Date.parse(deleteDay+'T12:00:00+09:00')
+ const submission={day:deleteDay,kind,reason:'기록',evidence:proof,originalPhoto:makeJpegExif(dateExifAt(submittedAt))}
+ const target={day:deleteDay,submittedAt}
+ assert.equal((await small('one','reviewSubmit',submission,submittedAt)).status,200)
+ assert.equal((await small('two','reviewVote',{day:deleteDay,subject:'one',decision:'approve'},submittedAt)).status,200)
+ assert.equal((await small('two','reviewDelete',{...target,subject:'one'},submittedAt)).status,409)
+ const deadline=submittedAt+(kind==='excuse'?12:36)*3600000
+ assert.equal((await small('one','reviewDelete',target,deadline)).status,409)
+ const removed=await small('one','reviewDelete',target,kind==='workout'?deadline-1:submittedAt)
+ assert.equal(removed.status,200)
+ const mine=removed.body.records.find(r=>r.mine)
+ assert.equal(mine.submission_kind,null)
+ assert.equal(mine.evidence,null)
+ assert.equal(mine.captured_at,null)
+ assert.equal(mine.approvals,0)
+ assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM review_notices WHERE room=? AND day=? AND subject=?').get(other,deleteDay,'one').n,0)
+ if(kind==='excuse'){
+  assert.equal((await small('one','reviewSubmit',submission,submittedAt+1)).status,200)
+  assert.equal((await small('one','reviewDelete',target,submittedAt+2)).status,409)
+ }
+}
