@@ -95,7 +95,7 @@ export async function accountAction(env,data,origin,now){
     const sharing=await sql(db,'SELECT photo,share_details FROM group_profile_settings WHERE member=?',identity.member).first()
     const visibility=await sql(db,'SELECT share_age,share_gender FROM profile_visibility WHERE member=?',identity.member).first()
     return good({needsProfileSetup:!profile,groupProfile:{photo:sharing?.photo||'',shareDetails:!!sharing?.share_details,
-      shareAge:!!(visibility?.share_age??sharing?.share_details),shareGender:!!(visibility?.share_gender??sharing?.share_details)},
+      shareAge:!!(visibility?.share_age??sharing?.share_details??!profile),shareGender:!!(visibility?.share_gender??sharing?.share_details??!profile)},
       profile:profile??{gender:'male',birthYear:1994,statusName:'',bio:''},currentYear,linked:identity.linked,nickname:identity.nickname||'',available:googleReady(env),legacy:false,
       email:pref?.address||'',emailEnabled:Boolean(pref?.enabled),emailAvailable:mailReady(env)})
   }

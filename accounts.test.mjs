@@ -89,13 +89,18 @@ const info=await accountAction(env,{action:'accountInfo',session:priorLogin},ori
 assert.equal(info.body.emailEnabled,true)
 assert.equal(info.body.needsProfileSetup,true)
 assert.deepEqual(info.body.profile,{gender:'male',birthYear:1994,statusName:'',bio:''})
-assert.equal(info.body.groupProfile.shareAge,false)
-assert.equal(info.body.groupProfile.shareGender,false)
+assert.equal(info.body.groupProfile.shareAge,true)
+assert.equal(info.body.groupProfile.shareGender,true)
 const profile={gender:'male',birthYear:1994,statusName:'',bio:''}
 const saveProfile=fields=>accountAction(env,{action:'accountSaveProfile',session:priorLogin,...profile,...fields},origin,now)
 assert.equal((await saveProfile({session:''})).status,401)
 assert.equal((await saveProfile({birthYear:info.body.currentYear+1})).status,400)
 assert.equal((await saveProfile({birthYear:1949})).status,400)
+assert.equal((await saveProfile({groupProfile:info.body.groupProfile})).status,200)
+const defaultView=(await directory(second,{target:member})).body.profile
+assert.equal(defaultView.age,info.body.currentYear-1994)
+assert.equal(defaultView.gender,'male')
+assert.equal('bio' in defaultView,false)
 for(const [shareAge,shareGender,birthYear] of [[true,false,1950],[false,true,2025],[false,false,1994]]){
  assert.equal((await saveProfile({birthYear,groupProfile:{photo:'',shareDetails:true,shareAge,shareGender}})).status,200)
  const otherView=(await directory(second,{target:member})).body.profile
