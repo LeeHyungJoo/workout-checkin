@@ -30,7 +30,7 @@ jobs:
           java-version: '17'
       - name: Check version and install Android build tools
         run: |
-          [xml]$manifest = Get-Content AndroidManifest.xml -Raw
+          [xml]$manifest = Get-Content android/AndroidManifest.xml -Raw
           $version = $manifest.manifest.GetAttribute('versionName', 'http://schemas.android.com/apk/res/android')
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid versionName' }
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") { throw 'Tag and versionName differ' }
@@ -48,7 +48,7 @@ jobs:
           try {
             [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($env:KEYSTORE))
             $tools = "$env:ANDROID_HOME/build-tools/34.0.0"
-            ./build.ps1 -Tools $tools -AndroidJar "$env:ANDROID_HOME/platforms/android-35/android.jar" -Key $key
+            ./scripts/build.ps1 -Tools $tools -AndroidJar "$env:ANDROID_HOME/platforms/android-35/android.jar" -Key $key
             $report = & "$tools/apksigner.bat" verify --print-certs ../TVA-Fit.apk
             if ($LASTEXITCODE -ne 0 -or $env:SIGNER -notmatch '^[0-9a-f]{64}$' -or $report -notcontains "Signer #1 certificate SHA-256 digest: $env:SIGNER") { throw 'Unexpected APK signing certificate' }
           } finally {

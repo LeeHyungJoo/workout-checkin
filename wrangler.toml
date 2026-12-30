@@ -1,5 +1,5 @@
 name = "ounwan-workout"
-main = "worker.mjs"
+main = "app/worker.mjs"
 compatibility_date = "2026-12-27"
 workers_dev = true
 
