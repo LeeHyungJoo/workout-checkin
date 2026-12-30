@@ -16,10 +16,13 @@ export async function currentMode(db,member,now){
   const preferred=await modeSql(db,'SELECT room FROM single_group_choices WHERE member=?',member).first()
   const choice=all.find(group=>group.room===preferred?.room)
   if(all.length>1&&!choice)return {today,kind:'choose',choices:all,group:null,pending:null}
+  const application=await modeSql(db,'SELECT r.room,s.name,r.request_id AS requestId FROM group_join_requests r JOIN group_settings s ON s.room=r.room WHERE r.member=?',member).first()
   const selected=choice||active[0]||future[0]||null
   return {today,kind:selected&&selected.joinedDay<=today?'group':selected&&active.length?'transition':'solo',
     group:selected&&selected.joinedDay<=today?selected:null,
     pending:selected&&(selected.joinedDay>today||selected.leftDay)?selected:null,
+    application,
+    requests:selected?.owner?(await modeSql(db,'SELECT r.request_id AS requestId,r.nickname FROM group_join_requests r JOIN group_settings s ON s.room=r.room WHERE r.room=? AND s.owner=? ORDER BY r.requested_at,r.request_id',selected.room,member).all()).results:[],
     choices:[]}
 }
 export async function createGroup(db,member,data,now){
@@ -27,6 +30,7 @@ export async function createGroup(db,member,data,now){
   if(!validRoom(room))return modeError(400,'invalid_room')
   const nickname=(typeof data.nickname==='string'?data.nickname.trim():'')||'그룹원 '+member.slice(-6)
   if(nickname.length>16)return modeError(400,'invalid_nickname')
+  if(await modeSql(db,'SELECT 1 FROM group_join_requests WHERE member=?',member).first())return modeError(409,'join_pending')
   const denied=await ensureSingleGroup(db,member,room,now)
   if(denied)return denied
   const findRoom=()=>modeSql(db,`SELECT g.code,g.room,s.owner FROM groups g
@@ -48,6 +52,7 @@ export async function createGroup(db,member,data,now){
       const concurrent=await findRoom()
       if(concurrent)return existingResult(concurrent)
       if(await ensureSingleGroup(db,member,room,now))return modeError(409,'single_group_limit')
+      if(String(error).includes('join_pending'))return modeError(409,'join_pending')
       if(!await modeSql(db,'SELECT 1 FROM groups WHERE code=?',code).first())throw error
     }
   }
@@ -187,7 +192,8 @@ export async function modeAction(db,identity,data,now,googleConfigured){
   return modeError(400,'invalid_action')
 }
 export async function guardGroupReview(db,member,data,now){
-  if(data.action==='reviewEnroll')return ensureSingleGroup(db,member,data.room,now)
+  if(data.action==='reviewEnroll')return modeError(403,'approval_required')
+  if(!validRoom(data.room)||!(await groupList(db,member,koreanDay(now))).some(g=>g.room===data.room))return modeError(403,'not_enrolled')
   if(['reviewSubmit','reviewEdit','reviewPrepareAttachment'].includes(data.action)){
     const mode=await currentMode(db,member,now)
     if(mode.kind==='choose')return modeError(409,'choose_group')

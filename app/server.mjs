@@ -1,7 +1,10 @@
+import {MembershipEvents} from './membership-events.mjs'
+const membershipEvents=new MembershipEvents()
 import {collectNexusEvents} from './personal-stats.mjs'
 import {sendNoticeMail} from './notice-mail.mjs'
 import {logFailure} from './incident-log.mjs'
-import {createGroup,modeAction,guardGroupReview,ensureSingleGroup} from './mode.mjs'
+import {membershipAction,membershipActions} from './membership.mjs'
+import {createGroup,modeAction,guardGroupReview} from './mode.mjs'
 import {createServer} from 'node:http'
 import {handleInbox,handleReview,finalizeDueReviews} from './review.mjs'
 import {accountIdentity,accountAction,googleReturnPage,groupAction,googleReady} from './accounts.mjs'
@@ -32,6 +35,8 @@ db.exec(readFileSync(new URL('../db/migration-personal-stats.sql',import.meta.ur
 db.exec(readFileSync(new URL('../db/migration-account-profiles.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('../db/migration-group-profiles.sql',import.meta.url),'utf8'))
 db.exec(readFileSync(new URL('../db/migration-profile-visibility.sql',import.meta.url),'utf8'))
+db.exec(readFileSync(new URL('../db/migration-group-requests.sql',import.meta.url),'utf8'))
+db.exec(readFileSync(new URL('../db/migration-submission-notice-membership.sql',import.meta.url),'utf8'))
 const reviewDb=sqliteAdapter(db)
 const accountEnv={DB:reviewDb,RESEND_API_KEY:process.env.RESEND_API_KEY,NOTICE_EMAIL_FROM:process.env.NOTICE_EMAIL_FROM,GOOGLE_CLIENT_ID:process.env.GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET:process.env.GOOGLE_CLIENT_SECRET}
 db.exec(readFileSync(new URL('../db/migration-incident-reports.sql',import.meta.url),'utf8'))
@@ -76,11 +81,18 @@ export const server=createServer(async(req,res)=>{
   const identity=await accountIdentity(reviewDb,data,receivedAt)
   if(!identity)return send({status:401,body:{error:'login_required'}})
   const author=identity.member
+      if(action==='membershipWatch')return send({status:200,body:await membershipEvents.watch(author,data.cursor)})
+      const membershipChange=async action=>{
+        const result=await membershipAction(reviewDb,author,{...data,action},receivedAt)
+        for(const recipient of result.notify||[]){membershipEvents.publish(recipient)}
+        return result
+      }
+      if(membershipActions.includes(action))return send(await membershipChange(action))
+
   if(['inboxCount','inboxList','inboxRead','inboxReadAll'].includes(action))return send(await handleInbox(reviewDb,author,data,receivedAt))
   const today=new Date(receivedAt+9*3600000).toISOString().slice(0,10)
   if(['userMode','weeklyTimeline','personalStats','recordHistory','recordEvidence','soloAdd','groupConsolidate'].includes(action))return send(await modeAction(reviewDb,identity,data,receivedAt,googleReady(accountEnv)))
-  if(['groupList','groupDirectory','groupMembers','groupLeave','groupRename','groupTransfer'].includes(action))return send(await groupAction(reviewDb,author,data,receivedAt))
-  if(action==='reviewLeave')return send(await groupAction(reviewDb,author,{...data,action:'groupLeave'},receivedAt))
+  if(['groupList','groupDirectory','groupMembers','groupRename'].includes(action))return send(await groupAction(reviewDb,author,data,receivedAt))
   if(typeof action==='string'&&action.startsWith('review')){const denied=await guardGroupReview(reviewDb,author,data,receivedAt);if(denied)return send(denied);
    const result=await handleReview(reviewDb,author,data,receivedAt)
    return send(result)
@@ -91,24 +103,16 @@ export const server=createServer(async(req,res)=>{
    const window=Math.floor(Date.now()/600000)
    const limit=db.prepare('INSERT INTO group_attempts VALUES(?,?,1) ON CONFLICT(actor) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN attempts+1 ELSE 1 END,window=excluded.window RETURNING attempts').get(actor,window)
    if(limit.attempts>10)return reject(429)
-   if(action==='createGroup')return send(await createGroup(reviewDb,author,data,receivedAt))
-   const json=async value=>{
-    const denied=await ensureSingleGroup(reviewDb,author,value.room,receivedAt);if(denied)return send(denied)
-    db.prepare('INSERT OR IGNORE INTO group_settings(room,name,owner) VALUES(?,?,?)').run(value.room,'그룹 '+value.code,null)
-    db.prepare('UPDATE group_settings SET owner=? WHERE room=? AND owner IS NULL').run(author,value.room)
-     const result=await handleReview(reviewDb,author,{action:'reviewEnroll',room:value.room,code:value.code,nickname:typeof data.nickname==='string'?data.nickname:''})
-    res.writeHead(result.status,{'Content-Type':'application/json'})
-    res.end(JSON.stringify(result.status===200?value:result.body))
-   }
-   if(action==='joinGroup'){
-    if(typeof code!=='string'||!/^[0-9]{6}$/.test(code))return reject()
-    const found=db.prepare('SELECT code,room FROM groups WHERE code=?').get(code)
-    return found?json(found):reject(404)
-   }
-  }
-  if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return reject()
+   if(action==='createGroup'){
+          const created=await createGroup(reviewDb,author,data,receivedAt)
+          if(created.status===200)membershipEvents.publish(author)
+          return send(created)
+        }
+   return send(await membershipChange('joinGroup'))
+      }
+      if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return reject()
   const knownGroup=db.prepare('SELECT 1 FROM groups WHERE room=?').get(room)
-  if(knownGroup&&!db.prepare('SELECT 1 FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR left_day>?) LIMIT 1').get(room,author,today))return send({status:403,body:{error:'not_enrolled'}})
+  if(knownGroup&&!db.prepare('SELECT 1 FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR (left_day>? AND left_day>joined_day)) LIMIT 1').get(room,author,today))return send({status:403,body:{error:'not_enrolled'}})
   if(knownGroup&&(action==='add'||action==='heart'))return send({status:409,body:{error:'use_review'}})
   if(action==='add'){
    if(![name,kind,note].every(v=>typeof v==='string'&&v.length<=140)||!name.trim()||name.length>16||!Number.isInteger(minutes)||minutes<1||minutes>1440||typeof image!=='string'||!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image))return reject()

@@ -1,7 +1,10 @@
+export {MembershipChannel} from './membership-events.mjs'
+import {notifyMembership,watchMembership} from './membership-events.mjs'
 import {collectNexusEvents} from './personal-stats.mjs'
 import {sendNoticeMail} from './notice-mail.mjs'
 import {logFailure} from './incident-log.mjs'
-import {createGroup,modeAction,guardGroupReview,ensureSingleGroup} from './mode.mjs'
+import {membershipAction,membershipActions} from './membership.mjs'
+import {createGroup,modeAction,guardGroupReview} from './mode.mjs'
 import page from './index.html'
 import heicDecoder from './heic2any.min.js.txt'
 import mascotIcon from './tva-fit-icon.png'
@@ -62,11 +65,18 @@ export default {
       const identity=await accountIdentity(db,data,receivedAt)
       if(!identity)return send({status:401,body:{error:'login_required'}})
       const author=identity.member
+      if(action==='membershipWatch')return send({status:200,body:await watchMembership(env,author,data.cursor)})
+      const membershipChange=async action=>{
+        const result=await membershipAction(db,author,{...data,action},receivedAt)
+        for(const recipient of result.notify||[]){await notifyMembership(env,recipient)}
+        return result
+      }
+      if(membershipActions.includes(action))return send(await membershipChange(action))
+
   if(['inboxCount','inboxList','inboxRead','inboxReadAll'].includes(action))return send(await handleInbox(db,author,data,receivedAt))
       const today=new Date(receivedAt+9*3600000).toISOString().slice(0,10)
   if(['userMode','weeklyTimeline','personalStats','recordHistory','recordEvidence','soloAdd','groupConsolidate'].includes(action))return send(await modeAction(db,identity,data,receivedAt,googleReady(env)))
-      if(typeof action==='string'&&['groupList','groupDirectory','groupMembers','groupLeave','groupRename','groupTransfer'].includes(action))return send(await groupAction(db,author,data,receivedAt))
-      if(action==='reviewLeave')return send(await groupAction(db,author,{...data,action:'groupLeave'},receivedAt))
+      if(typeof action==='string'&&['groupList','groupDirectory','groupMembers','groupRename'].includes(action))return send(await groupAction(db,author,data,receivedAt))
       if(typeof action==="string" && action.startsWith("review")){const denied=await guardGroupReview(db,author,data,receivedAt);if(denied)return send(denied);const result=await handleReview(db,author,data,receivedAt);return send(result)}
       if(action==='createGroup'||action==='joinGroup'){
 
@@ -75,22 +85,15 @@ export default {
         const window=Math.floor(Date.now()/600000)
         const limit=await db.prepare('INSERT INTO group_attempts VALUES(?,?,1) ON CONFLICT(actor) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN attempts+1 ELSE 1 END,window=excluded.window RETURNING attempts').bind(actor,window).first()
         if(limit.attempts>10)return response(429)
-        if(action==='createGroup')return send(await createGroup(db,author,data,receivedAt))
-        const json=async value=>{
-          const denied=await ensureSingleGroup(db,author,value.room,receivedAt);if(denied)return send(denied)
-          await db.prepare('INSERT OR IGNORE INTO group_settings(room,name,owner) VALUES(?,?,?)').bind(value.room,'그룹 '+value.code,null).run()
-          await db.prepare('UPDATE group_settings SET owner=? WHERE room=? AND owner IS NULL').bind(author,value.room).run()
-          const result=await handleReview(db,author,{action:'reviewEnroll',room:value.room,code:value.code,nickname:typeof data.nickname==='string'?data.nickname:''})
-          return result.status===200?response(200,JSON.stringify(value),'application/json'):response(result.status,JSON.stringify(result.body),'application/json')
+        if(action==='createGroup'){
+          const created=await createGroup(db,author,data,receivedAt)
+          if(created.status===200)await notifyMembership(env,author)
+          return send(created)
         }
-        if(action==='joinGroup'){
-          if(typeof code!=='string'||!/^[0-9]{6}$/.test(code))return response(400)
-          const found=await db.prepare('SELECT code,room FROM groups WHERE code=?').bind(code).first()
-          return found?json(found):response(404)
-        }
+        return send(await membershipChange('joinGroup'))
       }
       if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return response(400)
-      const membership=await db.prepare('SELECT 1 FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR left_day>?) LIMIT 1').bind(room,author,today).first()
+      const membership=await db.prepare('SELECT 1 FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR (left_day>? AND left_day>joined_day)) LIMIT 1').bind(room,author,today).first()
       if(!membership)return send({status:403,body:{error:'not_enrolled'}})
       if(action==='add'||action==='heart')return send({status:409,body:{error:'use_review'}})
       if(action==='add'){

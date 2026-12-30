@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#121210"><meta name="application-name" content="TVA-Fit"><meta name="apple-mobile-web-app-title" content="TVA-Fit"><title>TVA-Fit</title><link rel="icon" type="image/png" sizes="192x192" href="/tva-fit-icon.png"><link rel="apple-touch-icon" href="/tva-fit-icon.png">
 <style>
 :root{color-scheme:dark;--bg:#121210;--surface:#1C1C18;--raised:#242420;--line:#2E2E28;--ink:#F2F0E6;--muted:#9A988E;--accent:#FF9E1B;--link:#FF9E1B;--mono:"JetBrains Mono","Roboto Mono",ui-monospace,monospace;--radius:4px}
-*{box-sizing:border-box}html{overscroll-behavior-y:contain}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Roboto","Noto Sans KR",sans-serif;word-break:keep-all}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}main{max-width:580px;margin:auto;padding:20px 18px 108px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.brand{font-size:24px;font-weight:850;letter-spacing:-1px;display:flex;gap:8px;align-items:center}.mark{background:var(--accent);color:#142118;width:29px;height:29px;display:grid;place-items:center;border-radius:9px}.pill{background:var(--raised);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:12px;font-weight:700}.pill.group{color:var(--accent)}h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:-1px;margin-bottom:17px}h2{font-size:18px;letter-spacing:-.4px}h3{font-size:15px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:17px;margin-bottom:12px}.hero{background:var(--surface);border-color:var(--line);padding:22px;min-height:150px}.hero h2{font-size:25px;line-height:1.25;margin:8px 0 6px}.muted,.caption{color:var(--muted);font-size:12px}.line{display:flex;justify-content:space-between;align-items:center;gap:10px}.line>*{min-width:0}.actions{display:flex;gap:8px;margin-top:14px}.actions>*{flex:1}.primary,.outline,.small{border-radius:12px;border:1px solid transparent;padding:12px 14px;min-height:46px;font-weight:750}.primary{background:var(--accent);color:#17231b}.outline{background:var(--raised);border-color:var(--line);color:var(--ink)}.outline.selected{color:var(--accent);border-color:var(--accent);background:#392f21}.small{background:var(--raised);color:var(--link);font-size:13px;padding:6px 10px;min-height:34px}.full{width:100%;margin-top:10px}label{display:block;font-size:13px;color:var(--muted);margin:10px 0 0}input,select,textarea{display:block;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-top:5px;min-width:0}input[type=file]{padding:8px;font-size:12px}input:focus,select:focus,textarea:focus{outline:2px solid var(--accent)}textarea{resize:vertical}.message{font-size:13px;color:#f5b482;margin-top:7px;min-height:0}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 10px}.review-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}.review-card p{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.review-card img{display:block;width:100%;max-height:360px;object-fit:contain;background:#111;border-radius:11px;margin-top:10px}.review-card a,a{color:var(--link)}.review-state{display:inline-block;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;white-space:nowrap}.review-controls{display:flex;gap:8px;margin-top:10px}.review-controls button{flex:1}.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}.month-switch{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.month-switch button{border:0;background:var(--raised);color:var(--ink);border-radius:10px;font-size:22px;width:38px;height:38px}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cal-grid .weekday{text-align:center;font-size:11px;color:var(--muted)}.cal-day{display:grid;place-items:center;min-height:44px;border:1px solid transparent;border-radius:9px;background:var(--raised);color:var(--ink);font-size:12px;position:relative}.cal-day small{font-size:12px}.cal-day.selected{border-color:var(--accent)}.cal-blank{min-height:44px}.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--muted);margin-top:12px}.legend span{display:flex;gap:4px;align-items:center}.legend i{width:9px;height:9px;border-radius:3px;display:block}.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-grid div{background:var(--raised);padding:11px;border-radius:12px}.stat-grid strong{display:block;font-size:24px;color:var(--accent)}.record-row{border-bottom:1px solid var(--line);padding:11px 0}.record-row:last-child{border-bottom:0}.record-row p{white-space:pre-wrap;overflow-wrap:anywhere}.code{font-size:28px;letter-spacing:2px;font-weight:850;color:var(--accent)}details{margin-top:12px}summary{color:var(--muted);cursor:pointer;font-size:13px}nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:7px 10px max(8px,env(safe-area-inset-bottom));z-index:10}nav .inner{display:grid;grid-template-columns:repeat(4,1fr);max-width:580px;margin:auto;gap:6px}nav button{border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;display:grid;place-items:center;gap:3px;height:54px}nav button i{font-size:19px;line-height:1;font-style:normal}nav button.selected{background:#392f21;color:var(--accent)}.pull{position:fixed;top:0;left:50%;transform:translate(-50%,-45px);padding:6px 12px;background:var(--raised);color:var(--accent);z-index:20;border-radius:99px;transition:transform .15s;font-size:12px}.pull.active{transform:translate(-50%,8px)}@media(min-width:680px){nav{left:calc(50% - 290px);right:calc(50% - 290px);border-radius:20px 20px 0 0}}
+*{box-sizing:border-box}html{overscroll-behavior-y:contain}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Roboto","Noto Sans KR",sans-serif;word-break:keep-all}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}main{max-width:580px;margin:auto;padding:20px 18px 108px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.brand{font-size:24px;font-weight:850;letter-spacing:-1px;display:flex;gap:8px;align-items:center}.mark{background:var(--accent);color:#142118;width:29px;height:29px;display:grid;place-items:center;border-radius:9px}.pill{background:var(--raised);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:12px;font-weight:700}.pill.group{color:var(--accent)}h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:-1px;margin-bottom:17px}h2{font-size:18px;letter-spacing:-.4px}h3{font-size:15px}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:17px;margin-bottom:12px}.hero{background:var(--surface);border-color:var(--line);padding:22px;min-height:150px}.hero h2{font-size:25px;line-height:1.25;margin:8px 0 6px}.muted,.caption{color:var(--muted);font-size:12px}.line{display:flex;justify-content:space-between;align-items:center;gap:10px}.line>*{min-width:0}.actions{display:flex;gap:8px;margin-top:14px}.actions>*{flex:1}.primary,.outline,.small{border-radius:12px;border:1px solid transparent;padding:12px 14px;min-height:46px;font-weight:750}.primary{background:var(--accent);color:#17231b}.outline{background:var(--raised);border-color:var(--line);color:var(--ink)}.outline.selected{color:var(--accent);border-color:var(--accent);background:#392f21}.small{background:var(--raised);color:var(--link);font-size:13px;padding:6px 10px;min-height:34px}.full{width:100%;margin-top:10px}label{display:block;font-size:13px;color:var(--muted);margin:10px 0 0}input,select,textarea{display:block;width:100%;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-top:5px;min-width:0}input[type=file]{padding:8px;font-size:12px}input:focus,select:focus,textarea:focus{outline:2px solid var(--accent)}textarea{resize:vertical}.message{font-size:13px;color:#f5b482;margin-top:7px;min-height:0}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 10px}.review-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}.review-card p{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.review-card img{display:block;width:100%;max-height:360px;object-fit:contain;background:#111;border-radius:11px;margin-top:10px}.review-card a,a{color:var(--link)}.review-state{display:inline-block;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;white-space:nowrap}.review-controls{display:flex;gap:8px;margin-top:10px}.review-controls button{flex:1}.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}.month-switch{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.month-switch button{border:0;background:var(--raised);color:var(--ink);border-radius:10px;font-size:22px;width:38px;height:38px}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.cal-grid .weekday{text-align:center;font-size:11px;color:var(--muted)}.cal-day{display:grid;place-items:center;min-height:44px;border:1px solid transparent;border-radius:9px;background:var(--raised);color:var(--ink);font-size:12px;position:relative}.cal-day small{font-size:12px}.cal-day.selected{border-color:var(--accent)}.cal-blank{min-height:44px}.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--muted);margin-top:12px}.legend span{display:flex;gap:4px;align-items:center}.legend i{width:9px;height:9px;border-radius:3px;display:block}.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-grid div{background:var(--raised);padding:11px;border-radius:12px}.stat-grid strong{display:block;font-size:24px;color:var(--accent)}.record-row{border-bottom:1px solid var(--line);padding:11px 0}.record-row:last-child{border-bottom:0}.record-row p{white-space:pre-wrap;overflow-wrap:anywhere}.code{font-size:28px;letter-spacing:2px;font-weight:850;color:var(--accent)}details{margin-top:12px}summary{color:var(--muted);cursor:pointer;font-size:13px}nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:7px 10px max(8px,env(safe-area-inset-bottom));z-index:10}nav .inner{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;max-width:580px;margin:auto;gap:6px}nav button{border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;display:grid;place-items:center;gap:3px;height:54px}nav button i{font-size:19px;line-height:1;font-style:normal}nav button.selected{background:#392f21;color:var(--accent)}.pull{position:fixed;top:0;left:50%;transform:translate(-50%,-45px);padding:6px 12px;background:var(--raised);color:var(--accent);z-index:20;border-radius:99px;transition:transform .15s;font-size:12px}.pull.active{transform:translate(-50%,8px)}@media(min-width:680px){nav{left:calc(50% - 290px);right:calc(50% - 290px);border-radius:20px 20px 0 0}}
 #notice{border:0;border-radius:14px;max-width:min(86vw,360px);padding:20px}#noticeText{white-space:pre-line}#notice::backdrop{background:#0006}
 [data-variant^="workout"]{--edge:solid}
 [data-variant^="excuse"]{--edge:dashed}
@@ -57,7 +57,10 @@
 .member-row{display:flex;align-items:center;gap:10px;width:100%;padding:10px 0;text-align:left;border:0;border-bottom:1px solid #ddd;background:transparent;color:inherit}
 .member-avatar{flex:none;width:42px;height:42px;display:inline-grid;place-items:center;border-radius:50%;background:#f0e5d8;color:#503e2a;overflow:hidden;font-weight:700}.member-avatar img{width:100%;height:100%;object-fit:cover}
 .member-copy{flex:1;min-width:0}.member-copy strong,.member-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.member-row .pill{flex:none}#noticeText{overflow-wrap:anywhere}#directory summary{cursor:pointer}
-.demographics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.demographics select{width:100%;min-width:0}.demographics .visibility{display:flex;align-items:center;gap:6px}.visibility input{width:auto;margin:0}
+.demographics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.demographics select{width:100%;min-width:0}.check-line{display:flex;align-items:center;gap:6px}.check-line input{width:14px;height:14px;margin:0;flex:none}
+.visibility{justify-content:flex-end;margin-top:5px}
+#emailSettings ul{margin:6px 0 0 20px;padding-left:15px;overflow-wrap:anywhere}
+#emailSettings li+li{margin-top:3px}
 #attachmentList{display:grid;gap:6px}.attachment-row{display:flex;gap:8px;align-items:center;min-width:0}.attachment-row img{width:48px;height:48px;object-fit:cover;border-radius:6px}.attachment-row span{flex:1;overflow-wrap:anywhere}.attachment-row button{width:auto}
 .post-actions{display:flex;justify-content:flex-end;width:100%;gap:6px;margin-top:6px}.post-actions button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:8px}.post-actions button:focus-visible,.post-actions button:hover{color:var(--ink);border-color:currentColor}.post-actions svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #deleteReviewDialog{max-width:min(88vw,380px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px}#deleteReviewDialog::backdrop{background:#0009}
@@ -65,13 +68,14 @@
 .review-card .feed-photos img{width:100%;height:100%;margin:0;object-fit:contain}
 .feed-photos span{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:12px;background:#000c;color:white;font:600 13px/1.6 var(--mono);font-variant-numeric:tabular-nums}
 .feed-photos:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.application-actions{display:flex;flex:none;gap:5px;margin-left:auto}
 .today-heading{position:relative;display:flex;align-items:center;margin-bottom:17px}
 .today-heading h1{margin:0}
 #workoutHelp{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted)}
 #workoutHelp span{display:grid;place-items:center;width:20px;height:20px;border:1px solid currentColor;border-radius:50%;font:bold 14px/1 system-ui}
 #workoutHelp:focus-visible{outline:2px solid var(--accent)}
 #workoutTip{position:absolute;z-index:2;top:100%;left:0;width:max-content;max-width:min(290px,100%);padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--ink);font-size:14px;box-shadow:0 3px 12px #0005}
-</style></head><body><div class="pull" id="pull" role="status">새로고침</div>
+nav i{position:relative}#groupBadge{position:absolute;left:80%;top:-6px;border-radius:12px;padding:1px 5px;background:var(--accent);color:var(--bg);font:700 11px/15px system-ui;white-space:nowrap}</style></head><body><div class="pull" id="pull" role="status">새로고침</div>
 <main><header><div class="brand"><img src="/tva-fit-icon.png" width="50" height="50" alt="">TVA-Fit</div><div class="header-tools"><span class="pill" id="modeBadge">연결 중</span><button id="bell" hidden aria-label="알림함" aria-haspopup="dialog" aria-controls="inbox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 17h16c-2-2-2-4-2-7a6 6 0 0 0-12 0c0 3 0 5-2 7Z M10 20a2.4 2.4 0 0 0 4 0"/></svg><span id="bellCount" hidden></span></button></div></header>
 <dialog id="deleteReviewDialog" aria-labelledby="deleteReviewTitle" aria-describedby="deleteReviewWarning"><form method="dialog"><h2 id="deleteReviewTitle">정말 삭제하시겠습니까?</h2><p id="deleteReviewWarning">게시물과 첨부 자료, 받은 표가 함께 삭제됩니다. 삭제 후에는 복구할 수 없습니다.</p><div class="actions"><button class="outline" value="cancel" autofocus>취소</button><button class="primary" value="delete">삭제</button></div></form></dialog>
 <dialog id="inbox" aria-labelledby="inboxTitle"><div class="line"><h2 id="inboxTitle">알림함</h2><div><button id="readAll" class="outline">모두 읽음</button> <button id="closeInbox" class="outline" autofocus>닫기</button></div></div><p id="inboxStatus" role="status" class="caption"></p><div id="inboxList"></div><button id="moreNotices" class="outline full" hidden>더 보기</button></dialog><section id="page-home"><div class="timeline-monitor" role="img" id="timelineMonitor" aria-describedby="timelineEarth" aria-label="주간 운동 타임라인"><div class="timeline-glass">
@@ -90,19 +94,18 @@
 <div class="card"><div class="line"><h2>이번 달</h2><button data-page="calendar" class="small">내 기록 ›</button></div><div class="stat-grid" style="margin-top:12px"><div><span class="caption">운동 인정일</span><strong id="homeDays">—</strong></div><div><span class="caption" id="homeMetricLabel">운동 시간</span><strong id="homeMetric">—</strong></div></div></div>
 </section>
 <section id="page-calendar" hidden><h1>내 기록</h1><div class="card"><div class="month-switch"><button id="monthPrev" aria-label="이전 달">‹</button><h2 id="monthTitle">이번 달</h2><button id="monthNext" aria-label="다음 달">›</button></div><div id="calendarGrid" class="cal-grid"></div><div id="legend" class="legend" aria-label="인증 상태 범례" hidden></div><div id="historyMessage" class="message"></div></div><div class="card"><h2 id="selectedDate">오늘 기록</h2><div id="recordList"></div></div></section>
-<section id="page-group" hidden><h1>그룹</h1><div id="groupNone" class="card"><h2>그룹 참여</h2><label>그룹명<input id="newGroupName" maxlength="30" placeholder="그룹명"></label><button id="createGroup" class="primary full">그룹 만들기</button><label>초대 코드<input id="inviteInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label><button id="joinGroup" class="outline full">참여</button></div>
-<div id="groupActive" hidden><div class="card"><div class="line"><h2 id="groupName">그룹</h2><span class="pill" id="groupRole"></span></div><div class="line" style="margin-top:9px"><div><span class="caption">초대 코드</span><div class="code" id="inviteCode"></div></div><button id="copyCode" class="small">복사</button></div><p id="groupTransition" class="caption"></p><details id="directory" hidden><summary>그룹원 <span id="memberCount"></span></summary><div id="memberRows"></div></details><details><summary>그룹 관리</summary><div id="ownerControls" hidden><label>그룹명<input id="groupRename" maxlength="30"></label><button id="renameSave" class="small full">이름 변경</button><label>그룹장 위임<select id="ownerTarget"></select></label><button id="transferOwner" class="outline full">권한 위임</button></div><button id="groupLeave" class="outline full">탈퇴</button></details></div></div><div id="groupMsg" class="message" role="status"></div>
-<div id="groupFeed" hidden><div class="section-head"><h2>검증 피드</h2><input id="reviewDay" type="date" style="width:156px;margin:0;padding:7px"></div><p id="reviewStatus" class="caption"></p><div id="reviewRows" style="margin-top:9px"></div><details id="groupRates"><summary>이번 달 그룹원 달성률</summary><div id="groupRateRows"></div></details></div></section>
+<section id="page-group" hidden><h1>그룹</h1><div id="groupNone" class="card"><h2>그룹 참여</h2><label>그룹명<input id="newGroupName" maxlength="30" placeholder="그룹명"></label><button id="createGroup" class="primary full">그룹 만들기</button><label>초대 코드<input id="inviteInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label><button id="joinGroup" class="outline full">가입 신청</button></div><div class="card" id="applicationCard" hidden><h2>가입 승인 대기 중</h2><p id="applicationName"></p><button id="cancelApplication" class="outline full">가입 신청 취소</button></div>
+<div id="groupActive" hidden><div class="card"><div class="line"><h2 id="groupName">그룹</h2><span class="pill" id="groupRole"></span></div><div class="line" style="margin-top:9px"><div><span class="caption">초대 코드</span><div class="code" id="inviteCode"></div></div><button id="copyCode" class="small">복사</button></div><p id="groupTransition" class="caption"></p><details id="directory" hidden><summary>그룹원 <span id="memberCount"></span></summary><div id="memberRows"></div></details><details><summary>그룹 관리</summary><div id="ownerControls" hidden><label>그룹명<input id="groupRename" maxlength="30"></label><button id="renameSave" class="small full">이름 변경</button><label>그룹원 선택<select id="ownerTarget"></select></label><button id="transferOwner" class="outline full">권한 위임</button><button id="kickMember" class="outline full">선택한 그룹원 강퇴</button><h3>가입 신청자</h3><div id="applicants"></div></div><button id="groupLeave" class="outline full">탈퇴</button></details></div></div><div id="groupMsg" class="message" role="status"></div>
+</section><section id="page-feed" hidden><h1>피드</h1><div id="groupFeed"><div class="section-head"><h2>검증 피드</h2><input id="reviewDay" type="date" style="width:156px;margin:0;padding:7px"></div><p id="reviewStatus" class="caption"></p><div id="reviewRows" style="margin-top:9px"></div><details id="groupRates"><summary>이번 달 그룹원 달성률</summary><div id="groupRateRows"></div></details></div></section>
 <section id="page-profile" hidden><h1>설정</h1><div class="card"><div class="line"><h2 id="accountTitle">Google 계정</h2><span id="accountStatus" class="caption"></span></div><label>닉네임<input id="nick" maxlength="16" placeholder="닉네임"></label><button id="accountLogin" class="primary full">Google 로그인 / 가입</button><button id="cancelGoogle" class="outline full" hidden>로그인 취소</button><button id="saveNickname" class="outline full" hidden>닉네임 저장</button><button id="accountLogout" class="outline full" hidden>로그아웃</button></div><form class="card" id="profileForm" hidden><h2>내 프로필</h2>
-<div class="demographics"><div><label>출생연도<select id="birthYear"><option value="">미입력</option></select></label>
-<label class="visibility"><input type="checkbox" id="shareAge"> 연 나이 공개</label></div>
-<div><label>성별<select id="profileGender"><option value="">미입력</option><option value="male" selected>남성</option><option value="female">여성</option><option value="other">기타</option></select></label>
-<label class="visibility"><input type="checkbox" id="shareGender"> 성별 공개</label></div></div>
-<p id="profileAge" class="caption" aria-live="polite"></p>
+<div class="demographics"><label>출생연도<select id="birthYear"><option value="">미입력</option></select></label>
+<label>성별<select id="profileGender"><option value="">미입력</option><option value="male" selected>남성</option><option value="female">여성</option><option value="other">기타</option></select></label>
+</div>
+<label class="check-line visibility">성별 및 나이 공개<input type="checkbox" id="shareGender"></label>
 <label>그룹 프로필 사진<input type="file" id="groupPhoto" accept="image/jpeg,image/png,image/webp"></label><label><input type="checkbox" id="removeGroupPhoto" style="width:auto"> 저장된 사진 삭제</label><p class="caption">사진과 상태명은 같은 그룹의 구성원에게 표시됩니다.</p><label>상태명<input id="statusName" maxlength="40"></label>
 <label>간단한 자기소개<textarea id="profileBio" rows="3" maxlength="200"></textarea></label>
-<label><input type="checkbox" style="width:auto" id="shareDetails"> 자기소개를 그룹원에게 공개</label><button class="outline full" type="submit">프로필 저장</button></form><div class="card" id="emailSettings" hidden><h2>이메일 알림</h2><label><input type="checkbox" id="emailOptIn" style="width:auto"> 가입한 Google 이메일로 알림 받기</label><p id="emailHint" class="caption" aria-live="polite"></p><button id="emailReconnect" class="outline" hidden>Google에서 이메일 확인</button></div><div class="card"><button id="updateBtn" class="outline full" style="margin-top:0">업데이트 확인 <span id="versionText" class="caption"></span></button><button id="legacyDevice" class="outline full" hidden>이전 기기 기록</button><a href="/privacy" class="caption" id="privacyLink" style="display:block;margin-top:12px">개인정보처리방침</a></div></section>
-</main><nav aria-label="하단 메뉴"><div class="inner"><button class="selected" data-page="home"><i>⌂</i>홈</button><button data-page="calendar"><i>▦</i>기록</button><button data-page="group"><i>♟</i>그룹</button><button data-page="profile"><i>⚙</i>설정</button></div></nav>
+<label class="check-line"><input type="checkbox" id="shareDetails">자기소개를 그룹원에게 공개</label><button class="outline full" type="submit">프로필 저장</button></form><div class="card" id="emailSettings" hidden><h2>이메일 알림</h2><label class="check-line"><input type="checkbox" id="emailOptIn">가입한 Google 이메일로 알림 받기</label><ul class="caption" aria-live="polite"><li id="emailAddress" hidden></li><li id="emailHint"></li></ul><button id="emailReconnect" class="outline" hidden>Google에서 이메일 확인</button></div><div class="card"><button id="updateBtn" class="outline full" style="margin-top:0">업데이트 확인 <span id="versionText" class="caption"></span></button><button id="legacyDevice" class="outline full" hidden>이전 기기 기록</button><a href="/privacy" class="caption" id="privacyLink" style="display:block;margin-top:12px">개인정보처리방침</a></div></section>
+</main><nav aria-label="하단 메뉴"><div class="inner"><button class="selected" data-page="home"><i>⌂</i>홈</button><button data-page="calendar"><i>▦</i>기록</button><button id="feedTab" data-page="feed" hidden><i>▤</i>피드</button><button data-page="group"><i>♟<span id="groupBadge" aria-live="polite" hidden></span></i>그룹</button><button data-page="profile"><i>⚙</i>설정</button></div></nav>
 <dialog id="notice" role="alertdialog" aria-labelledby="noticeText"><p id="noticeText"></p><form method="dialog"><button autofocus class="primary full">확인</button></form></dialog>
 <script>
 function showNotice(text){
@@ -166,7 +169,7 @@ function stateBadge(key){
  badge.className='review-state';applyVariant(badge,key)
  return badge
 }
-const errors={draft_mode_changed:'그룹 상태가 변경되었습니다. 작성 내용을 확인한 뒤 새 기록을 열어 주세요.',email_not_configured:'이메일 발송이 아직 준비되지 않았습니다.',email_verification_required:'Google 계정을 다시 연결해 이메일을 확인해 주세요.',google_exchange_failed:'Google 인증을 완료하지 못했습니다. 다시 로그인해 주세요.',popup_blocked:'로그인 팝업을 허용한 뒤 다시 시도해 주세요.',invalid_nickname:'닉네임을 입력해 주세요.',invalid_group_name:'그룹명을 입력해 주세요.',owner_required:'그룹장 권한이 필요합니다.',single_group_limit:'한 그룹만 참여 가능',group_review_required:'그룹 인증 필요',choose_group:'유지할 그룹 선택',login_required:'Google 로그인 필요',transfer_required:'그룹장 위임 후 탈퇴',invalid_member:'그룹원 선택',already_submitted:'이미 제출 완료',submission_closed:'제출 마감',voting_closed:'투표 종료',not_in_daily_roster:'검증 대상 아님',invalid_record:'운동 종류·시간 확인',invalid_submission:'입력·근거 확인',google_not_configured:'Google 로그인 준비 중',login_expired:'로그인 시간 초과',login_cancelled:'로그인 취소',legacy_history_conflict:'기존 기록이 있는 다른 계정입니다.',account_already_linked:'다른 Google 계정에 연동됨',use_review:'운동 인증으로 제출'}
+const errors={join_pending:'기존 가입 신청을 먼저 취소해 주세요.',application_changed:'이미 처리된 가입 신청입니다.',approval_required:'그룹장 승인이 필요합니다.',draft_mode_changed:'그룹 상태가 변경되었습니다. 작성 내용을 확인한 뒤 새 기록을 열어 주세요.',email_not_configured:'이메일 발송이 아직 준비되지 않았습니다.',email_verification_required:'Google 계정을 다시 연결해 이메일을 확인해 주세요.',google_exchange_failed:'Google 인증을 완료하지 못했습니다. 다시 로그인해 주세요.',popup_blocked:'로그인 팝업을 허용한 뒤 다시 시도해 주세요.',invalid_nickname:'닉네임을 입력해 주세요.',invalid_group_name:'그룹명을 입력해 주세요.',owner_required:'그룹장 권한이 필요합니다.',single_group_limit:'한 그룹만 참여 가능',group_review_required:'그룹 인증 필요',choose_group:'유지할 그룹 선택',login_required:'Google 로그인 필요',transfer_required:'그룹장 위임 후 탈퇴',invalid_member:'그룹원 선택',already_submitted:'이미 제출 완료',submission_closed:'제출 마감',voting_closed:'투표 종료',not_in_daily_roster:'검증 대상 아님',invalid_record:'운동 종류·시간 확인',invalid_submission:'입력·근거 확인',google_not_configured:'Google 로그인 준비 중',login_expired:'로그인 시간 초과',login_cancelled:'로그인 취소',legacy_history_conflict:'기존 기록이 있는 다른 계정입니다.',account_already_linked:'다른 Google 계정에 연동됨',use_review:'운동 인증으로 제출'}
 const reportError=error=>showNotice(errors[error.message]||photoMessages[error.message]||'요청을 처리하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.')
 $('nick').value=localStorage.nick||''
 const credentials=()=>({token,...(session?{session}:{})})
@@ -196,18 +199,19 @@ document.addEventListener('pointerdown',event=>{if(!$('workoutTip').hidden&&!wor
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('workoutTip').hidden)showWorkoutTip(false)})
 function showPage(page){
  showWorkoutTip(false)
- if(page==='review')page='group'
+ if(page==='review')page='feed'
+ if(page==='feed'&&!offline&&!feedGroup())page='group'
  if(page==='records')page='calendar'
  if(page==='settings')page='profile'
  if(offline&&page!=='calendar'){location.href='ounwan://navigate/'+page;return}
- if(!['home','calendar','group','profile'].includes(page))return
+ if(!['home','calendar','feed','group','profile'].includes(page))return
  currentPage=page
- for(const id of ['home','calendar','group','profile'])$('page-'+id).hidden=id!==page
+ for(const id of ['home','calendar','feed','group','profile'])$('page-'+id).hidden=id!==page
  for(const btn of document.querySelectorAll('nav button'))btn.classList.toggle('selected',btn.dataset.page===page)
  syncDirectory()
  if(page==='calendar')loadHistory()
  window.scrollTo(0,0)
- if(page==='group'&&mode?.kind==='group')return loadFeed()
+ if(page==='feed')return loadFeed()
 }
 window.showPage=showPage
 for(const btn of document.querySelectorAll('[data-page]'))btn.onclick=()=>showPage(btn.dataset.page)
@@ -225,8 +229,10 @@ function renderEmailPreference(){
  $('emailOptIn').checked=!!emailPref.emailEnabled
  $('emailOptIn').disabled=emailSaving||!emailPref.email||(!emailPref.emailEnabled&&!emailPref.emailAvailable)
  $('emailReconnect').hidden=!!emailPref.email
+ $('emailAddress').hidden=!emailPref.email
+ $('emailAddress').textContent=emailPref.email||''
  $('emailHint').textContent=!emailPref.email?'Google 계정을 다시 연결하면 수신 주소를 확인할 수 있습니다.':
-  !emailPref.emailAvailable?'이메일 발송 준비 중입니다.':emailPref.email+' · 그룹 투표 요청과 내 인증 결과를 받습니다.'
+  !emailPref.emailAvailable?'이메일 발송 준비 중입니다.':'그룹 투표 요청과 내 인증 결과를 받습니다.'
 }
 $('emailReconnect').onclick=startGoogle
 $('emailOptIn').onchange=async()=>{
@@ -240,10 +246,6 @@ $('emailOptIn').onchange=async()=>{
 }
 for(let year=2025;year>=1950;year--)$('birthYear').add(new Option(year+'년',String(year),year===1994,year===1994))
 let profileOwner=null,profileDirty=false
-function displayAge(){
- const year=Number($('birthYear').value),current=emailPref.currentYear
- $('profileAge').textContent=Number.isInteger(year)&&year>=1900&&year<=current?'연 나이 '+(current-year)+'세':''
-}
 function renderProfile(){
  const form=$('profileForm')
  form.hidden=!linked||offline
@@ -251,8 +253,9 @@ function renderProfile(){
  if(form.hidden||!emailPref.profile)return
  if(!profileDirty){
   const p=emailPref.profile
-  $('shareAge').checked=!!emailPref.groupProfile?.shareAge
-  $('shareGender').checked=!!emailPref.groupProfile?.shareGender
+  const {shareAge,shareGender}=emailPref.groupProfile
+  $('shareGender').checked=shareAge&&shareGender
+  $('shareGender').indeterminate=shareAge!==shareGender
   $('birthYear').querySelector('[data-legacy]')?.remove()
   if(p.birthYear!=null&&(p.birthYear<1950||p.birthYear>2025)){
    const legacy=new Option(p.birthYear+'년 (기존 값)',String(p.birthYear));legacy.dataset.legacy='';legacy.disabled=true;$('birthYear').add(legacy)
@@ -263,9 +266,8 @@ function renderProfile(){
   $('profileGender').value=p.gender;$('birthYear').value=p.birthYear??''
   $('statusName').value=p.statusName;$('profileBio').value=p.bio
  }
- displayAge()
 }
-$('profileForm').oninput=()=>{profileDirty=true;displayAge()}
+$('profileForm').oninput=()=>{profileDirty=true}
 $('profileForm').onsubmit=async event=>{
  event.preventDefault()
  const form=event.currentTarget,owner=session,button=form.querySelector('button')
@@ -283,12 +285,16 @@ $('profileForm').onsubmit=async event=>{
    }finally{URL.revokeObjectURL(decoded.url)}
   }
   if(owner!==session)return
-  const groupProfile={photo,shareDetails,shareAge:$('shareAge').checked,shareGender:$('shareGender').checked}
+  // Preserve separate legacy preferences until the combined checkbox is toggled.
+  const visibility=$('shareGender'),mixed=visibility.indeterminate,shared=visibility.checked
+  const groupProfile={photo,shareDetails,
+   shareAge:mixed?emailPref.groupProfile.shareAge:shared,
+   shareGender:mixed?emailPref.groupProfile.shareGender:shared}
   await request('accountSaveProfile',{...profile,groupProfile})
   if(owner===session){
    profileDirty=$('profileGender').value!==profile.gender||($('birthYear').value||'')!==String(profile.birthYear??'')||$('statusName').value.trim()!==profile.statusName||$('profileBio').value.trim()!==profile.bio
    profileDirty=profileDirty||$('shareDetails').checked!==shareDetails||$('groupPhoto').files[0]!==file
-   profileDirty=profileDirty||groupProfile.shareAge!==$('shareAge').checked||groupProfile.shareGender!==$('shareGender').checked
+   profileDirty=profileDirty||mixed!==visibility.indeterminate||shared!==visibility.checked
    emailPref.needsProfileSetup=false;emailPref.groupProfile=groupProfile;emailPref.profile=profile;renderProfile();showNotice('프로필을 저장했습니다.')
   }
  }catch(e){reportError(e)}finally{button.disabled=false}
@@ -365,7 +371,52 @@ async function resumeWebLogin(){
 }
 window.addEventListener('pageshow',event=>{if(event.persisted&&!androidApp&&!activeLogin){loginBusy=false;accountUI()}})
 $('accountLogin').onclick=startGoogle
+function feedGroup(){return mode?.group||(!mode?.pending?.leftDay&&mode?.pending)||null}
+let watchingSession=''
+async function watchMembership(){
+ const owner=session
+ if(!owner||!linked||offline||watchingSession===owner)return
+ watchingSession=owner
+ let cursor=''
+ try{
+  while(session===owner&&linked&&!document.hidden){
+   try{
+    const result=await request('membershipWatch',{cursor})
+    if(owner!==session||document.hidden)break
+    if(result.cursor!==cursor){
+     while(busy&&session===owner)await new Promise(resolve=>setTimeout(resolve,150))
+     if(session!==owner)break
+     await refresh()
+    }
+    cursor=result.cursor
+   }catch{await new Promise(resolve=>setTimeout(resolve,3000));cursor=''}
+  }
+ }finally{if(watchingSession===owner)watchingSession=''}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)watchMembership()})
+function renderApplications(group){
+ const rows=$('applicants'),requests=group?.owner?mode.requests||[]:[]
+ rows.replaceChildren()
+ $('groupBadge').parentElement.parentElement.setAttribute('aria-label',requests.length?'그룹, 가입 승인 대기 '+requests.length+'명':'그룹')
+ $('groupBadge').hidden=!requests.length
+ $('groupBadge').textContent=requests.length||''
+ if(!group?.owner)return
+ if(!requests.length)rows.textContent='대기 중인 신청이 없습니다.'
+ for(const application of requests){
+  const row=document.createElement('div'),name=document.createElement('span')
+  row.className='record-row line';name.textContent=application.nickname;row.append(name)
+  const actions=document.createElement('div');actions.className='application-actions'
+  for(const [action,label] of [['groupApprove','승인'],['groupReject','거절']]){
+   const button=document.createElement('button');button.className='small';button.textContent=label
+   button.onclick=()=>groupRequest(action,{room:group.room,requestId:application.requestId})
+   actions.append(button)
+  }
+  row.append(actions)
+  rows.append(row)
+ }
+}
 function modeUI(){
+ watchMembership()
  syncTimeline()
  syncDirectory()
  loadVoteNotices()
@@ -374,22 +425,31 @@ function modeUI(){
  earth.textContent=linked&&/^\d{6}$/.test(group?.code)?'earth-'+group.code:''
  earth.hidden=!earth.textContent
  const isGroup=mode?.kind==='group',choose=mode?.kind==='choose',pending=mode?.kind==='transition'
- $('modeBadge').textContent=loginNeeded?'로그인 필요':choose?'그룹 선택':isGroup?mode.group.name:'개인 기록'
- $('modeBadge').classList.toggle('group',isGroup)
+ $('modeBadge').textContent=loginNeeded?'로그인 필요':choose?'그룹 선택':group?group.name:mode?.application?'가입 승인 대기':'개인 기록'
+ $('modeBadge').classList.toggle('group',!!group)
  $('chooseCard').hidden=!choose
  $('choiceList').replaceChildren()
  if(choose)for(const option of mode.choices){const button=document.createElement('button');button.className='outline full';button.textContent=option.name;button.onclick=async()=>{if(!confirm(option.name+' 유지? 나머지 그룹은 내일부터 탈퇴합니다.'))return;try{await request('groupConsolidate',{room:option.room});await refresh()}catch(e){$('homeDetail').textContent=reportError(e)}};$('choiceList').append(button)}
- $('groupNone').hidden=!!group||choose||pending||loginNeeded
+ $('feedTab').hidden=!feedGroup()
+ if(!feedGroup()){
+  $('reviewRows').replaceChildren();$('groupRateRows').replaceChildren()
+  if(currentPage==='feed')showPage('group')
+ }
+ $('applicationCard').hidden=!mode?.application
+ $('applicationName').textContent=mode?.application?.name||''
+ renderApplications(group)
+ if($('ownerControls').closest('details').open)loadOwnerMembers()
+ $('groupNone').hidden=!!mode?.application||!!group||choose||pending||loginNeeded
  $('groupActive').hidden=!group||choose
- $('groupFeed').hidden=!isGroup||choose
+ $('groupRates').hidden=!isGroup||choose
  if(group){
   $('groupName').textContent=group.name;$('groupRole').textContent=group.owner?'그룹장':''
   $('inviteCode').textContent=group.code
-  $('groupTransition').textContent=group.leftDay?'탈퇴 '+group.leftDay:group.joinedDay>mode.today?'가입 '+group.joinedDay:''
+  $('groupTransition').textContent=group.leftDay?'탈퇴 '+group.leftDay:group.joinedDay>mode.today?'검증 참여 시작 '+group.joinedDay:''
   $('groupLeave').disabled=Boolean(group.leftDay);$('groupLeave').textContent=group.leftDay?'탈퇴 예정':'탈퇴'
   $('ownerControls').hidden=!group.owner
   $('groupRename').value=group.name
-  $('reviewDay').max=mode.today;$('reviewDay').min=group.joinedDay
+  $('reviewDay').max=mode.today;$('reviewDay').min=group.joinedDay>mode.today?mode.today:group.joinedDay
   if(!$('reviewDay').value||$('reviewDay').value<group.joinedDay)$('reviewDay').value=mode.today
  }
  $('groupMsg').textContent=choose?'홈에서 유지할 그룹 선택':loginNeeded?'Google 로그인 필요':''
@@ -407,7 +467,7 @@ function renderHome(){
  if(mode.kind==='solo'){
   const count=homeHistory.filter(r=>r.day===day&&r.source==='solo').length
   $('homeState').textContent=count?'운동 기록 완료':'오늘의 운동 기록';button.textContent='운동 기록'
-  if(mode.pending)$('homeDetail').textContent='그룹 가입 '+mode.pending.joinedDay
+  if(mode.pending)$('homeDetail').textContent='그룹 검증 참여는 '+mode.pending.joinedDay+'부터입니다.'
   return
  }
  const mine=todayReview?.records?.find(r=>r.mine)
@@ -415,7 +475,7 @@ function renderHome(){
  else if(todayReview?.phase==='submission'&&mine){$('homeState').textContent='인증 대기';button.textContent='운동 인증';$('homeExcuse').hidden=false}
  else{$('homeState').textContent=todayReview?'검증 현황':'확인 중';button.textContent='검증 보기';button.disabled=!todayReview}
 }
-$('homeWorkout').onclick=()=>{if(loginNeeded){showPage('profile');startGoogle();return}if(mode?.kind==='solo')openForm('workout');else if(mode?.kind==='group'){const mine=todayReview?.records?.find(r=>r.mine);if(mine&&!mine.submission_kind&&todayReview.phase==='submission')openForm('workout');else showPage('group')}}
+$('homeWorkout').onclick=()=>{if(loginNeeded){showPage('profile');startGoogle();return}if(mode?.kind==='solo')openForm('workout');else if(mode?.kind==='group'){const mine=todayReview?.records?.find(r=>r.mine);if(mine&&!mine.submission_kind&&todayReview.phase==='submission')openForm('workout');else showPage('feed')}}
 $('homeExcuse').onclick=()=>openForm('excuse')
 let draftMode=null
 function openForm(kind,edit=null){
@@ -487,17 +547,19 @@ async function refresh(){
    if(draftMode&&!draftMode.edit)$('formMessage').textContent=changed?'그룹 상태가 변경되었습니다. 작성 내용을 확인한 뒤 새 기록을 열어 주세요.':newMode.today+' 기록으로 제출됩니다.'
   }else if(changed)closeForm()
   mode=newMode;todayReview=null
-  if(loginNeeded){modeUI();return}
+  modeUI()
+  if(loginNeeded)return
   if(mode.kind==='group'){
    localStorage.room=mode.group.room;localStorage.invite=mode.group.code
    try{todayReview=await reviewFor(mode.today)}catch(e){$('groupMsg').textContent=reportError(e)}
   }else if(!mode.pending){delete localStorage.room;delete localStorage.invite}
-  modeUI()
+  if(current!==generation)return
+  renderHome()
   const data=await request('recordHistory',{month:mode.today.slice(0,7)})
   if(current!==generation)return
   homeHistory=data.records;updateHomeStats();renderHome()
   if(currentPage==='calendar')await loadHistory()
-  if(currentPage==='group'&&mode.kind==='group')await loadFeed()
+  if(currentPage==='feed')await loadFeed()
  }catch(e){$('homeState').textContent='연결 확인';$('homeDetail').textContent=reportError(e);$('homeWorkout').disabled=false}
 }
 async function groupRequest(action,data){
@@ -539,9 +601,9 @@ function memberButton(person,room){
   const owner=session
   try{
    const {profile:p}=await request('groupDirectory',{room,target:person.member})
-   if(owner!==session||mode?.group?.room!==room||currentPage!=='group'||!$('directory').open)return
+   if(owner!==session||feedGroup()?.room!==room||currentPage!=='group'||!$('directory').open)return
    const labels=[p.nickname,[p.mine?'나':'',p.owner?'그룹장':''].filter(Boolean).join(' · '),p.statusName,
-    {male:'남성',female:'여성',other:'기타'}[p.gender],p.age!=null?'연 나이 '+p.age+'세':'',p.bio]
+    {male:'남성',female:'여성',other:'기타'}[p.gender],p.age!=null?p.age+'세':'',p.bio]
    if(!$('notice').open){showNotice(labels.filter(Boolean).join('\n'));$('notice').insertBefore(memberAvatar(p),$('noticeText'))}
   }catch(e){if(owner===session&&currentPage==='group'){reportError(e);syncDirectory()}}
  }
@@ -549,7 +611,7 @@ function memberButton(person,room){
 }
 $('notice').addEventListener('close',()=>$('notice').querySelector('.member-avatar')?.remove())
 async function syncDirectory(){
- const box=$('directory'),rows=$('memberRows'),room=linked&&mode?.kind==='group'&&mode.group.room
+ const box=$('directory'),rows=$('memberRows'),room=linked&&feedGroup()?.room
  const key=room?session+'|'+room:'',id=++directoryRequest
  if(key!==directoryKey){directoryKey=key;box.open=false;rows.replaceChildren();$('memberCount').textContent=''}
  box.hidden=!room
@@ -564,7 +626,25 @@ async function syncDirectory(){
 }
 $('directory').ontoggle=syncDirectory
 setInterval(()=>{if(currentPage==='group'&&!document.hidden&&!$('notice').open)syncDirectory()},30000)
-$('ownerControls').closest('details').ontoggle=async()=>{if(!$('ownerControls').closest('details').open)return;const group=mode?.group||mode?.pending;if(!group?.owner)return;try{const data=await request('groupMembers',{room:group.room});$('ownerTarget').replaceChildren();for(const member of data.members.filter(m=>!m.mine)){const option=document.createElement('option');option.value=member.member;option.textContent=member.nickname;$('ownerTarget').append(option)}}catch(e){$('groupMsg').textContent=reportError(e)}}
+let ownerListVersion=0
+async function loadOwnerMembers(){
+ const version=++ownerListVersion,group=feedGroup(),select=$('ownerTarget')
+ if(!group?.owner)return
+ try{
+  const data=await request('groupMembers',{room:group.room})
+  if(version!==ownerListVersion||!feedGroup()?.owner||feedGroup().room!==group.room)return
+  const prior=select.value
+  select.replaceChildren(...data.members.filter(m=>!m.mine).map(m=>new Option(m.nickname,m.member)))
+  if(Array.from(select.options).some(o=>o.value===prior))select.value=prior
+  $('kickMember').disabled=$('transferOwner').disabled=!select.value
+ }catch(e){$('groupMsg').textContent=reportError(e)}
+}
+$('ownerControls').closest('details').ontoggle=()=>{if($('ownerControls').closest('details').open)loadOwnerMembers()}
+$('kickMember').onclick=()=>{
+ const group=feedGroup(),option=$('ownerTarget').selectedOptions[0]
+ if(group?.owner&&option&&confirm(option.textContent+'님을 강퇴할까요?'))groupRequest('groupKick',{room:group.room,target:option.value})
+}
+$('cancelApplication').onclick=()=>{if(mode?.application)groupRequest('groupCancel',mode.application)}
 $('groupRates').ontoggle=async()=>{
  if(!$('groupRates').open||mode?.kind!=='group')return
  const room=mode.group.room,list=$('groupRateRows');list.replaceChildren()
@@ -594,7 +674,7 @@ async function openNotice(n){
   $('inbox').close();loadVoteNotices()
   if(mode?.group?.room===n.room&&n.day>=mode.group.joinedDay){
    $('reviewDay').value=n.day
-   if(await showPage('group')){
+   if(await showPage('feed')){
     const card=Array.from($('reviewRows').children).find(row=>row.dataset.member===n.subject)
     if(card){card.scrollIntoView({block:'center'});return}
    }
@@ -641,15 +721,15 @@ $('moreNotices').onclick=()=>loadVoteNotices(true)
 $('readAll').onclick=async()=>{try{await request('inboxReadAll');await loadVoteNotices()}catch(e){reportError(e)}}
 setInterval(()=>{if(!document.hidden&&!$('inbox').open)loadVoteNotices()},30000)
 async function loadFeed(){
- if(mode?.kind!=='group')return
- const room=mode.group.room,day=$('reviewDay').value||mode.today
- try{const data=await request('reviewDaily',{room,day});if(mode?.group?.room!==room||$('reviewDay').value!==day)return;renderFeed(data);return true}
+ const group=feedGroup();if(!group)return
+ const room=group.room,day=$('reviewDay').value||mode.today
+ try{const data=await request('reviewDaily',{room,day});if(feedGroup()?.room!==room||$('reviewDay').value!==day)return;renderFeed(data);return true}
  catch(e){$('reviewStatus').textContent=reportError(e);$('reviewRows').replaceChildren()}
 }
 $('reviewDay').onchange=loadFeed
 function postActions(room,day,record){
  const actions=document.createElement('div');actions.className='post-actions'
- const returnPage=record.source==='group'?'calendar':'group'
+ const returnPage=record.source==='group'?'calendar':'feed'
  const edit=async()=>{
   let submission=record
   if(returnPage==='calendar'){
@@ -743,8 +823,8 @@ function renderFeed(data){
      const link=document.createElement('a');link.textContent='근거 PDF '+(i+1);link.href=evidence;link.download='evidence-'+(i+1)+'.pdf';card.append(link)
     }
    })
-   if(record.mine&&!record.final)card.append(postActions(mode.group.room,data.day,record))
-   if(!record.mine&&!record.final&&data.phase!=='final'){
+   if(!data.readOnly&&record.mine&&!record.final)card.append(postActions(mode.group.room,data.day,record))
+   if(!data.readOnly&&!record.mine&&!record.final&&data.phase!=='final'){
     const controls=document.createElement('div');controls.className='review-controls'
     for(const [decision,title] of [['approve',copy.approve],['reject',copy.reject]]){const button=document.createElement('button');button.className='outline'+(record.myVote===decision?' selected':'');button.textContent=title;button.setAttribute('aria-label',decision==='approve'?'승인 투표':'기각 투표');button.setAttribute('aria-pressed',String(record.myVote===decision));button.onclick=async()=>{if(busy)return;busy=true;try{const result=await request('reviewVote',{room:mode.group.room,day:data.day,subject:record.member,decision,submittedAt:record.submitted_at,revision:record.revision});renderFeed(result);if(data.day===mode.today){todayReview=result;renderHome()}}catch(e){$('reviewStatus').textContent=reportError(e)}finally{busy=false}};controls.append(button)}
     card.append(controls)
@@ -1050,7 +1130,7 @@ $('recordForm').onsubmit=async event=>{
 
   }else throw new Error('choose_group')
   const edited=draftMode.edit;closeForm()
-  if(edited){if(edited.returnPage==='group')$('reviewDay').value=edited.day;showPage(edited.returnPage)}
+  if(edited){if(edited.returnPage==='feed')$('reviewDay').value=edited.day;showPage(edited.returnPage)}
  }catch(error){
   $('formMessage').textContent=reportError(error);return
  }

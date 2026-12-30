@@ -42,16 +42,15 @@ function validEvidence(value) {
 }
 function stmt(db, sql, ...args) { return db.prepare(sql).bind(...args); }
 
-async function ensureDay(db, room, day) {
+export async function ensureDay(db, room, day, subsequentWrites=[]) {
   const start = startOfDay(day);
-  // Both statements are one transaction (D1 batch or local SQLite adapter).
-  // Membership intervals change only on the next KST date.
-  await db.batch([
+  return db.batch([
     stmt(db, 'INSERT OR IGNORE INTO review_days VALUES(?,?,?,?)', room, day, start + DAY_MS, start + 2 * DAY_MS),
     stmt(db, `INSERT OR IGNORE INTO review_records(room,day,member,nickname,eligible_voters,required_approvals)
       SELECT room, ?, member, nickname, COUNT(*) OVER ()-1, (COUNT(*) OVER ()-1)/2+1
       FROM review_memberships WHERE room=? AND joined_day<=? AND (left_day IS NULL OR left_day>?)`,
-      day, room, day, day)
+      day, room, day, day),
+    ...subsequentWrites
   ]);
 }
 // Derive from the submission boundary so existing open days use the new rule too.
@@ -315,11 +314,12 @@ export async function handleReview(db, member, data, now=Date.now()) {
   }
   if(!validDate(day,today))return fail(400,'invalid_day');
   const historicalMembership=await stmt(db,'SELECT 1 FROM review_memberships WHERE room=? AND member=? AND joined_day<=? AND (left_day IS NULL OR left_day>?)',room,member,day,day).first();
-  if(!historicalMembership)return fail(403,'not_in_daily_roster');
+  const preview=action==='reviewDaily'&&day===today&&membership.joined_day===nextDay(today)&&!membership.left_day;
+  if(!historicalMembership&&!preview)return fail(403,'not_in_daily_roster');
   await ensureDay(db,room,day);
   const deadline=await stmt(db,'SELECT submit_deadline,submit_deadline+86400000 AS vote_deadline FROM review_days WHERE room=? AND day=?',room,day).first();
   const roster=await stmt(db,'SELECT member FROM review_records WHERE room=? AND day=? AND member=?',room,day,member).first();
-  if(!roster)return fail(403,'not_in_daily_roster');
+  if(!roster&&!preview)return fail(403,'not_in_daily_roster');
   const excluded=[];
   if(action==='reviewEdit'||(action==='reviewPrepareAttachment'&&data.submittedAt!==undefined)){
     const result=await editReview(db,member,data,now,excluded);
@@ -406,7 +406,7 @@ export async function handleReview(db, member, data, now=Date.now()) {
       (SELECT decision FROM review_votes v WHERE v.room=r.room AND v.day=r.day AND v.subject=r.member AND v.voter=?) AS myVote
       FROM review_records r WHERE r.room=? AND r.day=? ORDER BY r.nickname,r.member`,member,room,day).all();
   await expandReviewEvidence(db,results);
-  return ok({...(excluded.length?{excluded}:{}),day,submitDeadline:deadline.submit_deadline,voteDeadline:deadline.vote_deadline,
+  return ok({readOnly:preview,...(excluded.length?{excluded}:{}),day,submitDeadline:deadline.submit_deadline,voteDeadline:deadline.vote_deadline,
     phase:now>=deadline.vote_deadline?'final':now>=deadline.submit_deadline?'voting':'submission',
     records:results.map(record=>({...record,required_approvals:requiredApprovals(record.eligible_voters),mine:record.member===member,
       status:record.final_status??resolveReviewStatus(record.submission_kind,record.approvals,requiredApprovals(record.eligible_voters)),

@@ -1,5 +1,4 @@
 import {mailReady} from './notice-mail.mjs'
-import {handleReview} from './review.mjs'
 const sql=(db,query,...args)=>db.prepare(query).bind(...args)
 const good=(body={})=>({status:200,body})
 const bad=(status,error)=>({status,body:{error}})
@@ -107,7 +106,7 @@ export async function accountAction(env,data,origin,now){
     const value=nickname(data.nickname)
     if(!value)return bad(400,'invalid_nickname')
     if(identity.linked)await sql(db,'UPDATE account_users SET nickname=? WHERE member=?',value,identity.member).run()
-    await sql(db,'UPDATE review_memberships SET nickname=? WHERE member=? AND (left_day IS NULL OR left_day>?)',value,identity.member,dayKst(now)).run()
+    await sql(db,'UPDATE review_memberships SET nickname=? WHERE member=? AND (left_day IS NULL OR (left_day>? AND left_day>joined_day))',value,identity.member,dayKst(now)).run()
     return good()
   }
   return bad(400,'invalid_action')
@@ -181,10 +180,10 @@ export async function groupAction(db,member,data,now){
   const {room}=data
   if(typeof room!=='string'||!/^[a-f0-9]{32}$/.test(room))return bad(400,'invalid_room')
   if(data.action==='groupDirectory'){
-    const active=`m.room=? AND m.joined_day<=? AND (m.left_day IS NULL OR m.left_day>?)`
-    const requester=await sql(db,`SELECT 1 FROM review_memberships m WHERE ${active} AND m.member=?`,room,today,today,member).first()
+    const active=`m.room=? AND (m.left_day IS NULL OR (m.left_day>? AND m.left_day>m.joined_day))`
+    const requester=await sql(db,`SELECT 1 FROM review_memberships m WHERE ${active} AND m.member=?`,room,today,member).first()
     if(!requester)return bad(403,'not_enrolled')
-    if(data.countOnly)return good(await sql(db,`SELECT COUNT(DISTINCT m.member) AS count FROM review_memberships m WHERE ${active}`,room,today,today).first())
+    if(data.countOnly)return good(await sql(db,`SELECT COUNT(DISTINCT m.member) AS count FROM review_memberships m WHERE ${active}`,room,today).first())
     const detail=typeof data.target==='string'
     const {results}=await sql(db,`SELECT m.member,COALESCE(NULLIF(u.nickname,''),m.nickname) AS nickname,
       m.member=? AS mine,m.member=s.owner AS owner,COALESCE(p.status_name,'') AS statusName,COALESCE(g.photo,'') AS photo
@@ -194,9 +193,9 @@ export async function groupAction(db,member,data,now){
       LEFT JOIN group_profile_settings g ON g.member=m.member
       ${detail?'LEFT JOIN profile_visibility v ON v.member=m.member':''}
       WHERE ${active} AND EXISTS(SELECT 1 FROM review_memberships viewer WHERE viewer.room=m.room
-        AND viewer.member=? AND viewer.joined_day<=? AND (viewer.left_day IS NULL OR viewer.left_day>?))
+        AND viewer.member=? AND (viewer.left_day IS NULL OR (viewer.left_day>? AND viewer.left_day>viewer.joined_day)))
       ${detail?'AND m.member=?':''} GROUP BY m.member ORDER BY mine DESC,nickname,m.member`,
-      member,room,today,today,member,today,today,...(detail?[data.target]:[])).all()
+      member,room,today,member,today,...(detail?[data.target]:[])).all()
     if(!detail)return good({members:results})
     if(!results.length)return bad(404,'invalid_member')
     const {birthYear,gender,bio,shared,shareAge,shareGender,...summary}=results[0]
@@ -204,20 +203,25 @@ export async function groupAction(db,member,data,now){
       ...(summary.mine||shareAge?{age:birthYear?Number(today.slice(0,4))-birthYear:null}:{}),
       ...(summary.mine||shared?{bio}:{})}})
   }
-  const membership=await sql(db,'SELECT joined_day,left_day FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR left_day>?) ORDER BY joined_day DESC LIMIT 1',room,member,today).first()
+  const membership=await sql(db,'SELECT joined_day,left_day FROM review_memberships WHERE room=? AND member=? AND (left_day IS NULL OR (left_day>? AND left_day>joined_day)) ORDER BY joined_day DESC LIMIT 1',room,member,today).first()
   if(!membership)return bad(403,'not_enrolled')
   const group=await sql(db,'SELECT * FROM group_settings WHERE room=?',room).first()
   if(data.action==='groupMembers'){
-    const {results}=await sql(db,'SELECT member,nickname FROM review_memberships WHERE room=? AND (left_day IS NULL OR left_day>?) ORDER BY joined_day,nickname',room,today).all()
+    const {results}=await sql(db,'SELECT member,nickname FROM review_memberships WHERE room=? AND (left_day IS NULL OR (left_day>? AND left_day>joined_day)) ORDER BY joined_day,nickname',room,today).all()
     return good({members:results.map(m=>({...m,mine:m.member===member,owner:m.member===group?.owner}))})
   }
   if(data.action==='groupLeave'){
-    if(group?.owner===member){
-      const other=await sql(db,'SELECT 1 FROM review_memberships WHERE room=? AND member<>? AND (left_day IS NULL OR left_day>?) LIMIT 1',room,member,today).first()
-      if(other)return bad(409,'transfer_required')
-      await sql(db,'UPDATE group_settings SET owner=NULL WHERE room=? AND owner=?',room,member).run()
-    }
-    return handleReview(db,member,{action:'reviewLeave',room},now)
+    const effectiveDay=dayKst(now+86400000)
+    const [,left]=await db.batch([
+      sql(db,`UPDATE group_settings SET owner=NULL WHERE room=? AND owner=?
+        AND NOT EXISTS(SELECT 1 FROM review_memberships WHERE room=? AND member<>?
+          AND (left_day IS NULL OR (left_day>? AND left_day>joined_day)))`,room,member,room,member,today),
+      sql(db,`UPDATE review_memberships SET left_day=MAX(joined_day,?)
+        WHERE room=? AND member=? AND joined_day=? AND (left_day IS NULL OR left_day>?)
+        AND NOT EXISTS(SELECT 1 FROM group_settings WHERE room=? AND owner=?)`,
+        effectiveDay,room,member,membership.joined_day,today,room,member)
+    ])
+    return (left.meta?.changes??left.changes)?good({effectiveDay}):bad(409,'transfer_required')
   }
   if(group?.owner!==member)return bad(403,'owner_required')
   if(data.action==='groupRename'){
@@ -230,7 +234,9 @@ export async function groupAction(db,member,data,now){
     if(data.target===member)return bad(400,'invalid_member')
     const target=await sql(db,'SELECT 1 FROM review_memberships WHERE room=? AND member=? AND left_day IS NULL',room,data.target).first()
     if(!target)return bad(400,'invalid_member')
-    await sql(db,'UPDATE group_settings SET owner=? WHERE room=? AND owner=?',data.target,room,member).run()
+    const changed=await sql(db,`UPDATE group_settings SET owner=? WHERE room=? AND owner=?
+      AND EXISTS(SELECT 1 FROM review_memberships WHERE room=? AND member=? AND left_day IS NULL)`,data.target,room,member,room,data.target).run()
+    if(!changed.meta.changes)return bad(409,'invalid_member')
     return good()
   }
   return bad(400,'invalid_action')

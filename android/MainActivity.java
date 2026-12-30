@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
      }
      else if("navigate".equals(url.getHost())){
       String screen=url.getLastPathSegment();
-      if("home".equals(screen)||"group".equals(screen)||"review".equals(screen)||"calendar".equals(screen)||"profile".equals(screen)){
+      if("home".equals(screen)||"group".equals(screen)||"feed".equals(screen)||"review".equals(screen)||"calendar".equals(screen)||"profile".equals(screen)){
        pendingPage=screen;web.loadUrl(GROUP_URL);
       }
      }

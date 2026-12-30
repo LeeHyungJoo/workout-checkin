@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {handleInbox,handleReview,requiredApprovals,resolveReviewStatus,finalizeDueReviews} from '../app/review.mjs'
 import {sqliteAdapter} from '../app/review-sqlite.mjs'
 import {modeAction} from '../app/mode.mjs'
+import {membershipAction} from '../app/membership.mjs'
 import {personalStats} from '../app/personal-stats.mjs'
 import {makeJpegExif,dateExifAt} from './photo-auth.test.mjs'
 const sqlite=new DatabaseSync(':memory:')
@@ -20,9 +21,46 @@ assert.equal(resolveReviewStatus('excuse',1,1),'운동 미수행_인정')
 for(const member of ['a','b','c','d','e'])assert.equal((await call(member,'reviewEnroll',{code:'012345',nickname:member},t)).status,200)
 assert.equal((await call('outsider','reviewDaily')).status,403)
 assert.equal((await call('new','reviewEnroll',{code:'012345',nickname:'new'})).body.effectiveDay,'2026-12-28')
-assert.equal((await call('new','reviewDaily')).status,403)
+assert.equal((await call('new','reviewDaily')).body.readOnly,true)
+assert.equal((await call('new','reviewVote',{subject:'a',decision:'approve'})).status,403)
 const proof='data:image/jpeg;base64,/9j/AA=='
 const originalPhoto=makeJpegExif(dateExifAt(before))
+// A kick must produce the same daily quorum with and without a prior feed read.
+for(const openFeed of [true,false]){
+ const raw=new DatabaseSync(':memory:')
+ raw.exec(readFileSync(new URL('../db/schema.sql',import.meta.url),'utf8'))
+ const groupDb=sqliteAdapter(raw)
+ raw.prepare('INSERT INTO groups VALUES(?,?)').run('123456',room)
+ raw.prepare('INSERT INTO group_settings VALUES(?,?,?)').run(room,'Team','d')
+ for(const member of ['a','b','c','d']){
+  raw.prepare('INSERT INTO review_memberships VALUES(?,?,?,?,NULL)').run(room,member,member,today)
+  raw.prepare('INSERT INTO account_users VALUES(?,?,?,?)').run(member,member,member,t)
+  raw.prepare('INSERT INTO account_email VALUES(?,?,1)').run(member,member+'@example.test')
+ }
+ const review=async(member,action,data={},at=before)=>{
+  const result=await handleReview(groupDb,member,{action,room,day:today,...data},at)
+  assert.equal(result.status,200)
+  return result.body.records
+ }
+ if(openFeed)await review('d','reviewDaily')
+ const kick=await membershipAction(groupDb,'d',{action:'groupKick',room,target:'b'},before)
+ assert.equal(kick.status,200)
+ await review('a','reviewSubmit',{kind:'excuse',reason:'rest',evidence:proof})
+ await review('c','reviewSubmit',{kind:'workout',reason:'run',evidence:proof,originalPhoto})
+ await review('d','reviewVote',{subject:'a',decision:'approve'})
+ const inbox=async member=>(await handleInbox(groupDb,member,{action:'inboxList'},before)).body
+ const mail=member=>raw.prepare('SELECT kind FROM notice_mail WHERE member=? ORDER BY kind').all(member).map(row=>row.kind)
+ assert.deepEqual((await inbox('b')).notices,[])
+ assert.deepEqual(mail('b'),[])
+ assert.equal((await inbox('d')).unread,2)
+ assert.deepEqual(mail('d'),['excuse','workout'])
+ const final=await review('d','reviewDaily',{},after)
+ const excuse=final.find(r=>r.member==='a')
+ assert.equal(excuse.eligible_voters,3)
+ assert.equal(excuse.final_status,'운동 미수행_미인정')
+ assert.equal(final.find(r=>r.member==='c').final_status,'운동 완료_인정')
+ raw.close()
+}
 const submit=(member,kind,reason='')=>call(member,'reviewSubmit',{kind,reason,evidence:proof,originalPhoto})
 sqlite.prepare('UPDATE stats_collection SET started_at=?').run(before)
 assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof})).body.error,'photo_missing')

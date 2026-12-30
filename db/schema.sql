@@ -127,6 +127,16 @@ CREATE TABLE IF NOT EXISTS review_notices (
 );
 CREATE INDEX IF NOT EXISTS review_notices_recipient
   ON review_notices(recipient, room, read_at, created_at);
+CREATE TRIGGER IF NOT EXISTS require_submission_notice_membership
+BEFORE INSERT ON review_notices
+WHEN NEW.subject <> NEW.recipient AND NOT EXISTS (
+  SELECT 1 FROM review_memberships m
+  WHERE m.room=NEW.room AND m.member=NEW.recipient
+    AND m.joined_day<=NEW.day AND (m.left_day IS NULL OR m.left_day>NEW.day)
+)
+BEGIN
+  SELECT RAISE(IGNORE);
+END;
 CREATE TRIGGER IF NOT EXISTS notify_workout_submission
 AFTER UPDATE OF submission_kind ON review_records
 WHEN OLD.submission_kind IS NULL AND NEW.submission_kind = 'workout'
@@ -296,4 +306,29 @@ END;
 CREATE TRIGGER IF NOT EXISTS clear_review_edit_uploads AFTER UPDATE OF evidence,finalized_at ON review_records
 BEGIN
   DELETE FROM review_edit_uploads WHERE room=NEW.room AND day=NEW.day AND member=NEW.member;
+END;
+
+CREATE TABLE IF NOT EXISTS group_join_requests (
+  member TEXT PRIMARY KEY,
+  room TEXT NOT NULL REFERENCES groups(room),
+  nickname TEXT NOT NULL,
+  request_id TEXT NOT NULL UNIQUE,
+  requested_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS group_requests_room ON group_join_requests(room,requested_at);
+CREATE TRIGGER IF NOT EXISTS group_request_membership_guard
+BEFORE INSERT ON review_memberships
+WHEN EXISTS(SELECT 1 FROM group_join_requests WHERE member=NEW.member AND room<>NEW.room)
+BEGIN
+  SELECT RAISE(ABORT,'join_pending');
+END;
+CREATE TRIGGER IF NOT EXISTS group_request_accepted
+AFTER INSERT ON review_memberships
+BEGIN
+  DELETE FROM group_join_requests WHERE room=NEW.room AND member=NEW.member;
+END;
+CREATE TRIGGER IF NOT EXISTS group_requests_owner_left
+AFTER UPDATE OF owner ON group_settings WHEN NEW.owner IS NULL
+BEGIN
+  DELETE FROM group_join_requests WHERE room=NEW.room;
 END;

@@ -24,3 +24,11 @@ crons = ["0 3 * * *", "0 15 * * *", "*/5 * * * *"]
 [observability.logs]
 enabled = true
 invocation_logs = false
+
+[[durable_objects.bindings]]
+name = "MEMBERSHIP_CHANNEL"
+class_name = "MembershipChannel"
+
+[[migrations]]
+tag = "membership-v1"
+new_sqlite_classes = ["MembershipChannel"]
