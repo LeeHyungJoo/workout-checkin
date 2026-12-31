@@ -1,0 +1,60 @@
+name: Deploy TVA-Fit Web
+on:
+  workflow_dispatch:
+    inputs:
+      activate_existing_approvals:
+        description: 'Activate members already approved today under the old next-day policy'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tva-fit-production-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run regression tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tests = @(Get-ChildItem tests -Filter '*.test.mjs' | ForEach-Object { $_.FullName })
+          & node --test @tests
+          if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+      - name: Verify recovery point and deploy production Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ACTIVATE_EXISTING_APPROVALS: ${{ inputs.activate_existing_approvals }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:CLOUDFLARE_API_TOKEN -or -not $env:CLOUDFLARE_ACCOUNT_ID) {
+            throw 'Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub Actions secrets.'
+          }
+          $recoveryAt = [DateTime]::UtcNow.ToString('o')
+          & npx.cmd --yes wrangler@4 d1 time-travel info ounwan-workout --json | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Could not verify D1 Time Travel recovery point. Deployment stopped.' }
+          Write-Host "D1 recovery point checked before deployment (UTC): $recoveryAt"
+          ./scripts/deploy-web.ps1
+          if ($env:ACTIVATE_EXISTING_APPROVALS -eq 'true') {
+            & npx.cmd --yes wrangler@4 d1 execute ounwan-workout --remote --file db/migration-same-day-membership.sql --yes
+            if ($LASTEXITCODE -ne 0) { throw 'Worker deployed, but same-day membership migration failed.' }
+          }
+          $response = Invoke-WebRequest -UseBasicParsing 'https://ounwan-workout.prism9411.workers.dev/api/time'
+          if ($response.StatusCode -ne 200) { throw 'Production API verification failed.' }
+          Write-Host 'Production Worker responded successfully.'
