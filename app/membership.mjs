@@ -55,11 +55,20 @@ export async function membershipAction(db,member,data,now){
   if(action==='groupReject'){
     if(!(await remove.run()).meta.changes)return fail(409,'application_changed')
   }else if(action==='groupApprove'){
-    const next=koreanDay(now+86400000)
     const insert=sql(db,`INSERT INTO review_memberships(room,member,nickname,joined_day)
       SELECT room,member,nickname,? FROM group_join_requests WHERE room=? AND request_id=? AND ${ownerGate}
-      ON CONFLICT(room,member,joined_day) DO UPDATE SET nickname=excluded.nickname,left_day=NULL`,next,...args)
-    const [added]=await db.batch([insert,remove])
+      ON CONFLICT(room,member,joined_day) DO UPDATE SET nickname=excluded.nickname,left_day=NULL`,today,...args)
+    // Add the approved member to today's frozen roster without dropping existing
+    // records (including members kicked today) or changing previous dates/votes.
+    const addRecord=sql(db,`INSERT OR IGNORE INTO review_records(room,day,member,nickname,eligible_voters,required_approvals)
+      SELECT m.room,?,m.member,m.nickname,0,1 FROM review_memberships m
+      WHERE m.room=? AND m.member=? AND m.joined_day=? AND m.left_day IS NULL`,today,room,pending.member,today)
+    const updateQuorum=sql(db,`UPDATE review_records AS r SET
+      eligible_voters=(SELECT COUNT(*)-1 FROM review_records WHERE room=r.room AND day=r.day),
+      required_approvals=(SELECT (COUNT(*)-1)/2+1 FROM review_records WHERE room=r.room AND day=r.day)
+      WHERE r.room=? AND r.day=? AND r.finalized_at IS NULL
+      AND EXISTS(SELECT 1 FROM review_records WHERE room=r.room AND day=r.day AND member=?)`,room,today,pending.member)
+    const [,,added]=await ensureDay(db,room,today,[insert,addRecord,updateQuorum,remove])
     if(!(added.meta?.changes??added.changes))return fail(409,'application_changed')
   }else return fail(400,'invalid_action')
   return ok(member,pending.member)
