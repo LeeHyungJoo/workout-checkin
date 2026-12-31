@@ -19,6 +19,12 @@ assert.equal((await currentMode(db,identity.member,now)).kind,'solo')
 const workout={entryId:'c'.repeat(32),activity:'헬스',minutes:30,note:'기록'}
 assert.equal((await call('soloAdd',workout)).body.status,'운동 완료_인정')
 await call('soloAdd',workout);assert.equal(raw.prepare('SELECT count(*) AS n FROM solo_records').get().n,1)
+// Exercise names are not restricted to predefined options.
+const custom={...workout,entryId:'1'.repeat(32),activity:'  배드민턴  '}
+assert.equal((await call('soloAdd',custom)).status,200)
+assert.equal((await call('recordHistory',{month:'2026-12'})).body.records.find(r=>r.entryId===custom.entryId).activity,'배드민턴')
+for(const activity of ['', '   ', '가'.repeat(31)])assert.equal((await call('soloAdd',{...custom,entryId:'2'.repeat(32),activity})).status,400)
+
 await handleReview(db,'solo',{action:'reviewEnroll',room,code:'123456',nickname:'나'},now)
 assert.equal((await currentMode(db,'solo',now)).kind,'solo')
 const image='data:image/jpeg;base64,/9j/AA=='

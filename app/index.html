@@ -90,7 +90,8 @@ nav i{position:relative}#groupBadge{position:absolute;left:80%;top:-6px;border-r
 <div class="card hero"><small class="muted" id="todayLabel"></small><h2 id="homeState">확인 중</h2><p id="homeDetail" class="caption"></p><div class="actions"><button id="homeWorkout" class="primary" disabled>운동 기록</button><button id="homeExcuse" class="outline" hidden>소명</button></div></div>
 <div class="card" id="chooseCard" hidden><h2>유지할 그룹 선택</h2><p class="caption">나머지 그룹은 내일부터 탈퇴</p><div id="choiceList"></div></div>
 <form id="recordForm" class="card" hidden><div class="line"><h2 id="formTitle">운동 기록</h2><button id="closeForm" class="small" type="button">닫기</button></div>
-<div id="activityFields" class="line"><label style="flex:1">운동 종류<select id="activity"><option>헬스</option><option>러닝</option><option>걷기</option><option>자전거</option><option>수영</option><option>요가</option><option>등산</option><option>기타</option></select></label><label style="flex:1">시간 (분)<input id="minutes" type="number" min="1" max="1440" placeholder="30"></label></div>
+<div id="activityFields" class="line"><label style="flex:1">운동 종류<select id="activity"><option>산책</option><option>걷기</option><option>러닝</option><option>헬스</option><option>자전거</option><option>수영</option><option>등산</option><option>스텝밀</option><option>요가</option><option>필라테스</option><option>크로스핏</option><option>복싱</option><option>클라이밍</option><option value="__custom__">직접 입력</option></select></label><label style="flex:1">시간 (분)<input id="minutes" type="number" min="1" max="1440" placeholder="30"></label></div>
+<label id="customActivityLabel" hidden>운동 이름<input id="customActivity" type="text" maxlength="30" pattern=".*\S.*" placeholder="운동 종류를 직접 입력하세요" disabled></label>
 <label id="reviewReasonLabel">메모<textarea id="reviewReason" maxlength="140" rows="2" placeholder="선택"></textarea></label>
 <div id="proofFields" hidden><label><span id="photoLabel">인증 자료</span><input id="reviewFile" type="file" multiple accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"></label><p id="reviewFileHint" class="caption"></p><div id="attachmentList" aria-live="polite"></div><div id="safariPhotoHelp" class="card" style="margin:10px 0;padding:12px" hidden><h3>사진 첨부가 안 되나요?</h3><p class="caption">카카오톡 메뉴에서 Safari로 열거나, 링크를 복사해 Safari 주소창에 붙여넣으세요. 그룹 인증은 원본 사진을 선택하세요.</p><button id="copySafariLink" type="button" class="outline full">웹 주소 복사</button><input id="safariLink" type="url" readonly hidden aria-label="Safari에서 열 주소"><p id="safariCopyStatus" class="caption" role="status"></p></div></div>
 <button id="reviewSend" class="primary full" type="submit">저장</button><div id="formMessage" class="message" role="status"></div></form>
@@ -481,6 +482,21 @@ function renderHome(){
 $('homeWorkout').onclick=()=>{if(loginNeeded){showPage('profile');startGoogle();return}if(mode?.kind==='solo')openForm('workout');else if(mode?.kind==='group'){const mine=todayReview?.records?.find(r=>r.mine);if(mine&&!mine.submission_kind&&todayReview.phase==='submission')openForm('workout');else showPage('feed')}}
 $('homeExcuse').onclick=()=>openForm('excuse')
 let draftMode=null
+const customActivityOption='__custom__'
+function syncCustomActivity(){
+ const show=!$('activityFields').hidden&&$('activity').value===customActivityOption
+ $('customActivityLabel').hidden=!show
+ $('customActivity').disabled=!show
+ $('customActivity').required=show
+ return show
+}
+$('activity').onchange=()=>{if(syncCustomActivity())$('customActivity').focus()}
+function selectActivity(activity){
+ const known=Array.from($('activity').options).some(option=>option.value===activity&&option.value!==customActivityOption)
+ $('activity').value=known?activity:customActivityOption
+ $('customActivity').value=known?'':activity
+ syncCustomActivity()
+}
 function openForm(kind,edit=null){
  if(busy)return
  draftMode={kind:mode.kind,room:mode.group?.room,edit}
@@ -499,10 +515,10 @@ function openForm(kind,edit=null){
   const {record}=edit
   showPage('home')
   $('formTitle').textContent=(kind==='workout'?'운동 인증':'소명')+' 수정'
-  const details=kind==='workout'&&/^(.+) (\d+)분(?: · ([\s\S]*))?$/.exec(record.reason||'')
-  edit.structured=Boolean(details&&Array.from($('activity').options).some(option=>option.value===details[1]))
+  const details=kind==='workout'&&/^(.+?) (\d+)분(?: · ([\s\S]*))?$/.exec(record.reason||'')
+  edit.structured=Boolean(details&&details[1].trim().length>0&&details[1].length<=30&&Number(details[2])>=1&&Number(details[2])<=1440&&(details[3]||'').length<=140)
   if(edit.structured){
-   $('activity').value=details[1];$('minutes').value=details[2];$('reviewReason').value=details[3]||''
+   selectActivity(details[1]);$('minutes').value=details[2];$('reviewReason').value=details[3]||''
   }else{
    $('activityFields').hidden=true;$('minutes').required=false;$('reviewReason').maxLength=500
    $('reviewReasonLabel').firstChild.textContent=kind==='workout'?'운동 내용':'소명 사유'
@@ -514,6 +530,7 @@ function openForm(kind,edit=null){
   if(kind==='workout')$('reviewFileHint').textContent='기존 사진은 유지됩니다. 새 사진은 운동일 오전 4시부터 촬영한 사진을 4시간 이내에 추가하세요. 최대 3장.'
   $('reviewSend').textContent='수정 저장';renderAttachments()
  }
+ syncCustomActivity()
  $('formMessage').textContent=edit&&(edit.record.approvals||edit.record.rejections)?'수정 내용을 저장하면 기존 표가 초기화됩니다.':'';$('recordForm').scrollIntoView({behavior:'smooth',block:'nearest'})
 }
 function closeForm(){draftMode=null;resetReviewPhoto();$('recordForm').hidden=true}
@@ -1111,8 +1128,10 @@ $('recordForm').onsubmit=async event=>{
  if(busy||checkingFiles||!mode)return
  busy=true;renderAttachments();$('reviewSend').disabled=true;$('formMessage').textContent=''
  const kind=reviewKind
- const activity=$('activity').value,minutes=Number($('minutes').value),note=$('reviewReason').value.trim()
+ const activity=$('activity').value===customActivityOption?$('customActivity').value.trim():$('activity').value
+ const minutes=Number($('minutes').value),note=$('reviewReason').value.trim()
  try{
+  if(kind==='workout'&&!$('activityFields').hidden&&(!activity||activity.length>30))throw new Error('invalid_record')
   if(draftMode?.kind==='solo'){
    await submissionMode()
    await request('soloAdd',{entryId,activity,minutes,note,images:selectedAttachments.map(item=>item.evidence)})
