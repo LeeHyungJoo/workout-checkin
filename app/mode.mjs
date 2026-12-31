@@ -45,7 +45,7 @@ export async function createGroup(db,member,data,now){
       await db.batch([
         modeSql(db,'INSERT INTO groups(code,room) VALUES(?,?)',code,room),
         modeSql(db,'INSERT INTO group_settings(room,name,owner) VALUES(?,?,?)',room,name||'그룹 '+code,member),
-        modeSql(db,'INSERT INTO review_memberships(room,member,nickname,joined_day) VALUES(?,?,?,?)',room,member,nickname,tomorrowMode(koreanDay(now)))
+        modeSql(db,'INSERT INTO review_memberships(room,member,nickname,joined_day) VALUES(?,?,?,?)',room,member,nickname,koreanDay(now))
       ])
       return modeOk({room,code})
     }catch(error){

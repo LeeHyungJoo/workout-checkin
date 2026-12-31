@@ -34,6 +34,12 @@ node --test "tests/*.test.mjs"
 ./scripts/deploy-web.ps1
 ```
 
+기존 버전에서 이미 오늘 승인받아 검증 참여일이 내일로 예약된 회원도 당일부터 참여시키려면, Worker 배포 후 아래 마이그레이션을 1회 실행합니다. 실행 시점의 한국 날짜에 해당하는 예약 가입만 앞당기며 기존 게시물·투표·이전 날짜 판정은 그대로 유지합니다. 다른 그룹에 소속된 전환 대기 회원은 제외합니다. 운영 DB 백업을 확인한 후 실행하세요.
+
+```powershell
+npx.cmd wrangler@4 d1 execute ounwan-workout --remote --file db/migration-same-day-membership.sql --yes
+```
+
 Google 로그인 전환은 기존 D1을 그대로 사용합니다. 이전 버전에서 연동을 마친 회원은 Google의 식별자(google_sub)로 기존 account_users.member를 찾습니다. 운동·소명·투표·알림·그룹 소속과 그룹장 권한은 이 ID를 계속 참조하므로 복사나 ID 재발급이 필요하지 않습니다. 처음 가입하는 계정에만 새 ID를 부여합니다.
 
 아래 명령은 미연동 회원 전체를 삭제하기로 별도 결정했을 때만 사용합니다. 연동 회원의 기록을 이어받는 절차에서는 실행하지 않습니다. 특정 사용자나 그룹을 예외로 남기는 기능도 없습니다.
