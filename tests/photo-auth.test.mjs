@@ -52,8 +52,8 @@ export function dateExifAt(time,offsetMinutes=540){
  return yyyy+':'+mo+':'+d+' '+h+':'+m+':'+s
 }
 if(import.meta.main){
- const now=Date.parse('2026-12-28T02:00:00+09:00')
- for(const [seconds,expected] of [[0,true],[3600,true],[21599,true],[21600,false],[21601,false],[-1,false]]){
+ const now=Date.parse('2026-12-28T08:00:00+09:00')
+ for(const [seconds,expected] of [[0,true],[3600,true],[14399,true],[14400,true],[14401,false],[-1,false]]){
   const result=assessCapture(await inspectPhoto(makeJpegExif(dateExifAt(now-seconds*1000))),now)
   assert.equal(result.ok,expected,JSON.stringify(result))
  }
@@ -64,7 +64,7 @@ if(import.meta.main){
  assert.equal((await inspectPhoto(makePngExif())).error,'photo_no_exif')
  assert.equal(parseCaptureTime({DateTimeOriginal:'2026:02:30 12:00:00'}).error,'photo_invalid_exif')
  assert.equal(parseCaptureTime({DateTimeOriginal:'2026:01:01 12:00:00',OffsetTimeOriginal:'+25:00'}).error,'photo_invalid_exif')
- assert.equal(parseCaptureTime({DateTimeOriginal:'2026:12:28 02:00:00',SubSecTimeOriginal:'123'}).capturedAt,now+123)
+ assert.equal(parseCaptureTime({DateTimeOriginal:'2026:12:28 08:00:00',SubSecTimeOriginal:'123'}).capturedAt,now+123)
  const form=new FormData()
  form.set('metadata',JSON.stringify({action:'reviewSubmit',kind:'workout'}))
  form.set('original',new Blob([makeJpegExif(dateExifAt(now))],{type:'image/jpeg'}),'test.jpg')
@@ -80,6 +80,15 @@ if(import.meta.main){
  assert.equal(client.photoFormat(makePngExif(dateExifAt(now-1000))), 'png')
  const browserPhoto=await client.inspectPhoto(makeJpegExif(dateExifAt(now-1000),'+09:00'))
  assert.equal(client.assessCapture(browserPhoto,now).ok,true)
- assert.equal(client.assessCapture(browserPhoto,now+21600000).error,'photo_too_old')
- console.log('PASS: exact 6-hour boundary, future, midnight, offset, KST fallback, valid/invalid EXIF, JPEG, PNG, missing EXIF, multipart')
+ assert.equal(client.assessCapture(browserPhoto,now+14400000).error,'photo_too_old')
+ const five=Date.parse('2026-12-28T05:00:00+09:00')
+ for(const check of [assessCapture,client.assessCapture]){
+  const photo={ok:true,capturedAt:five-3600000}
+  assert.equal(check(photo,five-1).error,'workout_not_open')
+  assert.equal(check(photo,five).ok,true)
+  assert.equal(check(photo,now).ok,true)
+  assert.equal(check(photo,now+1).error,'photo_too_old')
+  for(const minutes of [61,70,180])assert.equal(check({ok:true,capturedAt:five-minutes*60000},five).error,'photo_before_start')
+ }
+ console.log('PASS: exact 4-hour boundary, 04:00 capture and 05:00 submission, future, midnight, offset, KST fallback, valid/invalid EXIF, JPEG, PNG, missing EXIF, multipart')
 }

@@ -220,7 +220,7 @@ async function editReview(db,member,data,now,excluded){
     let capture=null;
     if(kind==='workout'){
       if(!data.evidence.startsWith('data:image/'))return fail(400,'photo_type');
-      capture=assessCapture(await inspectPhoto(data.originalPhoto),now);
+      capture=assessCapture(await inspectPhoto(data.originalPhoto),now,day);
       if(!capture.ok)return fail(400,capture.error);
     }
     const id=crypto.randomUUID();
@@ -254,7 +254,7 @@ async function editReview(db,member,data,now,excluded){
       if(!item)return fail(409,'attachments_changed');
       const meta=JSON.parse(item.capture);
       if(kind==='workout'){
-        const verdict=assessCapture(meta,now);
+        const verdict=assessCapture(meta,now,day);
         if(!verdict.ok){excluded.push({id:part,error:verdict.error});continue;}
       }
       chosen.push({id:part,meta});
@@ -341,7 +341,7 @@ export async function handleReview(db, member, data, now=Date.now()) {
       for(const id of ids){
         const meta=JSON.parse(results.find(row=>row.id===id).capture);
         if(meta){
-          const verdict=assessCapture(meta,now);
+          const verdict=assessCapture(meta,now,day);
           if(!verdict.ok){excluded.push({id,error:verdict.error});continue;}
         }
         if(!accepted.length)capture=meta;
@@ -356,7 +356,7 @@ export async function handleReview(db, member, data, now=Date.now()) {
       if(!validEvidence(evidence))return fail(400,'invalid_submission');
       if(kind==='workout'){
         if(!evidence.startsWith('data:image/'))return fail(400,'photo_type');
-        capture=assessCapture(await inspectPhoto(data.originalPhoto),now);
+        capture=assessCapture(await inspectPhoto(data.originalPhoto),now,day);
         if(!capture.ok)return {status:400,body:{error:capture.error,capturedAt:capture.capturedAt??null,serverTime:now}};
       }
     }

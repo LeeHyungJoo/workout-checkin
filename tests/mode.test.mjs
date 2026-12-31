@@ -74,17 +74,33 @@ assert.equal(await missed(kst('2026-12-30')),1)
 raw.prepare('INSERT INTO solo_records VALUES(?,?,?,?,?,?,?)').run('timeline','one','2026-12-30','러닝',20,'',kst('2026-12-30'))
 raw.prepare('INSERT INTO solo_records VALUES(?,?,?,?,?,?,?)').run('timeline','two','2026-12-30','걷기',10,'',kst('2026-12-30'))
 assert.equal(await missed(kst('2027-01-01')),2)
-assert.equal(await missed(kst('2027-01-04')-1),4)
+assert.equal(await missed(kst('2027-01-04')-1),5)
 assert.equal(await missed(kst('2027-01-04')),0)
 raw.prepare('UPDATE stats_collection SET started_at=?,next_day=?').run(kst('2026-12-29'),'2026-12-29')
 await collectNexusEvents(db,kst('2027-01-11'))
 await collectNexusEvents(db,kst('2027-01-11'))
 await missed(kst('2027-01-03'))
 const stats=await modeAction(db,weekMember,{action:'personalStats',member:'solo'},kst('2027-01-11'),true)
-assert.equal(stats.body.nexusEvents,2)
+assert.equal(stats.body.nexusEvents,1)
 assert.equal(stats.body.workouts,2)
 assert.equal((await call('personalStats')).body.workouts,0)
-assert.deepEqual(raw.prepare('SELECT event_day FROM nexus_events WHERE member=? ORDER BY event_day').all('timeline').map(r=>r.event_day),['2027-01-03','2027-01-08'])
+assert.deepEqual(raw.prepare('SELECT event_day FROM nexus_events WHERE member=? ORDER BY event_day').all('timeline').map(r=>r.event_day),['2027-01-05'])
+const weeksIn=async month=>(await modeAction(db,weekMember,{action:'recordHistory',month},kst('2027-01-11'),true)).body.nexusWeeks
+assert.deepEqual(await weeksIn('2026-12'),['2026-12-28'])
+assert.deepEqual(await weeksIn('2027-01'),['2026-12-28'])
+const thursday=kst('2027-01-07')
+const live=async at=>(await modeAction(db,weekMember,{action:'weeklyTimeline'},at,true)).body
+const hour=3600000
+assert.equal((await live(thursday+5*hour-1)).missed,3)
+assert.equal((await live(thursday+5*hour)).missed,4)
+assert.equal((await live(thursday+15*hour-1)).active,false)
+assert.equal((await live(thursday+15*hour)).active,true)
+raw.prepare('INSERT INTO solo_records VALUES(?,?,?,?,?,?,?)').run('timeline','after-alarm','2027-01-07','운동',30,'',thursday+16*hour)
+const recovered=await live(thursday+16*hour)
+assert.equal(recovered.missed,3)
+assert.equal(recovered.active,false)
+assert.equal(recovered.todayMissed,false)
+assert.deepEqual(await weeksIn('2027-01'),['2026-12-28'])
 
 // Ten members, nine eligible voters per submission. Each has three missed
 // dates before Sunday; the fourth missed date depends on Sunday's result.
@@ -117,9 +133,17 @@ for(const [member,kind,votes] of cases){
 }
 const weekEvents=()=>raw.prepare(`SELECT member FROM nexus_events WHERE week_start=?
  AND member IN (SELECT member FROM review_memberships WHERE room=?) ORDER BY member`).all(week,groupRoom).map(r=>r.member)
+for(const member of ['unopposed','fiveApprove']){
+ const pending=await modeAction(db,{member},{action:'weeklyTimeline'},monday-1,true)
+ assert.equal(pending.body.missed,4)
+ assert.equal(pending.body.active,true)
+}
 await finalizeDueReviews(db,tuesday-1)
 await collectNexusEvents(db,tuesday-1)
-assert.deepEqual(weekEvents(),['priorEvent'])
+assert.deepEqual(weekEvents(),[])
+// A legacy live alarm must be hidden and then reconciled when the workout passes.
+raw.prepare('INSERT INTO nexus_events VALUES(?,?,?)').run('unopposed',week,sunday)
+assert.equal((await modeAction(db,{member:'unopposed'},{action:'personalStats'},tuesday-1,true)).body.nexusEvents,0)
 assert.equal((await modeAction(db,{member:'absent'},{action:'weeklyTimeline'},monday,true)).body.missed,0)
 await finalizeDueReviews(db,tuesday)
 await collectNexusEvents(db,tuesday)
@@ -129,3 +153,27 @@ await collectNexusEvents(db,tuesday+86400000)
 assert.deepEqual(weekEvents(),['absent','extra1','extra2','fiveReject','fourApprove','noApproval','priorEvent'])
 assert.equal((await modeAction(db,{member:'fiveReject'},{action:'personalStats'},tuesday,true)).body.nexusEvents,1)
 assert.equal((await modeAction(db,{member:'fiveReject'},{action:'weeklyTimeline'},tuesday,true)).body.missed,1)
+
+
+// A Thursday submission still counts until the applicable KST cutoff.
+const liveRoom='9'.repeat(32),liveDay='2027-01-21',evening=kst(liveDay)+18*hour
+raw.prepare('INSERT INTO groups VALUES(?,?)').run('923456',liveRoom)
+for(const member of ['runner','resting']){
+ raw.prepare('INSERT INTO account_users VALUES(?,?,?,?)').run(member,member,member,monday)
+ raw.prepare('INSERT INTO review_memberships VALUES(?,?,?,?,NULL)').run(liveRoom,member,member,'2027-01-18')
+}
+const timeline=async(member,time)=>(await modeAction(db,{member},{action:'weeklyTimeline'},time,true)).body
+await handleReview(db,'runner',{room:liveRoom,day:liveDay,action:'reviewDaily'},evening)
+for(const [member,kind] of [['runner','workout'],['resting','excuse']]){
+ raw.prepare("UPDATE review_records SET submission_kind=?,reason='test',evidence='test',submitted_at=? WHERE room=? AND day=? AND member=?")
+  .run(kind,evening,liveRoom,liveDay,member)
+ assert.equal((await timeline(member,evening)).active,true)
+}
+await handleReview(db,'runner',{action:'reviewVote',subject:'resting',decision:'approve',day:liveDay,room:liveRoom},evening)
+assert.equal((await timeline('resting',kst('2027-01-22')-1)).missed,4)
+assert.equal((await timeline('resting',kst('2027-01-22'))).active,false)
+assert.equal((await timeline('runner',kst('2027-01-22'))).active,true)
+raw.prepare('INSERT INTO solo_records VALUES(?,?,?,?,?,?,?)').run('runner','fri','2027-01-22','운동',30,'',kst('2027-01-22')+hour)
+assert.equal((await timeline('runner',kst('2027-01-23')-1)).missed,4)
+assert.equal((await timeline('runner',kst('2027-01-23'))).missed,3)
+console.log('PASS: weekly timeline growth, pending reviews, live alarm recovery, Tuesday settlement and cross-month calendar')

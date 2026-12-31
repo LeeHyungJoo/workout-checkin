@@ -3,7 +3,7 @@ import {exifrFactory} from './exifr-vendor.mjs';
 const exifr = exifrFactory();
 export const MAX_ORIGINAL_BYTES = 20 * 1024 * 1024;
 export const MAX_MULTIPART_BYTES = 22 * 1024 * 1024;
-const SIX_HOURS = 6 * 60 * 60 * 1000;
+const FOUR_HOURS = 4 * 60 * 60 * 1000;
 const KST_OFFSET = '+09:00';
 const PHOTO_TAGS = ['DateTimeOriginal','OffsetTimeOriginal','SubSecTimeOriginal','TimeZoneOffset'];
 
@@ -82,12 +82,16 @@ export async function inspectPhoto(bytes) {
     return {...parseCaptureTime(tags),format};
   }catch(error){return {ok:false,error:'photo_invalid_exif',format};}
 }
-export function assessCapture(photo,serverTime) {
+export function assessCapture(photo,serverTime,workoutDay) {
   if(!photo.ok)return photo;
   if(!Number.isFinite(serverTime)||!Number.isFinite(photo.capturedAt))return {ok:false,error:'photo_invalid_exif'};
   const age=serverTime-photo.capturedAt;
   if(age<0)return {...photo,ok:false,error:'photo_future'};
-  if(age>=SIX_HOURS)return {...photo,ok:false,error:'photo_too_old'};
+  if(age>FOUR_HOURS)return {...photo,ok:false,error:'photo_too_old'};
+  const day=workoutDay||new Date(serverTime+9*3600000).toISOString().slice(0,10);
+  const earliest=Date.parse(day+'T04:00:00'+KST_OFFSET);
+  if(photo.capturedAt<earliest)return {...photo,ok:false,error:'photo_before_start'};
+  if(serverTime<earliest+3600000)return {...photo,ok:false,error:'workout_not_open'};
   return {...photo,ok:true,ageMs:age};
 }
 
@@ -97,7 +101,7 @@ export function photoClientScript(){
   return '/* exifr 7.1.3 (MIT) */\n(function(){\n'+
     // Wrangler/esbuild keepNames injects __name into serialized function bodies.
     'const __name=(target,value)=>Object.defineProperty(target,"name",{value,configurable:true});\nconst exifr=('+exifrFactory.toString()+')();\n'+
-    'const MAX_ORIGINAL_BYTES='+MAX_ORIGINAL_BYTES+',SIX_HOURS='+SIX_HOURS+',KST_OFFSET='+JSON.stringify(KST_OFFSET)+
+    'const MAX_ORIGINAL_BYTES='+MAX_ORIGINAL_BYTES+',FOUR_HOURS='+FOUR_HOURS+',KST_OFFSET='+JSON.stringify(KST_OFFSET)+
     ',PHOTO_TAGS='+JSON.stringify(PHOTO_TAGS)+';\n'+
     [photoFormat,normalizedOffset,parseCaptureTime,inspectPhoto,assessCapture].map(fn=>fn.toString()).join('\n')+
     '\nwindow.OunwanPhoto=window.TVAFitPhoto={inspectPhoto,assessCapture,photoFormat,MAX_ORIGINAL_BYTES};\n})();';

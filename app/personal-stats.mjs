@@ -13,18 +13,11 @@ export function creditedDays(oneMember){
   return `SELECT member,day FROM solo_records WHERE day BETWEEN ? AND ?${member}
     UNION SELECT author,date(time/1000,'unixepoch','+9 hours') FROM posts WHERE time>=? AND time<?${author}
     UNION SELECT member,day FROM review_records WHERE day BETWEEN ? AND ?${member}
-    AND submission_kind IS NOT NULL AND (finalized_at IS NULL OR finalized_at>? OR final_status IN ('운동 완료_인정','운동 미수행_인정'))`
+    AND finalized_at<=? AND final_status IN ('운동 완료_인정','운동 미수행_인정')`
 }
 
-const keepEarliest=`ON CONFLICT(member,week_start) DO UPDATE SET event_day=excluded.event_day
-  WHERE excluded.event_day<nexus_events.event_day`
-
-export async function recordObservedNexus(db,member,now){
-  const {today,monday}=timelineWindow(now)
-  await db.prepare(`INSERT INTO nexus_events(member,week_start,event_day)
-    SELECT ?,?,? FROM stats_collection WHERE id=1 AND started_at<=? ${keepEarliest}`)
-    .bind(member,koreanDay(monday),today,now).run()
-}
+// Earlier versions recorded live alarms. Only expose weeks processed by Tuesday's job.
+export const confirmedNexus=`date(week_start,'+8 days')<(SELECT next_day FROM stats_collection WHERE id=1)`
 
 // Run after review finalization. The cursor advances atomically with each day's events.
 export async function collectNexusEvents(db,now){
@@ -35,18 +28,17 @@ export async function collectNexusEvents(db,now){
     const next=koreanDay(midnight+dayMs),batch=[]
     // On Tuesday all of last Sunday's reviews have closed. Count the previous
     // seven dates, using Tuesday's cutoff to evaluate their final outcomes.
-    const settlePreviousWeek=elapsed===1&&monday>started_at
-    if(elapsed>=4||settlePreviousWeek){
-      const from=settlePreviousWeek?monday-7*dayMs:monday
-      const until=settlePreviousWeek?monday:midnight
-      const week=koreanDay(from),last=koreanDay(until-dayMs),end=koreanDay(until)
+    if(elapsed===1&&monday>started_at){
+      const from=monday-7*dayMs,week=koreanDay(from),last=koreanDay(monday-dayMs)
+      // Replace any provisional rows for this week in the same batch as the cursor.
+      batch.push(db.prepare('DELETE FROM nexus_events WHERE week_start=?').bind(week))
       batch.push(db.prepare(`WITH credits AS (${creditedDays(false)}),
         members AS (SELECT member,MAX(?,date(created_at/1000,'unixepoch','+9 hours')) AS first_day
           FROM account_users WHERE created_at<?)
         INSERT INTO nexus_events(member,week_start,event_day)
         SELECT m.member,?,? FROM members m LEFT JOIN credits c ON c.member=m.member AND c.day>=m.first_day
-        GROUP BY m.member,m.first_day HAVING julianday(?)-julianday(m.first_day)-COUNT(c.day)>=4
-        ${keepEarliest}`).bind(week,last,from,until,week,last,midnight,week,until,week,settlePreviousWeek?last:day,end))
+        GROUP BY m.member,m.first_day HAVING julianday(?)-julianday(m.first_day)-COUNT(c.day)>=4`)
+        .bind(week,last,from,monday,week,last,midnight,week,monday,week,day,koreanDay(monday)))
     }
     batch.push(db.prepare('UPDATE stats_collection SET next_day=? WHERE id=1 AND next_day=?').bind(next,day))
     await db.batch(batch)
@@ -59,7 +51,7 @@ export async function personalStats(db,member){
     reviews AS (SELECT r.submission_kind,r.final_status FROM review_records r JOIN scope s ON r.member=s.member WHERE r.submitted_at>=s.started_at),
     votes AS (SELECT v.decision FROM review_votes v JOIN scope s ON v.voter=s.member WHERE v.voted_at>=s.started_at)
     SELECT started_at AS trackingSince,
-      (SELECT COUNT(*) FROM nexus_events n WHERE n.member=s.member) AS nexusEvents,
+      (SELECT COUNT(*) FROM nexus_events n WHERE n.member=s.member AND ${confirmedNexus}) AS nexusEvents,
       (SELECT COUNT(*) FROM solo_records r WHERE r.member=s.member AND r.created_at>=s.started_at)
         +(SELECT COUNT(*) FROM posts p WHERE p.author=s.member AND p.time>=s.started_at)
         +(SELECT COUNT(*) FROM reviews WHERE submission_kind='workout') AS workouts,

@@ -64,11 +64,11 @@ for(const openFeed of [true,false]){
 const submit=(member,kind,reason='')=>call(member,'reviewSubmit',{kind,reason,evidence:proof,originalPhoto})
 sqlite.prepare('UPDATE stats_collection SET started_at=?').run(before)
 assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof})).body.error,'photo_missing')
-assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof,originalPhoto:makeJpegExif(dateExifAt(before-21600000))})).body.error,'photo_too_old')
+assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof,originalPhoto:makeJpegExif(dateExifAt(before-14400000-1000))})).body.error,'photo_too_old')
 assert.equal((await call('a','reviewSubmit',{kind:'workout',reason:'',evidence:proof,originalPhoto:makeJpegExif(dateExifAt(before+1000))})).body.error,'photo_future')
 // Verify per-file filtering at upload and at the exact submission-time boundary.
 const prepare=(member,slot,kind,evidence,originalPhoto)=>call(member,'reviewPrepareAttachment',{slot,kind,evidence,originalPhoto})
-const first=await prepare('a',0,'workout',proof,makeJpegExif(dateExifAt(before-21600000+1000)))
+const first=await prepare('a',0,'workout',proof,makeJpegExif(dateExifAt(before-14400000)))
 const second=await prepare('a',1,'workout',proof,originalPhoto)
 assert.equal((await prepare('a',2,'workout',proof,makeJpegExif(dateExifAt(before+1000)))).body.error,'photo_future')
 const third=await prepare('a',2,'workout',proof,originalPhoto)
@@ -113,7 +113,7 @@ assert.equal((await call('a','reviewDelete',{submittedAt:before},before+2000)).s
  assert.equal((await run('voter','reviewEdit',{...base,subject:'writer',attachments:[0],reason:'other'})).status,409)
  assert.equal((await prep(1,originalPhoto)).body.error,'photo_too_old')
  const fresh=(await prep(1,makeJpegExif(dateExifAt(later)))).body.id
- const expiring=(await prep(2,makeJpegExif(dateExifAt(later-21600000+1000)))).body.id
+ const expiring=(await prep(2,makeJpegExif(dateExifAt(later-14400000)))).body.id
  const edited=await change([0,fresh,expiring],'updated',0,later+1000)
  assert.deepEqual(edited.body.excluded,[{id:expiring,error:'photo_too_old'}])
  const record=edited.body.records.find(r=>r.mine)

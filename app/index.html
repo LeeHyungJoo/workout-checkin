@@ -75,7 +75,10 @@
 #workoutHelp span{display:grid;place-items:center;width:20px;height:20px;border:1px solid currentColor;border-radius:50%;font:bold 14px/1 system-ui}
 #workoutHelp:focus-visible{outline:2px solid var(--accent)}
 #workoutTip{position:absolute;z-index:2;top:100%;left:0;width:max-content;max-width:min(290px,100%);padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--ink);font-size:14px;box-shadow:0 3px 12px #0005}
-nav i{position:relative}#groupBadge{position:absolute;left:80%;top:-6px;border-radius:12px;padding:1px 5px;background:var(--accent);color:var(--bg);font:700 11px/15px system-ui;white-space:nowrap}</style></head><body><div class="pull" id="pull" role="status">새로고침</div>
+nav i{position:relative}#groupBadge{position:absolute;left:80%;top:-6px;border-radius:12px;padding:1px 5px;background:var(--accent);color:var(--bg);font:700 11px/15px system-ui;white-space:nowrap}.cal-day.nexus-week::after{content:"";position:absolute;left:-4px;right:-4px;bottom:3px;height:3px;background:rgba(255,66,66,.55);pointer-events:none}
+.cal-day.nexus-start::after{left:2px;border-radius:3px 0 0 3px}
+.cal-day.nexus-end::after{right:2px;border-radius:0 3px 3px 0}
+</style></head><body><div class="pull" id="pull" role="status">새로고침</div>
 <main><header><div class="brand"><img src="/tva-fit-icon.png" width="50" height="50" alt="">TVA-Fit</div><div class="header-tools"><span class="pill" id="modeBadge">연결 중</span><button id="bell" hidden aria-label="알림함" aria-haspopup="dialog" aria-controls="inbox"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 17h16c-2-2-2-4-2-7a6 6 0 0 0-12 0c0 3 0 5-2 7Z M10 20a2.4 2.4 0 0 0 4 0"/></svg><span id="bellCount" hidden></span></button></div></header>
 <dialog id="deleteReviewDialog" aria-labelledby="deleteReviewTitle" aria-describedby="deleteReviewWarning"><form method="dialog"><h2 id="deleteReviewTitle">정말 삭제하시겠습니까?</h2><p id="deleteReviewWarning">게시물과 첨부 자료, 받은 표가 함께 삭제됩니다. 삭제 후에는 복구할 수 없습니다.</p><div class="actions"><button class="outline" value="cancel" autofocus>취소</button><button class="primary" value="delete">삭제</button></div></form></dialog>
 <dialog id="inbox" aria-labelledby="inboxTitle"><div class="line"><h2 id="inboxTitle">알림함</h2><div><button id="readAll" class="outline">모두 읽음</button> <button id="closeInbox" class="outline" autofocus>닫기</button></div></div><p id="inboxStatus" role="status" class="caption"></p><div id="inboxList"></div><button id="moreNotices" class="outline full" hidden>더 보기</button></dialog><section id="page-home"><div class="timeline-monitor" role="img" id="timelineMonitor" aria-describedby="timelineEarth" aria-label="주간 운동 타임라인"><div class="timeline-glass">
@@ -83,7 +86,7 @@ nav i{position:relative}#groupBadge{position:absolute;left:80%;top:-6px;border-r
 <div class="timeline-hud top" aria-hidden="true"><b>TVA / TIMELINE</b><span>KST</span></div>
 <div class="timeline-hud bottom" aria-hidden="true"><span id="timelineRange"></span><b id="timelineEarth" hidden></b><span id="timelineReading">연결 대기</span></div>
 <strong class="timeline-alarm" id="timelineAlarm" aria-hidden="true" hidden>NEXUS EVENT !!</strong></div></div>
-<div class="today-heading"><h1>오늘의 운동</h1><div id="workoutHelpArea"><button id="workoutHelp" type="button" aria-label="그룹 운동 인증 사진의 촬영 시간 기준" aria-describedby="workoutTip" aria-controls="workoutTip" aria-expanded="false"><span aria-hidden="true">?</span></button><p id="workoutTip" role="tooltip" hidden>사진 촬영 후 6시간 지난 사진으로는 인증할 수 없습니다.</p></div></div>
+<div class="today-heading"><h1>오늘의 운동</h1><div id="workoutHelpArea"><button id="workoutHelp" type="button" aria-label="그룹 운동 인증 사진의 촬영 시간 기준" aria-describedby="workoutTip" aria-controls="workoutTip" aria-expanded="false"><span aria-hidden="true">?</span></button><p id="workoutTip" role="tooltip" hidden>운동 인증은 오전 5시부터 가능합니다. 당일 오전 4시 이후에 촬영한 원본 사진을 4시간 이내에 제출하세요. (한국 시간)</p></div></div>
 <div class="card hero"><small class="muted" id="todayLabel"></small><h2 id="homeState">확인 중</h2><p id="homeDetail" class="caption"></p><div class="actions"><button id="homeWorkout" class="primary" disabled>운동 기록</button><button id="homeExcuse" class="outline" hidden>소명</button></div></div>
 <div class="card" id="chooseCard" hidden><h2>유지할 그룹 선택</h2><p class="caption">나머지 그룹은 내일부터 탈퇴</p><div id="choiceList"></div></div>
 <form id="recordForm" class="card" hidden><div class="line"><h2 id="formTitle">운동 기록</h2><button id="closeForm" class="small" type="button">닫기</button></div>
@@ -490,7 +493,7 @@ function openForm(kind,edit=null){
  $('photoLabel').textContent=mode.kind==='solo'?'운동 사진 (선택)':'인증 자료'
  $('reviewFile').accept=kind==='excuse'?'image/jpeg,image/png,application/pdf':kakaoIOS?'image/*,.heic,.heif':'image/jpeg,image/png,image/heic,image/heif,.heic,.heif'
  $('safariPhotoHelp').hidden=!kakaoIOS;$('safariLink').hidden=true;$('safariCopyStatus').textContent=''
- $('reviewFileHint').textContent=mode.kind==='solo'?'사진은 최대 3장까지 첨부할 수 있고 나만 볼 수 있습니다.':kind==='excuse'?'JPG · PNG · PDF 합계 최대 3개':'촬영 후 6시간 미만인 원본 사진 최대 3장'
+ $('reviewFileHint').textContent=mode.kind==='solo'?'사진은 최대 3장까지 첨부할 수 있고 나만 볼 수 있습니다.':kind==='excuse'?'JPG · PNG · PDF 합계 최대 3개':'오전 4시부터 촬영한 원본 사진 최대 3장 · 촬영 후 4시간 이내 제출'
  $('reviewSend').textContent=mode.kind==='solo'?'저장':'제출';$('reviewSend').disabled=mode.kind==='group'
  if(edit){
   const {record}=edit
@@ -508,7 +511,7 @@ function openForm(kind,edit=null){
   selectedAttachments=[record.evidence,...(record.additionalEvidence||[])].map((evidence,keep)=>({
    keep,evidence,label:(evidence.startsWith('data:image/')?'기존 사진 ':'기존 PDF ')+(keep+1)
   }))
-  if(kind==='workout')$('reviewFileHint').textContent='기존 사진은 유지됩니다. 새로 추가하는 사진은 촬영 후 6시간 미만이어야 합니다. 최대 3장.'
+  if(kind==='workout')$('reviewFileHint').textContent='기존 사진은 유지됩니다. 새 사진은 운동일 오전 4시부터 촬영한 사진을 4시간 이내에 추가하세요. 최대 3장.'
   $('reviewSend').textContent='수정 저장';renderAttachments()
  }
  $('formMessage').textContent=edit&&(edit.record.approvals||edit.record.rejections)?'수정 내용을 저장하면 기존 표가 초기화됩니다.':'';$('recordForm').scrollIntoView({behavior:'smooth',block:'nearest'})
@@ -840,11 +843,18 @@ async function readLocalRecords(){
  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('personal',1);r.onupgradeneeded=()=>r.result.createObjectStore('posts',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})
  return new Promise((resolve,reject)=>{const r=db.transaction('posts','readonly').objectStore('posts').getAll();r.onsuccess=()=>{db.close();resolve(r.result.map(row=>({day:new Date(row.time+9*3600000).toISOString().slice(0,10),activity:row.kind,minutes:row.minutes,note:row.note,status:'이전 기록',source:'legacy',image:row.image})))};r.onerror=()=>{db.close();reject(r.error)}})
 }
-let historyGeneration=0
+let historyGeneration=0,nexusWeeks=[]
 async function loadHistory(){
  const id=++historyGeneration,month=selectedMonth
  $('historyMessage').textContent=''
- try{let records;if(offline)records=(await readLocalRecords()).filter(r=>r.day.startsWith(month));else if(loginNeeded)records=[];else records=(await request('recordHistory',{month})).records;if(id!==historyGeneration)return;history=records;renderCalendar()}
+ try{
+  let data={records:[]}
+  if(offline)data.records=(await readLocalRecords()).filter(r=>r.day.startsWith(month))
+  else if(!loginNeeded)data=await request('recordHistory',{month})
+  if(id!==historyGeneration)return
+  history=data.records;nexusWeeks=data.nexusWeeks||[]
+  renderCalendar()
+ }
  catch(e){if(id===historyGeneration)$('historyMessage').textContent=reportError(e)}
 }
 function renderCalendar(){
@@ -865,6 +875,14 @@ function renderCalendar(){
   }else if(record){const dot=document.createElement('small');dot.textContent='·';b.append(dot)}
   b.setAttribute('aria-label',record?date+' '+(variants[key]?.meaning||'')+' '+description(record,key):date)
   b.setAttribute('aria-pressed',String(date===selectedDate))
+  const weekday=(start+day-1)%7
+  const monday=new Date(Date.UTC(year,month-1,day-weekday)).toISOString().slice(0,10)
+  if(nexusWeeks.includes(monday)){
+   b.classList.add('nexus-week')
+   if(weekday===0||day===1)b.classList.add('nexus-start')
+   if(weekday===6||day===total)b.classList.add('nexus-end')
+   b.setAttribute('aria-label',b.getAttribute('aria-label')+' · Nexus Event 확정 주간')
+  }
   b.onclick=()=>{selectedDate=date;renderCalendar()};grid.append(b)
  }
  const legend=$('legend')
@@ -873,6 +891,7 @@ function renderCalendar(){
   applyVariant(code,key,true);item.append(code,state.meaning);legend.append(item)
  }
  legend.hidden=!history.some(variantFor)
+ $('historyMessage').textContent=nexusWeeks.length?'빨간 선은 Nexus Event가 확정된 주입니다.':''
  $('selectedDate').textContent=selectedDate
  const list=$('recordList'),mediaSlots=new Map();list.replaceChildren()
  const records=history.filter(r=>r.day===selectedDate)
@@ -928,7 +947,9 @@ const photoMessages={
  photo_missing:'촬영 시각 확인 불가',
  photo_no_exif:'촬영 시각 확인 불가 · 원본 필요',
  photo_invalid_exif:'촬영 시각 오류',
- photo_too_old:'촬영 후 6시간 이상 · 인증 불가',
+ photo_too_old:'촬영 후 4시간 초과 · 인증 불가',
+ photo_before_start:'운동일 오전 4시 이전 촬영 · 인증 불가',
+ workout_not_open:'운동 인증은 오전 5시부터 가능합니다.',
  photo_future:'미래 촬영 시각 · 인증 불가',
  photo_type:'JPEG·HEIC·PNG 원본만 가능',
  photo_too_large:'원본 20MB 초과'
@@ -1036,7 +1057,7 @@ async function readAttachment(file,kind,tools,clock){
   capture=await tools.inspectPhoto(await readPhotoBytes(file))
   if(!capture.ok)throw new Error(capture.error)
   if(!Number.isFinite(clock))throw new Error('clock_unavailable')
-  const verdict=tools.assessCapture(capture,clock)
+  const verdict=tools.assessCapture(capture,clock,draftMode?.edit?.day)
   if(!verdict.ok)throw new Error(verdict.error)
  }else if(kind==='excuse'&&!['image/jpeg','image/png'].includes(file.type))throw new Error('excuse_type')
  const decoded=await decodeBlob(file,capture?.format)
@@ -1204,8 +1225,11 @@ let lastTrace=null
 new ResizeObserver(()=>{
  if(lastTrace&&signalView.clientWidth&&signalView.clientHeight)drawTimeline(...lastTrace)
 }).observe(signalView)
-function drawTimeline(day,missed){
- lastTrace=[day,missed]
+function drawTimeline(day,data){
+ lastTrace=[day,data]
+ const {missed=null,todayMissed=false,active=false}=data
+ const startOfGrowth=Date.parse(day+'T05:00:00+09:00')
+ const growth=Math.min(1,Math.max(0,(Date.now()-startOfGrowth)/(19*3600000)))
  const canvas=timelineTrace,ctx=canvas.getContext('2d')
  const stage=Math.min(4,missed??0),W=canvas.width,H=canvas.height,mid=H/2
  const date=new Date(day+'T00:00:00Z'),monday=new Date(date)
@@ -1213,10 +1237,10 @@ function drawTimeline(day,missed){
  const sunday=new Date(monday);sunday.setUTCDate(monday.getUTCDate()+6)
  const short=d=>d.toISOString().slice(5,10).replace('-','.')
  $('timelineRange').textContent=short(monday)+' — '+short(sunday)
- $('timelineReading').textContent=missed===null?(linked?'신호 대기':'로그인 대기'):'미운동 '+missed+'일'
- $('timelineAlarm').hidden=stage<4
- $('page-home').classList.toggle('nexus-active',stage===4)
- $('timelineMonitor').setAttribute('aria-label','이번 주 운동 타임라인, '+$('timelineReading').textContent+(stage===4?', NEXUS EVENT':''))
+ $('timelineReading').textContent=missed===null?(linked?'신호 대기':'로그인 대기'):'미완료 '+missed+'일'
+ $('timelineAlarm').hidden=!active
+ $('page-home').classList.toggle('nexus-active',active)
+ $('timelineMonitor').setAttribute('aria-label','이번 주 운동 타임라인, '+$('timelineReading').textContent+(active?', NEXUS EVENT':''))
  if(!ctx)return
  ctx.clearRect(0,0,W,H)
  for(let x=22;x<W-10;x+=20){
@@ -1227,11 +1251,11 @@ function drawTimeline(day,missed){
  glow.addColorStop(0,'#ff6a0025');glow.addColorStop(1,'#ff6a0000')
  ctx.save();ctx.translate(0,mid*.84);ctx.scale(1,.16);ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);ctx.restore()
  // Seed only the geometry. CSS animates the phosphor independently of the paths.
- let seed=Number(day.replaceAll('-',''))
+ let seed=data.seed||0
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  const main=x=>mid
  const paths=[{start:0,end:W,at:main}]
- const steepUp=Number(day.replaceAll('-',''))%2===0
+ const steepUp=random()<.5
  const slope60=Math.sqrt(3)*(signalView.clientWidth||W)/W*H/(signalView.clientHeight||H)
  function branch(parent,t,end,offset,steep=false){
   const p=paths[parent],start=p.start+(p.end-p.start)*(t+(random()-.5)*.045)
@@ -1246,17 +1270,25 @@ function drawTimeline(day,missed){
    return origin+(offset*bend-rise)*(u-Math.sin(2*Math.PI*u)/(2*Math.PI))
      +rise*v*v*(3-2*v)+sign*wave*Math.sin(3*Math.PI*u)*u*(1-u)
   }
-  paths.push({start,end,at})
+  paths.push({start,end,at,parent})
  }
- if(stage===1)branch(0,.38,820,-22)
+ if(stage>=1)branch(0,.38,820,-22)
  if(stage>=2){
-  branch(0,.20,998,-45,steepUp);branch(0,.34,998,48,!steepUp)
+  branch(0,.34,998,48,!steepUp)
   branch(1,.38,923,-20);branch(2,.34,877,24);branch(1,.60,970,20)
  }
  if(stage>=3){branch(0,.12,780,30);branch(2,.56,997,-31)}
  if(stage===4){branch(3,.28,990,-21);branch(4,.30,982,15);branch(6,.47,884,-28,true)}
  ctx.lineCap='round';ctx.lineJoin='round'
- paths.forEach(({start,end,at},i)=>{
+ // Keep older branches at full length. A child appears only once its parent reaches the fork.
+ const matureCount=[0,1,5,7,10][Math.min(4,(missed??0)-Number(todayMissed))]
+ paths.forEach(({start,end,at,parent},i)=>{
+  if(i>matureCount){
+   const origin=parent>matureCount?paths[parent].start:start
+   end=origin+(end-origin)*growth
+   if(paths[parent].tip<start||end<=start){paths[i].tip=start;return}
+  }
+  paths[i].tip=end
   const color=!i||stage===1?'#ffb833':stage===2?'#ff9220':stage===3?'#ff701a':'#ff5e1a'
   const gradient=ctx.createLinearGradient(start,0,end,0);gradient.addColorStop(0,'#ffb833');gradient.addColorStop(.68,color);gradient.addColorStop(1,i&&stage===4?'#ff3b00':color)
   ctx.beginPath();ctx.moveTo(start,at(start))
@@ -1267,30 +1299,35 @@ function drawTimeline(day,missed){
   ctx.shadowBlur=0;ctx.save();ctx.shadowOffsetY=1;ctx.shadowColor='#ff3b0070';ctx.strokeStyle='#ffcc6647';ctx.lineWidth=.8;ctx.stroke();ctx.restore()
   if(i){ctx.fillStyle=color;ctx.beginPath();ctx.arc(end,at(end),2,0,Math.PI*2);ctx.fill()}
  })
- setSignalLevel(stage)
+ setSignalLevel(active?4:Math.min(stage,3))
 }
-let timelineDay='',timelineOwner='',timelineReady=false,timelinePending=false
-function syncTimeline(){
- const day=dayNow(),owner=linked?session:''
- if(day!==timelineDay||owner!==timelineOwner){
-  timelineDay=day;timelineOwner=owner;timelineReady=false;timelinePending=false
-  drawTimeline(day,new Date(day+'T00:00:00Z').getUTCDay()===1&&owner?0:null)
+let timelineOwner='',timelineRequest=0,timelinePeriod=''
+function currentPeriod(){
+ const hour=new Date(Date.now()+9*3600000).getUTCHours()
+ return dayNow()+'-'+(hour<5?0:hour<15?5:15)
+}
+async function syncTimeline(){
+ const day=dayNow(),owner=linked?session:'',period=currentPeriod(),id=++timelineRequest
+ if(day!==lastTrace?.[0]||owner!==timelineOwner){
+  timelineOwner=owner
+  drawTimeline(day,{})
  }
- if(!owner||timelineReady||timelinePending||offline)return
- timelinePending=true
- request('weeklyTimeline').then(data=>{
-  if(day!==timelineDay||owner!==timelineOwner||data.today!==day)return
-  drawTimeline(day,data.missed);timelineReady=true
- }).catch(()=>{}).finally(()=>{if(day===timelineDay&&owner===timelineOwner)timelinePending=false})
+ if(!owner||offline)return
+ try{
+  const data=await request('weeklyTimeline')
+  if(id!==timelineRequest||owner!==session||data.today!==dayNow()||period!==currentPeriod())return
+  timelinePeriod=period
+  drawTimeline(day,data)
+ }catch{if(id===timelineRequest)timelinePeriod=''}
 }
 function updateDay(){
- syncTimeline()
  if(mode&&mode.today!==dayNow()&&!busy&&!loginBusy&&!offline)void refresh()
+ else if(linked&&timelinePeriod!==currentPeriod())void syncTimeline()
+ else if(lastTrace?.[1].todayMissed)drawTimeline(...lastTrace)
 }
 function scheduleTimeline(){
- updateDay()
- const tomorrow=Date.parse(dayNow()+'T00:00:00+09:00')+86400000
- setTimeout(scheduleTimeline,Math.max(30,tomorrow-Date.now()+20))
+ if(!document.hidden)updateDay()
+ setTimeout(scheduleTimeline,60000-Date.now()%60000+20)
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDay()})
 scheduleTimeline()

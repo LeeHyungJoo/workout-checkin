@@ -1,4 +1,4 @@
-import {creditedDays,personalStats,recordObservedNexus,timelineWindow} from './personal-stats.mjs'
+import {creditedDays,personalStats,confirmedNexus,timelineWindow} from './personal-stats.mjs'
 import {groupList} from './accounts.mjs'
 import {finalizeRange,handleReview,koreanDay,expandReviewEvidence} from './review.mjs'
 const modeSql=(db,query,...args)=>db.prepare(query).bind(...args)
@@ -112,28 +112,29 @@ async function myRecords(db,member,month,now){
     COALESCE(s.name,'그룹 '||g.code,'이전 기록') AS groupName
     FROM posts p LEFT JOIN groups g ON g.room=p.room LEFT JOIN group_settings s ON s.room=p.room
     WHERE p.author=? AND p.time>=? AND p.time<? ORDER BY p.time DESC`,member,from,until).all()
-  return modeOk({today,month,records:[
+  const {results:weeks}=await modeSql(db,`SELECT week_start FROM nexus_events
+    WHERE member=? AND week_start BETWEEN date(?,'-6 days') AND date(?,'-1 day') AND ${confirmedNexus}`,member,first,end).all()
+  return modeOk({today,month,nexusWeeks:weeks.map(row=>row.week_start),records:[
     ...solo.map(row=>({...row,source:'solo',status:approval,final:true})),
     ...review.map(row=>({day:row.day,room:row.room,submitted_at:row.submitted_at,revision:row.revision,source:'group',groupName:row.groupName,activity:row.submission_kind==='excuse'?'소명':row.submission_kind==='workout'?'운동 인증':'미제출',note:row.reason||'',status:row.final_status||'검증 중',final:row.finalized_at!==null})),
     ...posts.map(row=>({...row,day:koreanDay(row.time),source:'legacy',status:'이전 기록',final:true}))
   ].sort((a,b)=>b.day.localeCompare(a.day))})
 }
 async function weeklyTimeline(db,member,now){
-  const {today,midnight,monday,elapsed}=timelineWindow(now)
-  if(!elapsed)return modeOk({today,missed:0})
+  const {today,midnight,monday}=timelineWindow(now)
   const account=await modeSql(db,'SELECT created_at FROM account_users WHERE member=?',member).first()
   if(!account)return modeError(401,'login_required')
   const start=Math.max(monday,Date.parse(koreanDay(account.created_at)+'T00:00:00+09:00'))
-  if(start>=midnight)return modeOk({today,missed:0})
-  const first=koreanDay(start),last=koreanDay(midnight-1)
-  // Finish overdue submissions at the same cutoff used by the daily snapshot.
+  const first=koreanDay(start)
   const {results:rooms}=await modeSql(db,`SELECT DISTINCT room FROM review_records
-    WHERE member=? AND day BETWEEN ? AND ? AND submission_kind IS NOT NULL AND finalized_at IS NULL`,member,first,last).all()
-  for(const {room} of rooms)await finalizeRange(db,room,first,last,midnight)
-  const {results}=await modeSql(db,creditedDays(true),first,last,member,start,midnight,member,first,last,member,midnight).all()
-  const missed=(midnight-start)/86400000-results.length
-  if(missed>=4)await recordObservedNexus(db,member,now)
-  return modeOk({today,missed})
+    WHERE member=? AND day BETWEEN ? AND ? AND submission_kind IS NOT NULL AND finalized_at IS NULL`,member,first,today).all()
+  for(const {room} of rooms)await finalizeRange(db,room,first,today,now)
+  const {results}=await modeSql(db,creditedDays(true),first,today,member,start,now+1,member,first,today,member,now).all()
+  const previous=(midnight-start)/86400000-results.filter(row=>row.day!==today).length
+  const todayMissed=now>=midnight+5*3600000&&!results.some(row=>row.day===today)
+  const missed=previous+Number(todayMissed)
+  const active=previous>=4||(missed>=4&&now>=midnight+15*3600000)
+  return modeOk({today,missed,todayMissed,active,seed:(account.created_at^monday)>>>0})
 }
 export async function modeAction(db,identity,data,now,googleConfigured){
   const member=identity.member
